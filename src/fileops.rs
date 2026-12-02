@@ -257,7 +257,16 @@ impl Worker {
                             continue;
                         }
                     };
-                    let target = target_path(s, dest);
+                    // Источник и назначение — один и тот же файл или каталог
+                    // (например, `a.txt` → `A.txt` в Windows или macOS): только
+                    // переименование, иначе «замена» удалила бы сам источник.
+                    // Каталог `dir` → `DIR`: назначение «существует» и это
+                    // каталог, но класть источник внутрь самого себя не нужно.
+                    let target = if kind == JobKind::Move && same_file(s, dest) { dest.to_path_buf() } else { target_path(s, dest) };
+                    if kind == JobKind::Move && same_file(s, &target) {
+                        self.rename_same(s, &target);
+                        continue;
+                    }
                     if s.is_dir() && is_inside(&target, s) {
                         self.error(s, "нельзя копировать каталог в самого себя");
                         continue;
@@ -278,9 +287,29 @@ impl Worker {
         });
     }
 
+    /// Перенос «в себя»: `src` и `target` — один файл. Меняется только
+    /// написание имени (регистр), если оно другое.
+    fn rename_same(&mut self, src: &Path, target: &Path) {
+        if src != target {
+            if let Err(e) = fs::rename(src, target) {
+                return self.error(src, e);
+            }
+        }
+        let (b, f) = dir_size(target);
+        self.update(|p| {
+            p.done_bytes += b;
+            p.done_files += f.max(1);
+        });
+    }
+
     /// Перенос: сначала быстрое переименование, если не вышло (другой
     /// диск) — копирование и удаление.
+    ///
+    /// Существующее назначение при замене не удаляется сразу, а
+    /// отодвигается во временное имя рядом и удаляется только после
+    /// успешного переноса. При ошибке или отмене оно возвращается на место.
     fn move_one(&mut self, src: &Path, target: &Path) {
+        let mut aside = None;
         if target.symlink_metadata().is_ok() {
             if self.conflict == Conflict::Skip {
                 let (_, f) = dir_size(src);
@@ -290,23 +319,42 @@ impl Worker {
                 });
                 return;
             }
-            if target != src {
-                let _ = remove_any(target);
+            // Тот же каталог — тот же диск, поэтому `rename` здесь надёжен.
+            let tmp = temp_sibling(target);
+            if let Err(e) = fs::rename(target, &tmp) {
+                return self.error(target, e);
             }
+            aside = Some(tmp);
         }
-        if fs::rename(src, target).is_ok() {
+        let ok = if fs::rename(src, target).is_ok() {
             let (b, f) = dir_size(target);
             self.update(|p| {
                 p.done_bytes += b;
                 p.done_files += f.max(1);
             });
-            return;
-        }
-        let errors_before = self.progress_errors();
-        self.copy_tree(src, target);
-        if !self.stopped() && self.progress_errors() == errors_before {
-            if let Err(e) = remove_any(src) {
-                self.error(src, e);
+            true
+        } else {
+            let errors_before = self.progress_errors();
+            self.copy_tree(src, target);
+            let copied = !self.stopped() && self.progress_errors() == errors_before;
+            if copied {
+                if let Err(e) = remove_any(src) {
+                    self.error(src, e);
+                }
+            } else {
+                // Недоделанная копия: назначения до переноса не было
+                // (или оно отодвинуто), так что удаляем только своё.
+                let _ = remove_any(target);
+            }
+            copied
+        };
+        if let Some(tmp) = aside {
+            if ok {
+                if let Err(e) = remove_any(&tmp) {
+                    self.error(&tmp, e);
+                }
+            } else if let Err(e) = fs::rename(&tmp, target) {
+                self.error(target, format!("не удалось вернуть прежний файл, он сохранён как {}: {}", tmp.display(), e));
             }
         }
     }
@@ -412,8 +460,8 @@ impl Worker {
                 self.update(|p| p.done_files += 1);
             }
             Err(e) => {
-                // Недописанный файл удаляем.
-                let _ = fs::remove_file(target);
+                // Данные пишутся во временный файл (его `copy_data` уже
+                // удалил), так что прежний файл назначения не тронут.
                 if !self.stopped() {
                     self.error(src, e);
                 }
@@ -422,8 +470,20 @@ impl Worker {
     }
 
     fn copy_data(&mut self, src: &Path, target: &Path) -> io::Result<()> {
+        // Пишем во временный файл рядом и подменяем назначение только
+        // целиком записанной копией: при ошибке или отмене прежний файл
+        // назначения (если он был) остаётся как есть.
+        let tmp = temp_sibling(target);
+        let res = self.copy_data_to(src, &tmp).and_then(|()| fs::rename(&tmp, target));
+        if res.is_err() {
+            let _ = fs::remove_file(&tmp);
+        }
+        res
+    }
+
+    fn copy_data_to(&mut self, src: &Path, tmp: &Path) -> io::Result<()> {
         let mut r = fs::File::open(src)?;
-        let mut w = fs::File::create(target)?;
+        let mut w = fs::OpenOptions::new().write(true).create_new(true).open(tmp)?;
         let mut buf = vec![0u8; BLOCK];
         loop {
             if self.stopped() {
@@ -470,12 +530,61 @@ impl Worker {
     }
 }
 
-/// Один ли это файл (по каноническому пути).
-fn same_file(a: &Path, b: &Path) -> bool {
+/// Один ли это файл (по каноническому пути). Учитывает файловые системы
+/// без различия регистра: в Windows `a.txt` и `A.txt` — один файл.
+pub fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) {
         (Ok(x), Ok(y)) => x == y,
         _ => false,
     }
+}
+
+/// Свободное временное имя рядом с `path` (в том же каталоге — значит,
+/// на том же диске, и `rename` на него и с него не копирует данные).
+pub(crate) fn temp_sibling(path: &Path) -> PathBuf {
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    loop {
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let p = parent.join(format!(".{}.{}-{}.tvtmp", name, std::process::id(), n));
+        if p.symlink_metadata().is_err() {
+            return p;
+        }
+    }
+}
+
+/// Записать файл целиком или не трогать вовсе.
+///
+/// Данные пишутся во временный файл рядом, сбрасываются на диск
+/// (`sync_all`) и только потом заменяют `path` через `rename`. Если запись
+/// оборвётся (ошибка, нет места, сбой питания), прежнее содержимое `path`
+/// останется целым — в отличие от `fs::write`, которая сначала обнуляет
+/// файл. Если `path` — символическая ссылка, заменяется файл, на который
+/// она указывает, а сама ссылка остаётся.
+pub fn write_atomic(path: &Path, data: impl AsRef<[u8]>) -> io::Result<()> {
+    let real = match path.symlink_metadata() {
+        Ok(md) if md.file_type().is_symlink() => path.canonicalize()?,
+        _ => path.to_path_buf(),
+    };
+    let tmp = temp_sibling(&real);
+    let res = (|| {
+        let mut f = fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        f.write_all(data.as_ref())?;
+        f.sync_all()?;
+        drop(f);
+        // Права прежнего файла (в Windows атрибут «только чтение» не
+        // переносим: такой временный файл потом нельзя было бы удалить).
+        #[cfg(unix)]
+        if let Ok(md) = fs::metadata(&real) {
+            let _ = fs::set_permissions(&tmp, md.permissions());
+        }
+        fs::rename(&tmp, &real)
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    res
 }
 
 /// Удалить файл, ссылку или каталог целиком.
@@ -568,6 +677,120 @@ mod tests {
         let p = job.wait();
         assert!(p.finished && p.cancelled);
         assert!(!d.join("copy").exists() || fs::metadata(d.join("copy")).unwrap().len() < 64 * BLOCK as u64);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// Файлы каталога, кроме служебных временных (`.tvtmp`): их быть не должно.
+    fn names(d: &Path) -> Vec<String> {
+        let mut v: Vec<String> = fs::read_dir(d).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn move_case_only_rename_keeps_file() {
+        // В Windows и macOS `a.txt` и `A.txt` — один файл: раньше «замена»
+        // удаляла сам источник.
+        let d = tmp("case");
+        fs::write(d.join("a.txt"), "данные").unwrap();
+        let p = FileJob::run_blocking(JobKind::Move, vec![d.join("a.txt")], Some(d.join("A.txt")), Conflict::Overwrite);
+        assert!(p.errors.is_empty(), "{:?}", p.errors);
+        assert_eq!(names(&d), vec!["A.txt".to_string()]);
+        assert_eq!(fs::read_to_string(d.join("A.txt")).unwrap(), "данные");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn move_onto_itself_keeps_file() {
+        let d = tmp("onto");
+        fs::write(d.join("a.txt"), "данные").unwrap();
+        let p = FileJob::run_blocking(JobKind::Move, vec![d.join("a.txt")], Some(d.clone()), Conflict::Overwrite);
+        assert!(p.errors.is_empty(), "{:?}", p.errors);
+        assert_eq!(names(&d), vec!["a.txt".to_string()]);
+        assert_eq!(fs::read_to_string(d.join("a.txt")).unwrap(), "данные");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn move_dir_case_only_rename() {
+        let d = tmp("casedir");
+        fs::create_dir(d.join("dir")).unwrap();
+        fs::write(d.join("dir/f"), "x").unwrap();
+        let p = FileJob::run_blocking(JobKind::Move, vec![d.join("dir")], Some(d.join("DIR")), Conflict::Overwrite);
+        assert!(p.errors.is_empty(), "{:?}", p.errors);
+        assert_eq!(names(&d), vec!["DIR".to_string()]);
+        assert_eq!(fs::read_to_string(d.join("DIR/f")).unwrap(), "x");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn failed_move_restores_target() {
+        // Источника нет — перенос не удался. Раньше назначение к этому
+        // моменту было уже удалено.
+        let d = tmp("restore");
+        fs::write(d.join("t.txt"), "прежнее").unwrap();
+        let p = FileJob::run_blocking(JobKind::Move, vec![d.join("missing")], Some(d.join("t.txt")), Conflict::Overwrite);
+        assert!(!p.errors.is_empty());
+        assert_eq!(names(&d), vec!["t.txt".to_string()]);
+        assert_eq!(fs::read_to_string(d.join("t.txt")).unwrap(), "прежнее");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn move_into_dir_replaces_file() {
+        let d = tmp("replace");
+        fs::write(d.join("a"), "новое").unwrap();
+        fs::create_dir(d.join("t")).unwrap();
+        fs::write(d.join("t/old"), "старое").unwrap();
+        let p = FileJob::run_blocking(JobKind::Move, vec![d.join("a")], Some(d.join("t")), Conflict::Overwrite);
+        // `t` — каталог, поэтому `a` кладётся внутрь, а не вместо него.
+        assert!(p.errors.is_empty(), "{:?}", p.errors);
+        assert_eq!(names(&d), vec!["t".to_string()]);
+        assert_eq!(names(&d.join("t")), vec!["a".to_string(), "old".to_string()]);
+        // Замена существующего файла внутри каталога.
+        fs::write(d.join("b"), "свежее").unwrap();
+        fs::write(d.join("t/b"), "устаревшее").unwrap();
+        let p = FileJob::run_blocking(JobKind::Move, vec![d.join("b")], Some(d.join("t")), Conflict::Overwrite);
+        assert!(p.errors.is_empty(), "{:?}", p.errors);
+        assert_eq!(fs::read_to_string(d.join("t/b")).unwrap(), "свежее");
+        assert_eq!(names(&d.join("t")), vec!["a".to_string(), "b".to_string(), "old".to_string()]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn copy_overwrite_and_cancel_keep_old_target() {
+        let d = tmp("copyover");
+        fs::write(d.join("big"), vec![1u8; 64 * BLOCK]).unwrap();
+        fs::write(d.join("copy"), "прежнее").unwrap();
+        // Отмена до конца копирования: прежний файл назначения цел.
+        let mut job = FileJob::start(JobKind::Copy, vec![d.join("big")], Some(d.join("copy")), Conflict::Overwrite);
+        job.cancel();
+        let p = job.wait();
+        assert!(p.cancelled);
+        assert_eq!(fs::read_to_string(d.join("copy")).unwrap(), "прежнее");
+        assert_eq!(names(&d), vec!["big".to_string(), "copy".to_string()]);
+        // Обычная замена.
+        let p = FileJob::run_blocking(JobKind::Copy, vec![d.join("big")], Some(d.join("copy")), Conflict::Overwrite);
+        assert!(p.errors.is_empty(), "{:?}", p.errors);
+        assert_eq!(fs::metadata(d.join("copy")).unwrap().len(), 64 * BLOCK as u64);
+        assert_eq!(names(&d), vec!["big".to_string(), "copy".to_string()]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn write_atomic_replaces_or_keeps() {
+        let d = tmp("atomic");
+        let f = d.join("f.txt");
+        write_atomic(&f, "один").unwrap();
+        write_atomic(&f, "два").unwrap();
+        assert_eq!(fs::read_to_string(&f).unwrap(), "два");
+        // Записать не удалось (на месте файла — каталог): ничего не испорчено,
+        // временный файл убран.
+        fs::create_dir(d.join("dir")).unwrap();
+        fs::write(d.join("dir/x"), "x").unwrap();
+        assert!(write_atomic(&d.join("dir"), "данные").is_err());
+        assert_eq!(fs::read_to_string(d.join("dir/x")).unwrap(), "x");
+        assert_eq!(names(&d), vec!["dir".to_string(), "f.txt".to_string()]);
         let _ = fs::remove_dir_all(&d);
     }
 

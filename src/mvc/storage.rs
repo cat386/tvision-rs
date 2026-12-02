@@ -113,10 +113,7 @@ impl JsonStorage {
     fn save(&self) -> Result<(), String> {
         let arr = Json::Arr(self.items.iter().map(|(_, j)| j.clone()).collect());
         let text = arr.pretty() + "\n";
-        let tmp = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp, text)
-            .and_then(|_| std::fs::rename(&tmp, &self.path))
-            .map_err(|e| format!("Не удалось записать {}:\n{}", self.path.display(), e))
+        crate::fileops::write_atomic(&self.path, text).map_err(|e| format!("Не удалось записать {}:\n{}", self.path.display(), e))
     }
 
     fn item_mut(&mut self, id: i64) -> Result<&mut Json, String> {

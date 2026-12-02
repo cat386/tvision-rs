@@ -1296,12 +1296,53 @@ impl View for Memo {
 // TFileEditor
 // ----------------------------------------------------------------------
 
+/// Как заканчиваются строки в файле. Редактор внутри хранит строки
+/// отдельно, а при сохранении пишет тот же перевод строки, что был в файле.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum LineEnding {
+    /// `\n` (Unix; так же сохраняются новые файлы).
+    #[default]
+    Lf,
+    /// `\r\n` (Windows, DOS).
+    CrLf,
+    /// `\r` (старый Mac OS).
+    Cr,
+}
+
+impl LineEnding {
+    /// Определяет перевод строки по первой строке текста. В файле со
+    /// смешанными переводами строк при сохранении все станут такими же.
+    pub fn detect(s: &str) -> LineEnding {
+        let b = s.as_bytes();
+        match b.iter().position(|&c| c == b'\r' || c == b'\n') {
+            Some(i) if b[i] == b'\r' && b.get(i + 1) == Some(&b'\n') => LineEnding::CrLf,
+            Some(i) if b[i] == b'\r' => LineEnding::Cr,
+            _ => LineEnding::Lf,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LineEnding::Lf => "\n",
+            LineEnding::CrLf => "\r\n",
+            LineEnding::Cr => "\r",
+        }
+    }
+}
+
 /// Редактор файла (`TFileEditor`): загрузка, сохранение, «Сохранить как»,
 /// вопрос о сохранении изменений при закрытии.
 pub struct FileEditor {
     pub editor: Editor,
     /// Имя файла; пустое — «Untitled».
     pub file_name: PathBuf,
+    /// Перевод строки файла (определяется при загрузке).
+    pub line_ending: LineEnding,
+    /// В начале файла была метка порядка байтов UTF-8 (BOM) — сохраняется.
+    pub bom: bool,
+    /// Файл, загруженный не в UTF-8 (недопустимые байты заменены на `�`).
+    /// Записать текст поверх него нельзя — только под другим именем.
+    lossy_source: Option<PathBuf>,
     /// Команда, которую надо повторить после ответа на «Сохранить изменения?».
     pending: Option<u16>,
     /// Ошибка последней операции с файлом (для тестов/отладки).
@@ -1311,11 +1352,29 @@ pub struct FileEditor {
 /// Заголовок безымянного файла (`untitled`).
 pub const UNTITLED: &str = "Untitled";
 
+/// Сообщение о попытке перезаписать файл не в UTF-8.
+const NOT_UTF8: &str = "The file is not in UTF-8 (invalid bytes were replaced). Use Save As to keep the original intact.";
+
+/// Имя резервной копии: `a.txt` → `a.txt.bak` (у `a.rs` и `a.txt` копии разные).
+fn backup_name(p: &Path) -> PathBuf {
+    let mut s = p.as_os_str().to_os_string();
+    s.push(".bak");
+    PathBuf::from(s)
+}
+
 impl FileEditor {
     /// Аналог `TFileEditor(bounds, h, v, indicator, fileName)`: если файл
     /// существует, он загружается.
     pub fn new(bounds: Rect, h: Option<ViewId>, v: Option<ViewId>, indicator: Option<ViewId>, file_name: &Path) -> Self {
-        let mut fe = FileEditor { editor: Editor::new(bounds, h, v, indicator), file_name: PathBuf::new(), pending: None, last_error: None };
+        let mut fe = FileEditor {
+            editor: Editor::new(bounds, h, v, indicator),
+            file_name: PathBuf::new(),
+            line_ending: LineEnding::default(),
+            bom: false,
+            lossy_source: None,
+            pending: None,
+            last_error: None,
+        };
         if !file_name.as_os_str().is_empty() {
             fe.file_name = absolute(file_name);
             if fe.file_name.exists() {
@@ -1326,10 +1385,25 @@ impl FileEditor {
     }
 
     /// Загрузить файл (`loadFile`).
+    ///
+    /// Запоминает перевод строки и BOM, чтобы сохранить файл в том же виде.
+    /// Файл не в UTF-8 открывается с заменой недопустимых байтов на `�`,
+    /// но записать его обратно под тем же именем [`FileEditor::save_file`]
+    /// не даст — иначе исходный текст пропал бы безвозвратно.
     pub fn load_file(&mut self) -> bool {
         match std::fs::read(&self.file_name) {
             Ok(bytes) => {
-                let s = String::from_utf8_lossy(&bytes);
+                let (bom, body) = match bytes.strip_prefix(b"\xEF\xBB\xBF") {
+                    Some(rest) => (true, rest),
+                    None => (false, &bytes[..]),
+                };
+                let s = String::from_utf8_lossy(body);
+                self.lossy_source = match s {
+                    std::borrow::Cow::Owned(_) => Some(self.file_name.clone()),
+                    std::borrow::Cow::Borrowed(_) => None,
+                };
+                self.bom = bom;
+                self.line_ending = LineEnding::detect(&s);
                 self.editor.set_text(&s);
                 true
             }
@@ -1340,15 +1414,37 @@ impl FileEditor {
         }
     }
 
+    /// Файл был загружен не в UTF-8 (с заменой недопустимых байтов).
+    pub fn is_lossy(&self) -> bool {
+        self.lossy_source.is_some()
+    }
+
     /// Записать файл (`saveFile`). С флагом `ef::BACKUP_FILES` старая версия
-    /// сохраняется с расширением `.bak`.
+    /// сохраняется рядом с добавкой `.bak` (`a.txt` → `a.txt.bak`).
+    ///
+    /// Запись атомарная ([`crate::fileops::write_atomic`]): при сбое прежний
+    /// файл остаётся целым. Перевод строки и BOM — как при загрузке.
     pub fn save_file(&mut self) -> bool {
-        if self.editor.editor_flags & ef::BACKUP_FILES != 0 && self.file_name.exists() {
-            let bak = self.file_name.with_extension("bak");
-            let _ = std::fs::rename(&self.file_name, bak);
+        if let Some(src) = &self.lossy_source {
+            if self.file_name == *src || crate::fileops::same_file(&self.file_name, src) {
+                self.last_error = Some(format!("{} {}.\n{}", tr("Error writing file"), self.file_name.display(), tr(NOT_UTF8)));
+                return false;
+            }
         }
-        let text = self.editor.text();
-        match std::fs::write(&self.file_name, text) {
+        if self.editor.editor_flags & ef::BACKUP_FILES != 0 && self.file_name.exists() {
+            if let Err(e) = std::fs::copy(&self.file_name, backup_name(&self.file_name)) {
+                self.last_error = Some(format!("{} {}.\n{}", tr("Error writing file"), backup_name(&self.file_name).display(), e));
+                return false;
+            }
+        }
+        let mut text = self.editor.text();
+        if self.line_ending != LineEnding::Lf {
+            text = text.replace('\n', self.line_ending.as_str());
+        }
+        if self.bom {
+            text.insert(0, '\u{feff}');
+        }
+        match crate::fileops::write_atomic(&self.file_name, text) {
             Ok(()) => {
                 self.editor.modified = false;
                 self.editor.last_sync = None;

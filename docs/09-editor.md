@@ -127,7 +127,7 @@ fn edit_menu() -> Menu {
 | `WHOLE_WORDS_ONLY` | только слова целиком |
 | `PROMPT_ON_REPLACE` | спрашивать перед каждой заменой |
 | `REPLACE_ALL` | заменить все |
-| `BACKUP_FILES` | при сохранении сохранять старую версию как `.bak` (`FileEditor`) |
+| `BACKUP_FILES` | при сохранении сохранять старую версию с добавкой `.bak`: `a.txt` → `a.txt.bak` (`FileEditor`) |
 
 Программно: `editor.search(what, flags) -> bool` ищет от курсора вперёд и
 выделяет найденное.

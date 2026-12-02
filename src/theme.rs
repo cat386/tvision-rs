@@ -434,7 +434,7 @@ impl Theme {
 
     pub fn save(&self, path: impl AsRef<Path>) -> Result<(), String> {
         let p = path.as_ref();
-        std::fs::write(p, self.to_text()).map_err(|e| format!("Не удалось записать {}:\n{}", p.display(), e))
+        crate::fileops::write_atomic(p, self.to_text()).map_err(|e| format!("Не удалось записать {}:\n{}", p.display(), e))
     }
 
     /// Тема как Rust-код: константа с палитрой — чтобы встроить тему в
