@@ -319,7 +319,7 @@ def add_outline(pdf, marks, pages):
 
     w = PdfWriter(clone_from=pdf)
     pg = lambda a: (pages.get(a) or 1) - 1
-    w.add_outline_item("Содержание", 1)
+    w.add_outline_item(title="Содержание", page_number=1)
     parent = None
     chapter = None
     for key, anchor, level, title in marks:
@@ -327,14 +327,14 @@ def add_outline(pdf, marks, pages):
             continue
         if level == 1:
             if anchor == "f-01-first-program":
-                parent = w.add_outline_item("Часть 1. Уроки", pg(anchor) - 1)
+                parent = w.add_outline_item(title="Часть 1. Уроки", page_number=pg(anchor) - 1)
             elif anchor.startswith("f-20-"):
-                parent = w.add_outline_item("Часть 2. Справочник", pg(anchor) - 1)
+                parent = w.add_outline_item(title="Часть 2. Справочник", page_number=pg(anchor) - 1)
             elif anchor in ("f-README", "f-index"):
                 parent = None
-            chapter = w.add_outline_item(title, pg(anchor), parent=parent)
+            chapter = w.add_outline_item(title=title, page_number=pg(anchor), parent=parent)
         elif level == 2 and chapter is not None:
-            w.add_outline_item(title, pg(anchor), parent=chapter)
+            w.add_outline_item(title=title, page_number=pg(anchor), parent=chapter)
     w.page_mode = "/UseOutlines"
     w.add_metadata({"/Title": "tvision-rs — Руководство пользователя", "/Author": "tvision-rs",
                     "/Subject": "Библиотека текстового интерфейса для Rust: уроки и справочник"})
