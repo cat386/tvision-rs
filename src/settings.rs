@@ -288,7 +288,8 @@ impl Settings {
         Settings::load(path).unwrap_or(fallback)
     }
 
-    /// Записать (каталог создаётся).
+    /// Записать (каталог создаётся). Запись атомарная: при сбое прежний
+    /// файл остаётся целым ([`crate::fileops::write_atomic`]).
     pub fn save(&self, path: impl AsRef<Path>) -> Result<(), String> {
         let path = path.as_ref();
         if let Some(d) = path.parent() {
@@ -296,7 +297,7 @@ impl Settings {
                 std::fs::create_dir_all(d).map_err(|e| format!("{}: {}", d.display(), e))?;
             }
         }
-        std::fs::write(path, self.to_text()).map_err(|e| format!("{}: {}", path.display(), e))
+        crate::fileops::write_atomic(path, self.to_text()).map_err(|e| format!("{}: {}", path.display(), e))
     }
 
     /// Текст файла.

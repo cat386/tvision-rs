@@ -262,3 +262,72 @@ fn terminal_autoscroll() {
     assert_eq!(t.scroller.delta.y, 8);
     assert_eq!(t.lines().count(), 11);
 }
+
+fn file_editor(path: &std::path::Path) -> FileEditor {
+    FileEditor::new(Rect::new(0, 0, 40, 10), None, None, None, path)
+}
+
+#[test]
+fn save_keeps_crlf_and_bom() {
+    let dir = tmp_dir("crlf");
+    let file = dir.join("win.txt");
+    let original = b"\xEF\xBB\xBFone\r\ntwo\r\n".to_vec();
+    std::fs::write(&file, &original).unwrap();
+    let mut fe = file_editor(&file);
+    assert_eq!(fe.line_ending, LineEnding::CrLf);
+    assert!(fe.bom);
+    assert_eq!(fe.editor.text(), "one\ntwo\n");
+    // Сохранение без правок — файл байт в байт прежний.
+    assert!(fe.save_file(), "{:?}", fe.last_error);
+    assert_eq!(std::fs::read(&file).unwrap(), original);
+    // Правка: новые строки получают тот же перевод строки.
+    fe.editor.set_text("one\ntwo\nthree");
+    assert!(fe.save_file(), "{:?}", fe.last_error);
+    assert_eq!(std::fs::read(&file).unwrap(), b"\xEF\xBB\xBFone\r\ntwo\r\nthree".to_vec());
+}
+
+#[test]
+fn line_ending_detection() {
+    assert_eq!(LineEnding::detect("a\nb\r\n"), LineEnding::Lf);
+    assert_eq!(LineEnding::detect("a\r\nb\n"), LineEnding::CrLf);
+    assert_eq!(LineEnding::detect("a\rb"), LineEnding::Cr);
+    assert_eq!(LineEnding::detect("без перевода"), LineEnding::Lf);
+}
+
+#[test]
+fn non_utf8_file_is_not_overwritten() {
+    let dir = tmp_dir("cp1251");
+    let file = dir.join("old.txt");
+    // «Привет» в cp1251.
+    let original = vec![0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, b'\n'];
+    std::fs::write(&file, &original).unwrap();
+    let mut fe = file_editor(&file);
+    assert!(fe.is_lossy());
+    // Поверх исходного файла записать нельзя: он остаётся нетронутым.
+    assert!(!fe.save_file());
+    assert!(fe.last_error.as_deref().unwrap_or("").contains("UTF-8"), "{:?}", fe.last_error);
+    assert_eq!(std::fs::read(&file).unwrap(), original);
+    // Под другим именем — можно.
+    let copy = dir.join("copy.txt");
+    fe.file_name = copy.clone();
+    assert!(fe.save_file(), "{:?}", fe.last_error);
+    assert!(std::fs::read_to_string(&copy).unwrap().contains('\u{FFFD}'));
+    assert_eq!(std::fs::read(&file).unwrap(), original);
+}
+
+#[test]
+fn backup_keeps_full_name() {
+    let dir = tmp_dir("backup");
+    let file = dir.join("a.txt");
+    std::fs::write(&file, "old").unwrap();
+    let mut fe = file_editor(&file);
+    fe.editor.editor_flags |= ef::BACKUP_FILES;
+    fe.editor.set_text("new");
+    assert!(fe.save_file(), "{:?}", fe.last_error);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt.bak")).unwrap(), "old");
+    // Временных файлов не осталось.
+    let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    assert_eq!(names, vec!["a.txt".to_string(), "a.txt.bak".to_string()]);
+}

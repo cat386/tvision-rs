@@ -624,7 +624,7 @@ impl FormDoc {
     }
 
     pub fn save(&self, path: &std::path::Path) -> Result<(), String> {
-        std::fs::write(path, self.to_text()).map_err(|e| format!("Не удалось записать {}:\n{}", path.display(), e))
+        tvision::fileops::write_atomic(path, self.to_text()).map_err(|e| format!("Не удалось записать {}:\n{}", path.display(), e))
     }
 }
 
