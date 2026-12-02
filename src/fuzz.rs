@@ -51,7 +51,8 @@ fn build(rng: &mut Rng, parts: &[&[u8]], max_parts: usize) -> Vec<u8> {
         if rng.below(5) == 0 {
             v.push(rng.next() as u8);
         } else {
-            v.extend_from_slice(rng.pick(parts));
+            // Явный тип: Rust 1.90 (MSRV) не выводит его через `pick`.
+            v.extend_from_slice(rng.pick::<&[u8]>(parts));
         }
     }
     v
