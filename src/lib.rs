@@ -58,6 +58,7 @@
 //! * вложенные модальные циклы (`execView`) запускаются из [`Program`]
 //!   (обычно из обработчика приложения [`AppHandler`]).
 
+pub mod boxdraw;
 pub mod color;
 pub mod drawbuf;
 pub mod event;
