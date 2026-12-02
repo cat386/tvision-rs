@@ -569,7 +569,7 @@ mod tests {
 
     #[test]
     fn groups_cover_palette() {
-        let mut seen = vec![false; PALETTE_LEN + 1];
+        let mut seen = [false; PALETTE_LEN + 1];
         for g in color_groups() {
             for it in &g.items {
                 assert!(!seen[it.index as usize], "{} дважды", it.index);

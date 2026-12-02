@@ -135,8 +135,7 @@ impl View for PuzzleView {
             if i == 2 {
                 b.move_str(14, &self.moves.to_string(), back);
             }
-            for j in 0..4 {
-                let c = self.board[i][j];
+            for (j, &c) in self.board[i].iter().enumerate() {
                 let s = format!(" {} ", c);
                 let attr = if c == ' ' { colors[0] } else { colors[MAP[(c as u8 - b'A') as usize]] };
                 b.move_str(j * 3, &s, attr);

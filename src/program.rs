@@ -55,6 +55,11 @@ impl AppHandler for NoHandler {}
 /// Интервал двойного щелчка по умолчанию (`doubleDelay`).
 pub const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 
+/// Обработчик событий, не обработанных модальным окном (см. [`Program::modal_hook`]).
+pub type ModalHook = Box<dyn FnMut(&mut Program, &mut Event)>;
+/// Функция простоя модального цикла: может вернуть команду завершения.
+type IdleFn<'a> = &'a mut dyn FnMut(&mut Program, ViewId) -> Option<u16>;
+
 pub struct Program {
     /// Корневая группа: рабочий стол, строка состояния, строка меню.
     pub group: Group,
@@ -89,7 +94,7 @@ pub struct Program {
     /// `exec_view` обычный [`AppHandler`] не вызывается). Через него можно,
     /// например, показывать справку по F1 или открывать вложенные диалоги
     /// по командам кнопок модального окна.
-    pub modal_hook: Option<Box<dyn FnMut(&mut Program, &mut Event)>>,
+    pub modal_hook: Option<ModalHook>,
 }
 
 impl Program {
@@ -389,11 +394,7 @@ impl Program {
         (cmd, *t)
     }
 
-    fn exec_view_impl(
-        &mut self,
-        mut v: Box<dyn View>,
-        mut idle: Option<&mut dyn FnMut(&mut Program, ViewId) -> Option<u16>>,
-    ) -> (u16, Box<dyn View>) {
+    fn exec_view_impl(&mut self, mut v: Box<dyn View>, mut idle: Option<IdleFn<'_>>) -> (u16, Box<dyn View>) {
         let id = v.vs().id;
         v.set_state(sf::MODAL, true);
         let di = self.desktop_index();
@@ -600,7 +601,7 @@ impl Program {
                 ev.clear();
             }
             if !ev.is_nothing() {
-                if let Some(h) = handler.as_deref_mut() {
+                if let Some(h) = handler {
                     h.handle_event(self, &mut ev);
                 }
             }

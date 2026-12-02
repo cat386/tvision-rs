@@ -243,9 +243,9 @@ impl Editor {
             return s;
         }
         s.extend(&self.lines[a.line][a.col..]);
-        for l in a.line + 1..b.line {
+        for line in &self.lines[a.line + 1..b.line] {
             s.push('\n');
-            s.extend(&self.lines[l]);
+            s.extend(line);
         }
         s.push('\n');
         s.extend(&self.lines[b.line][..b.col]);
@@ -1052,10 +1052,8 @@ impl Editor {
                     self.scroll_to(*value, self.delta.y);
                     self.last_sync = None;
                 }
-                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll => {
-                    if !self.vs.is_selected() {
-                        ctx.select(id);
-                    }
+                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+                    ctx.select(id);
                 }
                 _ => {}
             },
@@ -1093,10 +1091,8 @@ impl Editor {
                         self.do_search_replace(ctx);
                     }
                 }
-                cm::NO => {
-                    if self.editor_flags & ef::REPLACE_ALL != 0 {
-                        self.do_search_replace(ctx);
-                    }
+                cm::NO if self.editor_flags & ef::REPLACE_ALL != 0 => {
+                    self.do_search_replace(ctx);
                 }
                 _ => {}
             },

@@ -333,6 +333,11 @@ impl From<Spacer> for Item {
 // Ограничения по оси и раздача места
 // ----------------------------------------------------------------------
 
+/// Ограничения строк или столбцов сетки: (ось, есть ли видимые элементы).
+type AxLines = Vec<(Ax, bool)>;
+/// Положение элемента в сетке: (строка, столбец, строк, столбцов).
+type CellSpan = (usize, usize, usize, usize);
+
 /// Что известно о размере элемента по одной оси.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Ax {
@@ -696,6 +701,8 @@ impl Layout {
 
     /// Добавить элемент: `ViewId`, вложенную раскладку, [`Spacer`] или
     /// [`item`]. В сетке — в новую строку, в первый столбец.
+    // Построитель (`self` по значению), а не оператор `+` — имя сохранено ради API.
+    #[allow(clippy::should_implement_trait)]
     pub fn add(mut self, x: impl Into<Item>) -> Layout {
         let it = x.into();
         if self.kind == Kind::Grid {
@@ -945,59 +952,58 @@ impl Layout {
     }
 
     /// Ограничения столбцов и строк сетки: (ось, есть ли видимые элементы).
-    fn grid_axes(&self, ms: &[Measure]) -> (Vec<(Ax, bool)>, Vec<(Ax, bool)>) {
+    fn grid_axes(&self, ms: &[Measure]) -> (AxLines, AxLines) {
         let ncols = self.cells.iter().map(|c| c.1 + c.3).max().unwrap_or(0).max(self.col_stretch.len());
         let nrows = self.cells.iter().map(|c| c.0 + c.2).max().unwrap_or(0).max(self.row_stretch.len());
-        let lines =
-            |n: usize, stretch: &[u16], pos: &dyn Fn(&(usize, usize, usize, usize)) -> (usize, usize), ax: &dyn Fn(&Measure) -> Ax, gap: i32| {
-                let mut v: Vec<(Ax, bool)> = (0..n)
-                    .map(|i| (Ax { min: 0, hint: 0, max: 0, grow: 0, shrink: true, stretch: stretch.get(i).copied().unwrap_or(0) }, false))
-                    .collect();
-                // Сначала элементы на одну клетку.
-                for (c, m) in self.cells.iter().zip(ms) {
-                    let (p, span) = pos(c);
-                    if m.hidden || span != 1 {
-                        continue;
-                    }
-                    let a = ax(m);
-                    let l = &mut v[p];
-                    l.0.min = l.0.min.max(a.min);
-                    l.0.hint = l.0.hint.max(a.hint);
-                    l.0.max = l.0.max.max(a.max);
-                    l.0.grow = l.0.grow.max(a.grow);
-                    l.0.shrink &= a.shrink;
+        let lines = |n: usize, stretch: &[u16], pos: &dyn Fn(&CellSpan) -> (usize, usize), ax: &dyn Fn(&Measure) -> Ax, gap: i32| {
+            let mut v: Vec<(Ax, bool)> = (0..n)
+                .map(|i| (Ax { min: 0, hint: 0, max: 0, grow: 0, shrink: true, stretch: stretch.get(i).copied().unwrap_or(0) }, false))
+                .collect();
+            // Сначала элементы на одну клетку.
+            for (c, m) in self.cells.iter().zip(ms) {
+                let (p, span) = pos(c);
+                if m.hidden || span != 1 {
+                    continue;
+                }
+                let a = ax(m);
+                let l = &mut v[p];
+                l.0.min = l.0.min.max(a.min);
+                l.0.hint = l.0.hint.max(a.hint);
+                l.0.max = l.0.max.max(a.max);
+                l.0.grow = l.0.grow.max(a.grow);
+                l.0.shrink &= a.shrink;
+                l.1 = true;
+            }
+            // Потом широкие: не хватает места — добавить последней линии.
+            for (c, m) in self.cells.iter().zip(ms) {
+                let (p, span) = pos(c);
+                if m.hidden || span == 1 {
+                    continue;
+                }
+                let a = ax(m);
+                let have: i32 = v[p..p + span].iter().map(|l| l.0.hint).sum::<i32>() + gap * (span as i32 - 1);
+                let last = &mut v[p + span - 1];
+                if a.hint > have {
+                    last.0.hint += a.hint - have;
+                    last.0.min = last.0.min.max(last.0.hint.min(a.min));
+                }
+                last.0.max = last.0.max.max(last.0.hint);
+                if a.grow > 0 && v[p..p + span].iter().all(|l| l.0.grow == 0) {
+                    v[p + span - 1].0.grow = a.grow;
+                    v[p + span - 1].0.max = MAX_SIZE;
+                }
+                for l in &mut v[p..p + span] {
                     l.1 = true;
                 }
-                // Потом широкие: не хватает места — добавить последней линии.
-                for (c, m) in self.cells.iter().zip(ms) {
-                    let (p, span) = pos(c);
-                    if m.hidden || span == 1 {
-                        continue;
-                    }
-                    let a = ax(m);
-                    let have: i32 = v[p..p + span].iter().map(|l| l.0.hint).sum::<i32>() + gap * (span as i32 - 1);
-                    let last = &mut v[p + span - 1];
-                    if a.hint > have {
-                        last.0.hint += a.hint - have;
-                        last.0.min = last.0.min.max(last.0.hint.min(a.min));
-                    }
-                    last.0.max = last.0.max.max(last.0.hint);
-                    if a.grow > 0 && v[p..p + span].iter().all(|l| l.0.grow == 0) {
-                        v[p + span - 1].0.grow = a.grow;
-                        v[p + span - 1].0.max = MAX_SIZE;
-                    }
-                    for l in &mut v[p..p + span] {
-                        l.1 = true;
-                    }
+            }
+            for l in &mut v {
+                l.0.max = l.0.max.max(l.0.hint);
+                if l.0.stretch > 0 && l.0.max <= l.0.hint {
+                    l.0.max = MAX_SIZE; // растягиваемый столбец может расти
                 }
-                for l in &mut v {
-                    l.0.max = l.0.max.max(l.0.hint);
-                    if l.0.stretch > 0 && l.0.max <= l.0.hint {
-                        l.0.max = MAX_SIZE; // растягиваемый столбец может расти
-                    }
-                }
-                v
-            };
+            }
+            v
+        };
         let cols = lines(ncols, &self.col_stretch, &|c| (c.1, c.3), &|m| m.x, self.spacing.x);
         let rows = lines(nrows, &self.row_stretch, &|c| (c.0, c.2), &|m| m.y, self.spacing.y);
         (cols, rows)

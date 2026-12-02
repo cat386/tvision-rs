@@ -455,7 +455,7 @@ impl FormDoc {
     /// контейнер — сразу после него. Возвращает путь нового узла.
     pub fn insert(&mut self, selected: &[usize], node: Node) -> Vec<usize> {
         let selected: &[usize] = if self.node(selected).is_some() { selected } else { &[] };
-        let into_self = self.node(selected).map_or(true, |n| n.is_layout());
+        let into_self = self.node(selected).is_none_or(|n| n.is_layout());
         if into_self {
             let parent = self.node_mut(selected).expect("узел");
             parent.children.push(node);

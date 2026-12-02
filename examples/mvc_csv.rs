@@ -153,18 +153,16 @@ impl Storage for CsvStorage {
     fn update(&mut self, schema: &Schema, rec: &Record) -> Result<(), String> {
         let i = self.records.iter().position(|r| r.id == rec.id).ok_or("Запись не найдена.")?;
         let old = std::mem::replace(&mut self.records[i], rec.clone());
-        self.save(schema).map_err(|e| {
+        self.save(schema).inspect_err(|_e| {
             self.records[i] = old;
-            e
         })
     }
 
     fn delete(&mut self, schema: &Schema, id: i64) -> Result<(), String> {
         let Some(i) = self.records.iter().position(|r| r.id == Some(id)) else { return Ok(()) };
         let old = self.records.remove(i);
-        self.save(schema).map_err(|e| {
+        self.save(schema).inspect_err(|_e| {
             self.records.insert(i, old);
-            e
         })
     }
 

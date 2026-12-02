@@ -265,10 +265,8 @@ impl View for ListBox {
                 (&cm::SCROLL_BAR_CHANGED, Info::Scroll { id: sb, value, .. }) if Some(*sb) == self.h_scroll => {
                     self.indent = (*value).max(0) as usize;
                 }
-                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll => {
-                    if !self.vs.is_selected() {
-                        ctx.select(id);
-                    }
+                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+                    ctx.select(id);
                 }
                 _ => {}
             },

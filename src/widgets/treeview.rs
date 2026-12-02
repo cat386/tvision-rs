@@ -1256,10 +1256,8 @@ impl View for TreeView {
                     self.left = ((*value).max(0) as usize).min(self.max_left());
                     self.last_sent = None;
                 }
-                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll => {
-                    if !self.vs.is_selected() {
-                        ctx.select(id);
-                    }
+                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+                    ctx.select(id);
                 }
                 _ => {}
             },

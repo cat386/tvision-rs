@@ -9,9 +9,6 @@ fn key(k: KeyEvent) -> RawEvent {
 fn ch(c: char) -> RawEvent {
     RawEvent::Key(KeyEvent::new(Key::Char(c), Mods::NONE))
 }
-fn plain(k: Key) -> RawEvent {
-    RawEvent::Key(KeyEvent::new(k, Mods::NONE))
-}
 
 /// Программа на тестовом терминале 80×25 с заданным вводом.
 fn run(input: Vec<RawEvent>) -> (Program, TvDemo) {

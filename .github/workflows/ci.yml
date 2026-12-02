@@ -76,6 +76,5 @@ jobs:
       - name: cargo fmt --check
         run: cargo fmt --all -- --check
 
-      # После доводки clippy до нуля — включить: -- -D warnings
       - name: cargo clippy
-        run: cargo clippy --all-targets --workspace
+        run: cargo clippy --all-targets --workspace -- -D warnings

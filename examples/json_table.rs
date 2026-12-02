@@ -329,7 +329,7 @@ mod tests {
         assert!(screen.contains(" 1967│"), "числа выровнены вправо:\n{}", screen);
         // Вложенный объект развёрнут в столбцы (они правее, за краем окна).
         let w = app.desktop().group.children.last().unwrap().as_any().downcast_ref::<JsonWindow>().unwrap();
-        assert!(w.data.headers.contains(&"издательство.город".to_string()));
+        assert!(w.data.headers.iter().any(|i: &String| i == "издательство.город"));
         assert_eq!(w.data.rows.len(), 8);
     }
 

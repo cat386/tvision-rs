@@ -1649,10 +1649,8 @@ impl View for FilePanel {
                 self.move_cursor(m.wheel as i64 * 3);
                 ev.clear();
             }
-            Event::Broadcast(msg) if msg.command == cm::RELEASED_FOCUS => {
-                if msg.info == Info::Id(self.vs.id) {
-                    self.quick = None;
-                }
+            Event::Broadcast(msg) if msg.command == cm::RELEASED_FOCUS && msg.info == Info::Id(self.vs.id) => {
+                self.quick = None;
             }
             _ => {}
         }

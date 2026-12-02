@@ -272,14 +272,14 @@ impl Field {
 
     /// Проверить уже готовое значение (например, прочитанное из файла).
     pub fn validate(&self, v: &Data) -> Result<(), String> {
-        let ok_kind = match (&self.kind, v) {
-            (_, Data::Null) => true,
-            (FieldKind::Text | FieldKind::Choice(_), Data::Text(_)) => true,
-            (FieldKind::Int, Data::Int(_)) => true,
-            (FieldKind::Real, Data::Real(_) | Data::Int(_)) => true,
-            (FieldKind::Bool, Data::Bool(_)) => true,
-            _ => false,
-        };
+        let ok_kind = matches!(
+            (&self.kind, v),
+            (_, Data::Null)
+                | (FieldKind::Text | FieldKind::Choice(_), Data::Text(_))
+                | (FieldKind::Int, Data::Int(_))
+                | (FieldKind::Real, Data::Real(_) | Data::Int(_))
+                | (FieldKind::Bool, Data::Bool(_))
+        );
         if !ok_kind {
             return Err(format!("Поле «{}»: значение не того вида ({:?}).", self.plain_title(), v));
         }
@@ -314,7 +314,7 @@ impl Field {
             },
             FieldKind::Int => j.as_i64().or_else(|| j.as_str().and_then(|s| s.trim().parse().ok())).map_or(Data::Null, Data::Int),
             FieldKind::Real => j.as_f64().or_else(|| j.as_str().and_then(|s| s.trim().replace(',', ".").parse().ok())).map_or(Data::Null, Data::Real),
-            FieldKind::Bool => Data::Bool(j.as_bool().unwrap_or_else(|| j.as_f64().map_or(false, |x| x != 0.0))),
+            FieldKind::Bool => Data::Bool(j.as_bool().unwrap_or_else(|| j.as_f64().is_some_and(|x| x != 0.0))),
         }
     }
 

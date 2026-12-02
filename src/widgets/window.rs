@@ -342,11 +342,9 @@ impl Window {
                 self.group.select_next(forward, ctx);
                 ev.clear();
             }
-            Event::Broadcast(m) if m.command == cm::SELECT_WINDOW_NUM => {
-                if m.info == Info::Int(self.number as i64) && self.group.vs.is_selectable() {
-                    ctx.select(id);
-                    ev.clear();
-                }
+            Event::Broadcast(m) if m.command == cm::SELECT_WINDOW_NUM && m.info == Info::Int(self.number as i64) && self.group.vs.is_selectable() => {
+                ctx.select(id);
+                ev.clear();
             }
             _ => {}
         }

@@ -483,6 +483,8 @@ impl Json {
     }
 
     /// Строка JSON.
+    // Не разбор текста (как `FromStr`), а строковое значение — имя сохранено ради API.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Json {
         Json::Str(s.to_string())
     }

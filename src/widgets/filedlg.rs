@@ -1026,7 +1026,7 @@ mod tests {
     #[test]
     fn sorting() {
         let f = |n: &str, d: bool| FileEntry { name: n.into(), is_dir: d, size: 0, modified: None };
-        let mut v = vec![f("..", true), f("zdir", true), f("b.txt", false), f("a.txt", false)];
+        let mut v = [f("..", true), f("zdir", true), f("b.txt", false), f("a.txt", false)];
         v.sort_by(compare_entries);
         let names: Vec<_> = v.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, vec!["a.txt", "b.txt", "zdir", ".."]);

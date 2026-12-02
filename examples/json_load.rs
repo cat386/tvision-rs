@@ -143,7 +143,7 @@ fn grouped(n: u64) -> String {
 fn stage_text(stage: Stage, done: u64, total: u64) -> String {
     match stage {
         Stage::Read => format!("Чтение файла: {} из {}", megabytes(done), megabytes(total)),
-        Stage::Parse => format!("Разбор JSON: {}%", if total == 0 { 100 } else { done * 100 / total }),
+        Stage::Parse => format!("Разбор JSON: {}%", (done * 100).checked_div(total).unwrap_or(100)),
         Stage::Table => format!("Построение таблицы: {} из {} записей", grouped(done.min(total) / 2), grouped(total / 2)),
     }
 }
@@ -462,7 +462,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(t.rows.len(), 3000);
-        assert!(t.headers.contains(&"адрес.город".to_string()));
+        assert!(t.headers.iter().any(|i| i == "адрес.город"));
         let stages: Vec<Stage> = seen.iter().map(|x| x.0).collect();
         assert_eq!(stages.first(), Some(&Stage::Read));
         assert_eq!(stages.last(), Some(&Stage::Table));

@@ -104,11 +104,9 @@ impl View for Dialog {
                 self.win.group.broadcast_children(&mut b, ctx);
                 ev.clear();
             }
-            Event::Command(m) if matches!(m.command, cm::OK | cm::CANCEL | cm::YES | cm::NO) => {
-                if self.win.group.vs.state & sf::MODAL != 0 {
-                    ctx.end_modal(m.command);
-                    ev.clear();
-                }
+            Event::Command(m) if matches!(m.command, cm::OK | cm::CANCEL | cm::YES | cm::NO) && self.win.group.vs.state & sf::MODAL != 0 => {
+                ctx.end_modal(m.command);
+                ev.clear();
             }
             _ => {}
         }

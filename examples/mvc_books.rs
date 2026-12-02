@@ -276,7 +276,7 @@ impl App {
 
     fn show_stats(&mut self, app: &mut Program) {
         let s = stats(&self.model.borrow());
-        let pct = if s.count > 0 { s.read * 100 / s.count } else { 0 };
+        let pct = (s.read * 100).checked_div(s.count).unwrap_or(0);
         let oldest = s.oldest.map_or("—".to_string(), |y| y.to_string());
         let text = format!("Книг: {}\nПрочитано: {} ({}%)\nОбщая цена: {:.2} ₽\nСамая старая: {} г.", s.count, s.read, pct, s.total_price, oldest);
         message_box(app, &text, mf::INFORMATION | mf::OK_BUTTON);

@@ -100,6 +100,8 @@ mod imp {
     use super::{utc_from_secs, DateTime};
     use std::os::raw::c_void;
 
+    // Имя и поля — как в Windows API.
+    #[allow(clippy::upper_case_acronyms)]
     #[repr(C)]
     #[derive(Default)]
     struct SYSTEMTIME {

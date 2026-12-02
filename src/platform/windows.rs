@@ -129,7 +129,7 @@ impl WindowsBackend {
             let mut saved_in = 0;
             let mut saved_out = 0;
             if GetConsoleMode(hin, &mut saved_in) == 0 || GetConsoleMode(hout, &mut saved_out) == 0 {
-                return Err(io::Error::new(io::ErrorKind::Other, "программа запущена не в консоли"));
+                return Err(io::Error::other("программа запущена не в консоли"));
             }
             // Ввод: события окна и мыши; отключаем «быстрое выделение» (QuickEdit),
             // эхо, построчный режим и обработку Ctrl+C системой.
@@ -137,7 +137,7 @@ impl WindowsBackend {
             // Вывод: включаем поддержку VT-последовательностей.
             if SetConsoleMode(hout, ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN) == 0 {
                 SetConsoleMode(hin, saved_in);
-                return Err(io::Error::new(io::ErrorKind::Other, "консоль не поддерживает VT-последовательности (нужна Windows 10 или новее)"));
+                return Err(io::Error::other("консоль не поддерживает VT-последовательности (нужна Windows 10 или новее)"));
             }
             let mut b = WindowsBackend {
                 hin,
