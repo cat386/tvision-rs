@@ -39,6 +39,9 @@
 //! | `THelpFile`, `THelpWindow` | [`HelpFile`], [`HelpWindow`] |
 //! | — (просмотр Markdown) | [`MarkdownViewer`] |
 //! | — (полоса выполнения) | [`ProgressBar`] |
+//! | — (вкладки) | [`TabView`] |
+//! | — (передвигаемый разделитель) | [`Splitter`] |
+//! | — (палитра команд с нечётким поиском) | [`CommandPalette`] |
 //!
 //! ## Главное архитектурное отличие от C++
 //!

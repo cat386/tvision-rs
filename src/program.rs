@@ -613,6 +613,14 @@ impl Program {
                     h.handle_event(self, &mut ev);
                 }
             }
+            // Палитра команд: если обработчик приложения не открыл свою,
+            // открываем стандартную и выполняем выбранную команду.
+            if ev.command() == Some(cm::COMMAND_PALETTE) {
+                ev.clear();
+                if let Some(c) = crate::widgets::CommandPalette::open(self) {
+                    self.put_event(Event::command_event(c));
+                }
+            }
         }
         self.after_event(&ev);
     }

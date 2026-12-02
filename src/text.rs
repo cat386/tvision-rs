@@ -371,6 +371,31 @@ pub fn same_hotkey(pressed: char, hot: char) -> bool {
     p == h || JCUKEN.iter().any(|&(l, r)| (p == l && h == r) || (p == r && h == l))
 }
 
+/// Буква на той же клавише в другой раскладке (QWERTY ↔ ЙЦУКЕН) с тем же
+/// регистром: `'s'` → `'ы'`, `'Ы'` → `'S'`. Остальные символы — как есть.
+/// Нужна, чтобы поиск находил «Sort», даже если набрано «ыщкт» (забыли
+/// переключить раскладку).
+pub fn swap_layout(c: char) -> char {
+    let up = to_upper(c);
+    let lower = up != c;
+    let Some(m) = JCUKEN.iter().find_map(|&(l, r)| {
+        if up == l {
+            Some(r)
+        } else if up == r {
+            Some(l)
+        } else {
+            None
+        }
+    }) else {
+        return c;
+    };
+    if lower {
+        m.to_lowercase().next().unwrap_or(m)
+    } else {
+        m
+    }
+}
+
 /// Убирает тильды из C-строки: `"~F~ile"` → `"File"`.
 pub fn strip_tildes(s: &str) -> String {
     s.chars().filter(|&c| c != '~').collect()

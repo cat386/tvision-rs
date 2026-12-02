@@ -294,6 +294,9 @@ pub(crate) enum Msg {
     SelectNext(bool),
     /// `view->makeFirst()` — поднять наверх без выбора.
     MakeFirst(ViewId),
+    /// Передвинуть разделитель [`crate::Splitter`] в позицию `to`
+    /// (координата владельца) вместе с соседними представлениями.
+    MoveSplitter(ViewId, i32),
 }
 
 /// Запрос к программе (то, что требует доступа к корню дерева).
@@ -431,6 +434,15 @@ impl Ctx {
     /// Поднять представление наверх по Z-порядку.
     pub fn make_first(&mut self, id: ViewId) {
         self.outbox.push((self.depth, Msg::MakeFirst(id)));
+    }
+
+    /// Передвинуть разделитель [`crate::Splitter`] `id` так, чтобы он
+    /// встал в координату `to` владельца (x — для вертикального, y — для
+    /// горизонтального), и вместе с ним — соседние представления. Владелец
+    /// не даст сделать соседей меньше их наименьшего размера. Если
+    /// разделитель сдвинулся, соседям уходит `cm::SPLITTER_MOVED`.
+    pub fn move_splitter(&mut self, id: ViewId, to: i32) {
+        self.outbox.push((self.depth, Msg::MoveSplitter(id, to)));
     }
 
     /// Завершить модальный цикл с кодом `command` (`endModal`).

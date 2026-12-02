@@ -365,6 +365,16 @@ pub mod cm {
     pub const FILE_PANEL_DIR_CHANGED: u16 = 63;
     pub const FILE_FOCUSED: u16 = 102;
     pub const FILE_DOUBLE_CLICKED: u16 = 103;
+    /// Вкладки ([`crate::TabView`]): выбрана другая вкладка (сообщение,
+    /// `Info::Text { id, text }`: id вкладок и заголовок новой вкладки).
+    pub const TAB_CHANGED: u16 = 67;
+    /// Разделитель ([`crate::Splitter`]): его передвинули (сообщение,
+    /// `Info::Id` разделителя).
+    pub const SPLITTER_MOVED: u16 = 68;
+    /// Открыть палитру команд ([`crate::CommandPalette`]). Программа
+    /// обрабатывает эту команду сама, если её не перехватил обработчик
+    /// приложения: достаточно пункта меню или клавиши в строке состояния.
+    pub const COMMAND_PALETTE: u16 = 1011;
 }
 
 /// Удобные константы для частых сочетаний клавиш (аналог `kbXXX` из `tkeys.h`).

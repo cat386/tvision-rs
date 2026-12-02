@@ -360,6 +360,78 @@ impl Group {
         }
     }
 
+    /// Передвинуть разделитель [`crate::Splitter`] (прямой ребёнок группы)
+    /// в координату `to` и вместе с ним — его соседей: у представлений
+    /// «до» разделителя двигается дальний край (правый или нижний), у
+    /// представлений «после» — ближний (левый или верхний), «прилипшие»
+    /// ([`crate::Splitter::moving`]) едут целиком. Сдвиг
+    /// ограничивается так, чтобы ни один сосед не стал меньше заданного
+    /// разделителю наименьшего размера. Возвращает `true`, если
+    /// разделитель сдвинулся.
+    ///
+    /// Из обработчика события представления удобнее
+    /// [`Ctx::move_splitter`]; этот метод — для построения окна, например
+    /// чтобы восстановить сохранённое положение разделителя.
+    pub fn move_splitter(&mut self, id: ViewId, to: i32) -> bool {
+        use crate::widgets::Splitter;
+        let Some(sp) = self.find::<Splitter>(id) else { return false };
+        if self.index_of(id).is_none() {
+            return false; // разделитель лежит глубже — пусть двигает его владелец
+        }
+        let vertical = sp.line.vertical;
+        // Координата вдоль оси движения и длина вдоль неё.
+        let along = |r: Rect| if vertical { (r.a.x, r.width()) } else { (r.a.y, r.height()) };
+        let (cur, _) = along(sp.line.vs.bounds());
+        let (before, after, moving) = (sp.before.clone(), sp.after.clone(), sp.moving.clone());
+        let (min_before, min_after) = (sp.min_before, sp.min_after);
+        // Желаемый сдвиг, затем ограничения.
+        let mut d = to - cur;
+        let size = if vertical { self.vs.size.x } else { self.vs.size.y };
+        d = d.clamp(-cur, (size - 1 - cur).max(0));
+        for b in &before {
+            if let Some(v) = self.child(*b) {
+                let (_, len) = along(v.vs().bounds());
+                // Нельзя сузить «левого» соседа меньше min_before.
+                d = d.max(-(len - min_before).max(0));
+            }
+        }
+        for a in &after {
+            if let Some(v) = self.child(*a) {
+                let (_, len) = along(v.vs().bounds());
+                d = d.min((len - min_after).max(0));
+            }
+        }
+        if d == 0 {
+            return false;
+        }
+        // Двигаем: соседей — через `change_bounds` (группы пересчитают
+        // своих детей), сам разделитель — тоже.
+        let shift = |r: &mut Rect, near: bool| match (vertical, near) {
+            (true, true) => r.a.x += d,
+            (true, false) => r.b.x += d,
+            (false, true) => r.a.y += d,
+            (false, false) => r.b.y += d,
+        };
+        for (ids, near) in [(&before, false), (&after, true)] {
+            for vid in ids {
+                if let Some(i) = self.index_of(*vid) {
+                    let mut r = self.children[i].vs().bounds();
+                    shift(&mut r, near);
+                    self.children[i].change_bounds(r);
+                }
+            }
+        }
+        // Сам разделитель и «прилипшие» к нему представления едут целиком.
+        for vid in std::iter::once(&id).chain(&moving) {
+            if let Some(i) = self.index_of(*vid) {
+                let r = self.children[i].vs().bounds();
+                let r = if vertical { r.moved(d, 0) } else { r.moved(0, d) };
+                self.children[i].change_bounds(r);
+            }
+        }
+        true
+    }
+
     /// `TGroup::valid`: для `cm::RELEASED_FOCUS` проверяется только текущий
     /// ребёнок, иначе — все.
     pub fn valid(&mut self, command: u16, ctx: &mut Ctx) -> bool {
@@ -640,6 +712,12 @@ impl Group {
                 Msg::MakeFirst(id) => {
                     if let Some(i) = self.index_of(id) {
                         self.make_first(i);
+                    }
+                }
+                Msg::MoveSplitter(id, to) => {
+                    if self.move_splitter(id, to) {
+                        let mut e = Event::Broadcast(crate::event::Message::with(cm::SPLITTER_MOVED, Info::Id(id)));
+                        self.broadcast_children(&mut e, ctx);
                     }
                 }
             }
