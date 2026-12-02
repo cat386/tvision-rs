@@ -7,6 +7,7 @@
 
 use std::io::{self, Write};
 use std::os::raw::{c_int, c_ulong, c_void};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use super::ansi::{AnsiWriter, InputParser, Parsed, ENTER_SEQ, LEAVE_SEQ};
@@ -59,6 +60,92 @@ extern "C" {
     fn read(fd: c_int, buf: *mut c_void, n: usize) -> isize;
     fn poll(fds: *mut PollFd, nfds: NfdsT, timeout: c_int) -> c_int;
     fn isatty(fd: c_int) -> c_int;
+    fn write(fd: c_int, buf: *const c_void, n: usize) -> isize;
+    fn signal(sig: c_int, handler: usize) -> usize;
+    fn raise(sig: c_int) -> c_int;
+}
+
+// ----------------------------------------------------------------------
+// Сигналы завершения: SIGHUP (закрыли окно терминала) и SIGTERM (kill).
+// ----------------------------------------------------------------------
+//
+// По умолчанию они убивают процесс сразу, и терминал остаётся в «сыром»
+// режиме и альтернативном экране. Обработчик возвращает терминал в обычный
+// режим и повторяет сигнал с прежним обработчиком. В обработчике можно
+// вызывать только async-signal-safe функции (`write`, `tcsetattr`,
+// `signal`, `raise`), поэтому исходные настройки лежат в статическом
+// буфере, а не за мьютексом.
+
+const SIGHUP: c_int = 1;
+const SIGTERM: c_int = 15;
+const SIG_DFL: usize = 0;
+const SIG_IGN: usize = 1;
+const SIG_ERR: usize = usize::MAX;
+
+struct SignalSaved(std::cell::UnsafeCell<Termios>);
+// SAFETY: буфер пишется только в `UnixBackend::new` до взвода
+// `SIGNAL_ARMED`, а читается обработчиком сигнала только после него.
+unsafe impl Sync for SignalSaved {}
+static SIGNAL_SAVED: SignalSaved = SignalSaved(std::cell::UnsafeCell::new(Termios([0; 256])));
+static SIGNAL_ARMED: AtomicBool = AtomicBool::new(false);
+static PREV_HUP: AtomicUsize = AtomicUsize::new(SIG_DFL);
+static PREV_TERM: AtomicUsize = AtomicUsize::new(SIG_DFL);
+
+extern "C" fn on_terminate_signal(sig: c_int) {
+    if SIGNAL_ARMED.swap(false, Ordering::SeqCst) {
+        // SAFETY: только async-signal-safe вызовы; буфер заполнен до взвода.
+        unsafe {
+            write(STDOUT, LEAVE_SEQ.as_ptr() as *const c_void, LEAVE_SEQ.len());
+            tcsetattr(STDIN, TCSANOW, SIGNAL_SAVED.0.get());
+        }
+    }
+    let prev = if sig == SIGHUP { PREV_HUP.load(Ordering::SeqCst) } else { PREV_TERM.load(Ordering::SeqCst) };
+    // SAFETY: возвращаем прежний обработчик и повторяем сигнал — процесс
+    // завершится так же, как завершился бы без нас.
+    unsafe {
+        signal(sig, prev);
+        raise(sig);
+    }
+}
+
+/// Ставит обработчики SIGHUP/SIGTERM (кроме тех, что программа игнорирует).
+fn arm_signals(saved: Termios) {
+    // SAFETY: обработчик ещё не взведён и буфер не читает.
+    unsafe { *SIGNAL_SAVED.0.get() = saved };
+    SIGNAL_ARMED.store(true, Ordering::SeqCst);
+    for (sig, prev) in [(SIGHUP, &PREV_HUP), (SIGTERM, &PREV_TERM)] {
+        // SAFETY: `on_terminate_signal` — extern "C" fn(c_int), как и требует `signal`.
+        let old = unsafe { signal(sig, on_terminate_signal as extern "C" fn(c_int) as usize) };
+        if old == SIG_IGN || old == SIG_ERR {
+            // Сигнал игнорировался (например, `nohup`) — так и оставляем.
+            unsafe { signal(sig, SIG_IGN) };
+            prev.store(SIG_IGN, Ordering::SeqCst);
+        } else {
+            prev.store(old, Ordering::SeqCst);
+        }
+    }
+}
+
+/// Снимает обработчики: терминал уже восстановлен штатно.
+fn disarm_signals() {
+    SIGNAL_ARMED.store(false, Ordering::SeqCst);
+    for (sig, prev) in [(SIGHUP, &PREV_HUP), (SIGTERM, &PREV_TERM)] {
+        // SAFETY: возвращаем обработчик, который был до `arm_signals`.
+        unsafe { signal(sig, prev.load(Ordering::SeqCst)) };
+    }
+}
+
+/// Восстановление при панике (см. [`super::set_terminal_restore`]).
+fn restore_on_panic(saved: Termios) -> super::RestoreFn {
+    Box::new(move || {
+        let mut out = io::stdout();
+        let _ = out.write_all(LEAVE_SEQ.as_bytes());
+        let _ = out.flush();
+        // SAFETY: `saved` — настройки, прочитанные `tcgetattr` при запуске.
+        unsafe {
+            tcsetattr(STDIN, TCSANOW, &saved);
+        }
+    })
 }
 
 /// Терминал Unix.
@@ -90,6 +177,8 @@ impl UnixBackend {
             }
             let mut b = UnixBackend { saved, size: Point::new(80, 25), writer: AnsiWriter::new(), parser: InputParser::new(), inbuf: Vec::new() };
             b.size = b.query_size();
+            super::set_terminal_restore(restore_on_panic(saved));
+            arm_signals(saved);
             let mut out = io::stdout();
             out.write_all(ENTER_SEQ.as_bytes())?;
             out.flush()?;
@@ -222,8 +311,11 @@ impl Backend for UnixBackend {
 }
 
 impl Drop for UnixBackend {
-    /// Восстанавливаем терминал даже при панике.
+    /// Восстанавливаем терминал (при панике — ещё и хук паники, см.
+    /// [`super::set_terminal_restore`]).
     fn drop(&mut self) {
+        disarm_signals();
+        super::clear_terminal_restore();
         let mut out = io::stdout();
         let _ = out.write_all(LEAVE_SEQ.as_bytes());
         let _ = out.flush();

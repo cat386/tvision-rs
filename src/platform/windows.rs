@@ -151,6 +151,7 @@ impl WindowsBackend {
             };
             b.write_str(ENTER_SEQ);
             b.size = b.query_size();
+            super::set_terminal_restore(restore_on_panic(hin, hout, saved_in, saved_out));
             Ok(b)
         }
     }
@@ -392,8 +393,27 @@ impl Backend for WindowsBackend {
     }
 }
 
+/// Восстановление при панике (см. [`super::set_terminal_restore`]).
+/// Дескрипторы консоли передаются как числа: сырой указатель не `Send`.
+fn restore_on_panic(hin: HANDLE, hout: HANDLE, saved_in: DWORD, saved_out: DWORD) -> super::RestoreFn {
+    let (hin, hout) = (hin as usize, hout as usize);
+    Box::new(move || {
+        let (hin, hout) = (hin as HANDLE, hout as HANDLE);
+        let w: Vec<u16> = LEAVE_SEQ.encode_utf16().collect();
+        let mut written = 0;
+        // SAFETY: дескрипторы стандартных ввода и вывода процесса живут до его
+        // завершения; режимы — прочитанные `GetConsoleMode` при запуске.
+        unsafe {
+            WriteConsoleW(hout, w.as_ptr(), w.len() as DWORD, &mut written, std::ptr::null_mut());
+            SetConsoleMode(hin, saved_in);
+            SetConsoleMode(hout, saved_out);
+        }
+    })
+}
+
 impl Drop for WindowsBackend {
     fn drop(&mut self) {
+        super::clear_terminal_restore();
         self.write_str(LEAVE_SEQ);
         unsafe {
             SetConsoleMode(self.hin, self.saved_in);
