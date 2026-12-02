@@ -42,6 +42,9 @@ cargo run --example themes          # themes from themes/: menu, F3 preview pick
 cargo run --example treeview  # TreeView: lazy FS tree, edit, JSON, checkboxes
 cargo run --example lfm     # dual-panel file manager (lfm-inspired): tabs, F5/F6/F8 + progress, PowerCLI
 cargo run --example three_panes  # window split by joined Line separators: tree, table, input line
+cargo run --example tabs         # TabView: settings dialog with tabs, disabled tab, TAB_CHANGED
+cargo run --example splitter     # Splitter: panes resized with mouse/keys, min sizes, joined lines
+cargo run --example command_palette  # CommandPalette: Ctrl+P fuzzy search over menu commands, custom palette
 cargo run --example app_settings # standard Settings dialog, settings file next to the executable
 cargo run --example markdown -- README.md  # MarkdownViewer: F3 opens a file
 cargo run --example tvdemo  # full tvdemo port: calculator, calendar, puzzle, ASCII, file viewer…

@@ -54,6 +54,9 @@ cargo run --example themes          # темы из themes/: меню тем, в
 cargo run --example treeview  # дерево TreeView: файловая система с ленивой загрузкой, правка, JSON, флажки
 cargo run --example lfm     # файловый менеджер по мотивам lfm: две панели, вкладки, F5/F6/F8 с прогрессом, PowerCLI
 cargo run --example three_panes  # окно, разделённое соединёнными линиями: дерево, таблица, строка ввода
+cargo run --example tabs         # вкладки TabView: диалог «Параметры», запрещённая вкладка, TAB_CHANGED
+cargo run --example splitter     # разделители Splitter: части окна двигаются мышью и клавишами
+cargo run --example command_palette  # палитра команд: Ctrl+P, нечёткий поиск по меню, своя палитра
 cargo run --example app_settings # стандартный диалог «Настройки», файл настроек рядом с программой
 cargo run --example markdown -- README.md  # просмотр Markdown (MarkdownViewer), F3 — открыть файл
 cargo run --example tvdemo  # порт tvdemo: калькулятор, календарь, пятнашки, ASCII, просмотр файлов...

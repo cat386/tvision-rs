@@ -52,6 +52,10 @@
 `TILE` и `CASCADE` обрабатывает рабочий стол; `CUT`…`REDO`, `SAVE`,
 `SAVE_AS` — редактор в фокусе; остальные — ваша программа.
 
+`COMMAND_PALETTE` (1011) открывает палитру команд (`CommandPalette`):
+её обрабатывает сама программа, если обработчик приложения не вызвал
+`ev.clear()`.
+
 ### Широковещательные сообщения
 
 | Константа | № | Данные |
@@ -69,6 +73,8 @@
 | `TREE_CURSOR_MOVED` | 64 | `Info::Id` дерева `TreeView` |
 | `TREE_NODE_TOGGLED` | 65 | `Info::Id` дерева: узел раскрыт или свёрнут |
 | `TREE_CHECK_CHANGED` | 66 | `Info::Id` дерева: изменились флажки |
+| `TAB_CHANGED` | 67 | `Info::Text { id, text }`: id вкладок `TabView` и заголовок новой вкладки |
+| `SPLITTER_MOVED` | 68 | `Info::Id` разделителя `Splitter` (получают его соседи) |
 | `RECORD_HISTORY` | 60 | — или `Info::Id` строки ввода |
 | `GRAB_DEFAULT` | 61 | — |
 | `RELEASE_DEFAULT` | 62 | — |

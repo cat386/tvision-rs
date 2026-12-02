@@ -180,6 +180,9 @@ fn ask(app: &mut Program) {
 | `cargo run --example treeview` | дерево `TreeView`: каталоги с ленивой загрузкой и сведениями о файле, дерево для правки (F7, Ins, F2, Del), JSON в виде дерева, диалог с флажками |
 | `cargo run --example lfm` | двухпанельный файловый менеджер по мотивам lfm: вкладки, фильтры, закладки, поиск, копирование в потоке с прогрессом, PowerCLI |
 | `cargo run --example three_panes` | окно, разделённое линиями (`Line`) на три части: дерево, таблица и строка ввода |
+| `cargo run --example tabs` | вкладки (`TabView`): диалог «Параметры» из нескольких страниц, запрещённая вкладка, сообщение `cm::TAB_CHANGED` |
+| `cargo run --example splitter` | разделители (`Splitter`): части окна двигаются мышью и клавишами, наименьшие размеры, журнал сдвигов |
+| `cargo run --example command_palette` | палитра команд (`CommandPalette`): Ctrl+P — поиск команды меню по названию, своя палитра «перейти к окну» |
 | `cargo run --example mvc_contacts` | контакты на каркасе MVC: записи в JSON или в SQLite (`--features sqlite -- файл.db`) |
 | `cargo run --example mvc_todo`, `mvc_books`, `mvc_csv` | MVC: свои команды над моделью, своё окно с поиском и сводкой, своё хранилище в CSV |
 | `cargo run --example sqlite_query --features sqlite` | консоль SQL: запрос сверху, результат в таблице |
