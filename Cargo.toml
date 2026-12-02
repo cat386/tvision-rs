@@ -2,6 +2,8 @@
 name = "tvision-rs"
 version = "0.5.0"
 edition = "2021"
+# Минимальная версия Rust (проверяется в CI, задача msrv).
+rust-version = "1.90"
 description = "Порт библиотеки Turbo Vision (magiblot/tvision) с C++ на Rust"
 license = "MIT"
 

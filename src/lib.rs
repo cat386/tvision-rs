@@ -58,10 +58,15 @@
 //! * вложенные модальные циклы (`execView`) запускаются из [`Program`]
 //!   (обычно из обработчика приложения [`AppHandler`]).
 
+// Каждый блок `unsafe` объясняет, почему он корректен (`// SAFETY: ...`).
+#![warn(clippy::undocumented_unsafe_blocks)]
+
+pub mod boxdraw;
 pub mod color;
 pub mod drawbuf;
 pub mod event;
 pub mod fileops;
+mod fuzz;
 pub mod geometry;
 pub mod group;
 pub mod json;

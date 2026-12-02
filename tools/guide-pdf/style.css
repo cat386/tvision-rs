@@ -20,7 +20,7 @@ html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 body {
   margin: 0;
-  font-family: "BookSerif", "DejaVu Serif", "DejaVu Sans", serif;
+  font-family: "BookSerif", "DejaVu Serif", Cambria, Georgia, "DejaVu Sans", serif;
   font-size: 9.6pt;
   line-height: 1.52;
   color: var(--ink);
@@ -49,18 +49,18 @@ strong { font-weight: 700; }
   flex-direction: column;
   justify-content: space-between;
   page-break-after: always;
-  font-family: "BookSans", "DejaVu Sans", sans-serif;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
 }
 .cover-kicker { font-size: 10pt; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb3e6; }
 .cover-title {
-  font-family: "BookSans", "DejaVu Sans", sans-serif;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
   font-weight: 800; font-size: 54pt; letter-spacing: -0.02em;
   margin: 6mm 0 2mm; line-height: 1; color: #fff;
   border: 0; padding: 0;
 }
 .cover-sub { font-size: 20pt; font-weight: 300; color: #dbe3f7; }
 .cover-screen {
-  font-family: "DejaVu Sans Mono", "DejaVu Sans", monospace;
+  font-family: "DejaVu Sans Mono", Consolas, "Cascadia Mono", "DejaVu Sans", monospace;
   font-size: 9.6pt; line-height: 1.18;
   background: #0b2d8f; color: #e8ecf8;
   border: 0; border-radius: 3px;
@@ -72,7 +72,7 @@ strong { font-weight: 700; }
 
 /* ---------- оглавление ---------- */
 
-.toc { page-break-after: always; font-family: "BookSans", "DejaVu Sans", sans-serif; }
+.toc { page-break-after: always; font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif; }
 .toc-title { margin-top: 0; }
 .toc-part {
   font-size: 8pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
@@ -90,23 +90,23 @@ strong { font-weight: 700; }
 .part {
   page-break-before: always; page-break-after: always;
   height: 240mm; display: flex; flex-direction: column; justify-content: center;
-  font-family: "BookSans", "DejaVu Sans", sans-serif; padding-left: 4mm; border-left: 6px solid var(--accent);
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif; padding-left: 4mm; border-left: 6px solid var(--accent);
 }
 .part-no { font-size: 12pt; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
-.part-title { font-family: "BookSans", "DejaVu Sans", sans-serif; font-size: 40pt; font-weight: 800; margin: 2mm 0 6mm; }
+.part-title { font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif; font-size: 40pt; font-weight: 800; margin: 2mm 0 6mm; }
 .part p { font-size: 11pt; color: var(--muted); max-width: 120mm; }
 
 .chapter { page-break-before: always; }
 
 h1, h2, h3, h4 {
-  font-family: "BookSans", "DejaVu Sans", sans-serif;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
   color: var(--ink);
   line-height: 1.25;
   break-after: avoid;
   position: relative;
 }
 h1 {
-  font-family: "BookSans", "DejaVu Sans", sans-serif;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
   font-size: 22pt; font-weight: 800; letter-spacing: -0.01em;
   margin: 0 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent);
 }
@@ -124,7 +124,7 @@ li > p { margin-bottom: 0.3em; }
 /* ---------- код ---------- */
 
 code {
-  font-family: "DejaVu Sans Mono", "DejaVu Sans", monospace;
+  font-family: "DejaVu Sans Mono", Consolas, "Cascadia Mono", "DejaVu Sans", monospace;
   font-size: 0.86em;
   background: #eef0f4;
   border-radius: 2px;
@@ -135,7 +135,7 @@ code {
 pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
 
 pre, .hl pre {
-  font-family: "DejaVu Sans Mono", "DejaVu Sans", monospace;
+  font-family: "DejaVu Sans Mono", Consolas, "Cascadia Mono", "DejaVu Sans", monospace;
   font-size: 7.6pt;
   line-height: 1.38;
   background: var(--code-bg);
@@ -165,7 +165,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.5mm 0 4mm;
-  font-family: "BookSans", "DejaVu Sans", sans-serif;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
   font-size: 8.2pt;
   line-height: 1.4;
 }
@@ -197,14 +197,14 @@ blockquote p:last-child { margin-bottom: 0; }
 .intro h1 { font-size: 24pt; }
 
 .index p {
-  font-family: "BookSans", "DejaVu Sans", sans-serif;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
   font-size: 8.4pt;
   line-height: 1.75;
   margin-bottom: 2.2mm;
 }
 .index p strong:first-child {
   display: inline-block; min-width: 6mm;
-  font-family: "BookSans", "DejaVu Sans", sans-serif; font-size: 12pt; color: var(--accent);
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif; font-size: 12pt; color: var(--accent);
 }
 .index code { background: none; padding: 0; font-size: 0.95em; color: var(--ink); }
 .index .pg { font-size: 7pt; color: var(--muted); margin-left: 1.2mm; }

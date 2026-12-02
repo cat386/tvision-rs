@@ -24,7 +24,8 @@ fn main() {}
 
 Требования:
 
-* Rust 2021 (stable);
+* Rust 2021 (stable), версия 1.90 или новее (`rust-version` в
+  `Cargo.toml`; проверяется в CI);
 * Linux, macOS, BSD — любой терминал с поддержкой ANSI и мыши
   (xterm, GNOME Terminal, Konsole, iTerm2, Terminal.app, kitty, WezTerm…);
 * Windows 10 и новее — обычная консоль или Windows Terminal.
@@ -178,6 +179,15 @@ fn ask(app: &mut Program) {
 | `cargo run --example guide_contacts` | приложение из [урока 9](guide/09-contacts.md): записная книжка — таблица контактов, диалог с проверкой ввода, файлы, вопрос о сохранении, тесты |
 | `cargo run --example treeview` | дерево `TreeView`: каталоги с ленивой загрузкой и сведениями о файле, дерево для правки (F7, Ins, F2, Del), JSON в виде дерева, диалог с флажками |
 | `cargo run --example lfm` | двухпанельный файловый менеджер по мотивам lfm: вкладки, фильтры, закладки, поиск, копирование в потоке с прогрессом, PowerCLI |
+| `cargo run --example three_panes` | окно, разделённое линиями (`Line`) на три части: дерево, таблица и строка ввода |
+| `cargo run --example mvc_contacts` | контакты на каркасе MVC: записи в JSON или в SQLite (`--features sqlite -- файл.db`) |
+| `cargo run --example mvc_todo`, `mvc_books`, `mvc_csv` | MVC: свои команды над моделью, своё окно с поиском и сводкой, своё хранилище в CSV |
+| `cargo run --example sqlite_query --features sqlite` | консоль SQL: запрос сверху, результат в таблице |
+| `cargo run --example json_settings` | настройки программы в файле JSON без MVC |
+| `cargo run --example layout_demo` | раскладки в духе Qt (`HBox`, `VBox`, `Grid`, `Form`) без координат |
+| `cargo run --example themes` | темы `.tvtheme` из каталога `themes/`: меню тем, выбор с предпросмотром |
+| `cargo run --example app_settings` | стандартный диалог «Настройки» и файл настроек рядом с программой |
+| `cargo run --example markdown -- README.md` | просмотр Markdown (`MarkdownViewer`); F3 — открыть файл |
 | `cargo run --example tvhc -- examples/demohelp.txt hc.rs` | проверка исходника справки и генерация констант контекстов |
 
 Тесты запускаются так:
@@ -185,7 +195,12 @@ fn ask(app: &mut Program) {
 ```text
 cargo test                # библиотека и тесты на «невидимом» терминале
 cargo test --all-targets  # плюс тесты примеров (tvdemo, table, json_*, lfm…)
+cargo test --all-targets --features sqlite  # плюс SQLite (нужна системная libsqlite3)
+cargo test -p tvcreator   # дизайнер форм
+cargo test -p tvtheme     # редактор тем
 ```
+
+Подробнее о тестах и о том, что проверяет CI, — [глава 14](14-testing.md).
 
 ## Как читать дальше
 

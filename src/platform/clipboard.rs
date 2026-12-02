@@ -231,6 +231,7 @@ mod windows {
         fn GlobalLock(mem: HANDLE) -> *mut c_void;
         fn GlobalUnlock(mem: HANDLE) -> BOOL;
         fn GlobalFree(mem: HANDLE) -> HANDLE;
+        fn GlobalSize(mem: HANDLE) -> usize;
         fn Sleep(ms: u32);
     }
 
@@ -240,9 +241,11 @@ mod windows {
     /// Открыть буфер с несколькими попытками (его может держать другая программа).
     fn open() -> bool {
         for _ in 0..10 {
+            // SAFETY: вызов без указателей; буфер не привязывается к окну.
             if unsafe { OpenClipboard(std::ptr::null_mut()) } != 0 {
                 return true;
             }
+            // SAFETY: вызов без указателей.
             unsafe { Sleep(10) };
         }
         false
@@ -253,6 +256,10 @@ mod windows {
             if !open() {
                 return None;
             }
+            // SAFETY: буфер открыт (`open`); `GlobalLock` даёт указатель на
+            // блок размером `GlobalSize(h)` байт, который действителен до
+            // `GlobalUnlock`. Читаем не дальше конца блока, даже если другая
+            // программа положила строку без завершающего нуля.
             let result = unsafe {
                 let h = GetClipboardData(CF_UNICODETEXT);
                 if h.is_null() {
@@ -262,9 +269,10 @@ mod windows {
                     if p.is_null() {
                         None
                     } else {
-                        // Строка UTF-16, завершённая нулём.
+                        // Строка UTF-16, завершённая нулём (в пределах блока).
+                        let max = GlobalSize(h) / 2;
                         let mut len = 0;
-                        while *p.add(len) != 0 {
+                        while len < max && *p.add(len) != 0 {
                             len += 1;
                         }
                         let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
@@ -273,6 +281,7 @@ mod windows {
                     }
                 }
             };
+            // SAFETY: буфер открыт выше.
             unsafe { CloseClipboard() };
             result
         }
@@ -283,6 +292,9 @@ mod windows {
             if !open() {
                 return false;
             }
+            // SAFETY: буфер открыт; блок выделен на `wide.len()` элементов
+            // UTF-16 и заполняется ровно ими; после успешного
+            // `SetClipboardData` блоком владеет система, иначе освобождаем.
             let ok = unsafe {
                 EmptyClipboard();
                 let h = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2);
@@ -306,6 +318,7 @@ mod windows {
                     }
                 }
             };
+            // SAFETY: буфер открыт выше.
             unsafe { CloseClipboard() };
             ok
         }

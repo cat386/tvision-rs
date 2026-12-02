@@ -1624,7 +1624,35 @@ mod tests {
     fn run(d: &Path, input: Vec<RawEvent>) -> (Program, Lfm) {
         let mut b = HeadlessBackend::new(100, 30);
         b.input.extend(input);
-        let mut app = Program::new(Box::new(b), Some(menu()), Some(status()));
+        run_with(d, Box::new(b))
+    }
+
+    /// Терминал, который при пустом вводе ждёт `timeout`, как настоящий.
+    /// Нужен там, где модальное окно ждёт внешний процесс: `HeadlessBackend`
+    /// после нескольких мгновенных пустых чтений «нажимает» Esc и закрыл бы
+    /// окно PowerCLI (убив команду) раньше, чем она успеет завершиться на
+    /// медленной машине.
+    #[cfg(unix)]
+    struct Patient(HeadlessBackend);
+
+    #[cfg(unix)]
+    impl platform::Backend for Patient {
+        fn size(&self) -> Point {
+            self.0.size()
+        }
+        fn read(&mut self, timeout: std::time::Duration) -> Option<RawEvent> {
+            if self.0.input.is_empty() {
+                std::thread::sleep(timeout);
+            }
+            self.0.read(timeout)
+        }
+        fn flush(&mut self, screen: &ScreenBuffer, cursor: Option<Point>, insert: bool) {
+            self.0.flush(screen, cursor, insert)
+        }
+    }
+
+    fn run_with(d: &Path, b: Box<dyn platform::Backend>) -> (Program, Lfm) {
+        let mut app = Program::new(b, Some(menu()), Some(status()));
         let mut lfm = Lfm::build(&mut app, &d.join("left"), &d.join("right"));
         app.pump(&mut lfm);
         app.redraw();
@@ -1709,7 +1737,9 @@ mod tests {
         input.push(key(Key::Char('x'), Mods::CTRL));
         input.extend(text("cp $f $o/$E.bak"));
         input.push(key(Key::Enter, Mods::NONE));
-        let (_, _) = run(&d, input);
+        let mut b = HeadlessBackend::new(100, 30);
+        b.input.extend(input);
+        let (_, _) = run_with(&d, Box::new(Patient(b)));
         assert!(d.join("right/one.bak").exists() && d.join("right/two.bak").exists());
         let _ = std::fs::remove_dir_all(&d);
     }

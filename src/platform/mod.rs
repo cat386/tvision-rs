@@ -72,6 +72,52 @@ pub trait Backend {
     }
 }
 
+/// Действие, возвращающее терминал в обычный режим.
+pub(crate) type RestoreFn = Box<dyn Fn() + Send>;
+
+/// Восстановление терминала при панике: поток, в котором создан терминал,
+/// и само действие. Глобальное, потому что глобален и хук паники.
+static RESTORE: std::sync::Mutex<Option<(std::thread::ThreadId, RestoreFn)>> = std::sync::Mutex::new(None);
+static PANIC_HOOK: std::sync::Once = std::sync::Once::new();
+
+/// Запомнить, как восстановить терминал, и (один раз) поставить хук паники.
+///
+/// Без хука сообщение о панике печаталось бы ещё в альтернативный экран
+/// в «сыром» режиме и пропадало, как только `Drop` терминала возвращал
+/// обычный экран. Хук сначала восстанавливает терминал, а потом вызывает
+/// прежний хук — и сообщение остаётся на экране. Паника в других потоках
+/// (например, в фоновой файловой операции) терминал не трогает.
+pub(crate) fn set_terminal_restore(f: RestoreFn) {
+    *RESTORE.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::thread::current().id(), f));
+    PANIC_HOOK.call_once(|| {
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let mine = RESTORE.lock().map(|r| matches!(&*r, Some((t, _)) if *t == std::thread::current().id())).unwrap_or(false);
+            if mine {
+                restore_terminal();
+            }
+            prev(info);
+        }));
+    });
+}
+
+/// Забыть действие восстановления (терминал закрыт штатно).
+pub(crate) fn clear_terminal_restore() {
+    RESTORE.lock().unwrap_or_else(|e| e.into_inner()).take();
+}
+
+/// Вернуть терминал в обычный режим, если он сейчас в полноэкранном.
+///
+/// Вызывается из хука паники сам. Нужен, если программа ставит свой хук
+/// паники (`std::panic::set_hook`) после создания терминала: тогда
+/// вызовите эту функцию в начале своего хука.
+pub fn restore_terminal() {
+    let f = RESTORE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some((_, f)) = f {
+        f();
+    }
+}
+
 /// Создаёт терминал, подходящий для текущей ОС.
 pub fn default_backend() -> std::io::Result<Box<dyn Backend>> {
     #[cfg(unix)]
@@ -160,5 +206,29 @@ impl Backend for HeadlessBackend {
 
     fn last_frame(&self) -> Option<&ScreenBuffer> {
         self.frame.as_ref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    #[test]
+    fn panic_hook_restores_only_in_terminal_thread() {
+        let n = Arc::new(AtomicUsize::new(0));
+        let n2 = n.clone();
+        set_terminal_restore(Box::new(move || {
+            n2.fetch_add(1, Ordering::SeqCst);
+        }));
+        // Паника в другом потоке (фоновая работа) терминал не трогает.
+        let _ = std::thread::spawn(|| panic!("паника в фоне (ожидаемая)")).join();
+        assert_eq!(n.load(Ordering::SeqCst), 0);
+        // Паника в потоке терминала — восстанавливаем, и только один раз.
+        let _ = std::panic::catch_unwind(|| panic!("паника в потоке терминала (ожидаемая)"));
+        assert_eq!(n.load(Ordering::SeqCst), 1);
+        let _ = std::panic::catch_unwind(|| panic!("повторная паника (ожидаемая)"));
+        assert_eq!(n.load(Ordering::SeqCst), 1);
     }
 }

@@ -164,7 +164,7 @@ fn read_list(app: &Program, list: ViewId) -> Option<String> {
 | `message(cm, info)` | разослать широковещательное сообщение всем детям **владельца** (соседям и себе) — сразу после возврата из обработчика |
 | `select(id)`, `select_next(fwd)`, `make_first(id)`, `close(id)` | просьбы к владельцу |
 | `focus(id)` | передать фокус представлению где угодно в дереве (окно станет активным, элемент — текущим) |
-| `end_modal(cmd)` | завершить модальный цикл с кодом |
+| `end_modal(cmd)` | завершить модальный цикл с кодом; `close(id)` модального окна завершает его с `cm::CANCEL` |
 | `grab_mouse(id)`, `release_mouse()`, `mouse_grabbed_by(id)` | захват мыши: все её события идут одному представлению (замена циклов `while (mouseEvent(...))` из C++) |
 | `exec(view, reply_to, tag)`, `exec_near`, `exec_placed` | запустить модальное окно; результат придёт в `View::exec_result` представления `reply_to` |
 | `with_program(f)` | выполнить действие с программой после события |

@@ -174,6 +174,44 @@ fn program(input: Vec<RawEvent>) -> Program {
 Готовые образцы — тесты в конце `examples/json_load.rs`, `examples/progress.rs`
 и `examples/json_parse.rs`.
 
+## Тесты самой библиотеки
+
+```text
+cargo test --all-targets                    # библиотека, tests/ и тесты примеров
+cargo test --all-targets --features sqlite  # плюс SQLite (нужна системная libsqlite3)
+cargo test -p tvcreator                     # дизайнер форм
+cargo test -p tvtheme                       # редактор тем
+```
+
+Среди тестов библиотеки есть случайные («фаззинг») тесты разборщиков
+внешнего ввода (модуль `src/fuzz.rs`): управляющих последовательностей
+терминала, JSON, файлов настроек и тем. Они строят входы из «почти
+правильных» кусков и проверяют, что разбор не паникует и всегда
+продвигается вперёд. Генератор детерминированный, без внешних
+зависимостей; в обычном прогоне тесты укладываются в доли секунды.
+Долгий прогон — переменная `TVISION_FUZZ` (во сколько раз больше
+итераций); переполнения ловятся только в отладочной сборке, поэтому без
+`--release`:
+
+```text
+TVISION_FUZZ=50 cargo test --lib fuzz
+```
+
+CI (`.github/workflows/ci.yml`) на каждый push в `main`/`master` и на
+pull request запускает:
+
+* `cargo test --all-targets` на Linux, Windows и macOS;
+* `cargo test --all-targets --features sqlite` на Linux;
+* `cargo +1.90 check --workspace --all-targets` — минимальная
+  поддерживаемая версия Rust;
+* `cargo fmt --all -- --check` и
+  `cargo clippy --all-targets --workspace -- -D warnings`.
+
+Версия компилятора для разработки закреплена в `rust-toolchain.toml`
+(stable с `rustfmt` и `clippy`), `Cargo.lock` хранится в репозитории.
+Каждый блок `unsafe` в библиотеке должен иметь комментарий `// SAFETY:`
+— это проверяет clippy (`undocumented_unsafe_blocks`).
+
 ## Советы
 
 * Проверяйте **данные** (`get_data`, поля представлений), а не только

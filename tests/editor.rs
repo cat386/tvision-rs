@@ -331,3 +331,49 @@ fn backup_keeps_full_name() {
     names.sort();
     assert_eq!(names, vec!["a.txt".to_string(), "a.txt.bak".to_string()]);
 }
+
+#[test]
+fn unreadable_file_does_not_open_and_is_not_overwritten() {
+    // Каталог вместо файла: прочитать нельзя. Раньше открывалось пустое
+    // окно, и F2 записывал пустой текст поверх.
+    let dir = tmp_dir("unreadable");
+    let target = dir.join("sub");
+    std::fs::create_dir(&target).unwrap();
+    let mut fe = file_editor(&target);
+    assert!(fe.last_error.is_some());
+    assert!(!fe.save_file());
+    assert!(target.is_dir());
+    // Окно с таким файлом не открывается.
+    let mut app = program(vec![]);
+    let id = app.insert_window(EditWindow::new(Rect::new(0, 0, 40, 10), &target, 1));
+    assert_eq!(id, 0);
+}
+
+#[test]
+fn too_large_file_is_refused() {
+    use tvision::widgets::editor::MAX_FILE_SIZE;
+    let dir = tmp_dir("large");
+    let big = dir.join("big.txt");
+    std::fs::File::create(&big).unwrap().set_len(MAX_FILE_SIZE + 1).unwrap();
+    let mut fe = file_editor(&big);
+    assert!(fe.last_error.as_deref().unwrap_or("").contains("large"), "{:?}", fe.last_error);
+    assert!(!fe.save_file());
+    assert_eq!(std::fs::metadata(&big).unwrap().len(), MAX_FILE_SIZE + 1);
+    let _ = std::fs::remove_file(&big);
+}
+
+#[test]
+fn undo_history_is_bounded() {
+    use tvision::widgets::editor::MAX_UNDO;
+    let mut fe = file_editor(std::path::Path::new(""));
+    let n = MAX_UNDO + 50;
+    for _ in 0..n {
+        fe.editor.insert_text("x", false);
+    }
+    assert_eq!(fe.editor.text().len(), n);
+    for _ in 0..n {
+        fe.editor.undo();
+    }
+    // Отменить можно только последние MAX_UNDO правок.
+    assert_eq!(fe.editor.text().len(), 50);
+}

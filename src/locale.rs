@@ -113,6 +113,8 @@ const RU: &[(&str, &str)] = &[
     ("has been modified. Save?", "изменён. Сохранить?"),
     ("Error reading file", "Ошибка чтения файла"),
     ("Error writing file", "Ошибка записи файла"),
+    ("The file could not be read; saving would overwrite it.", "Файл не удалось прочитать: сохранение затёрло бы его."),
+    ("The file is too large for the editor", "Файл слишком велик для редактора"),
     (
         "The file is not in UTF-8 (invalid bytes were replaced). Use Save As to keep the original intact.",
         "Файл не в кодировке UTF-8 (недопустимые байты заменены). Чтобы не испортить исходный файл, сохраните его под другим именем.",

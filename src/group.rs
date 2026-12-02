@@ -517,9 +517,9 @@ impl Group {
     // Отрисовка
     // ------------------------------------------------------------------
 
-    /// Рисует детей снизу вверх, затем их тени. Линии
-    /// ([`crate::widgets::Line`]) — последними, с соединениями между собой и
-    /// с рамкой ([`crate::widgets::line::join_lines`]).
+    /// Рисует детей снизу вверх, затем их тени. Линии-разделители
+    /// ([`View::joins_lines`]) — последними, с соединениями между собой и
+    /// с рамкой ([`crate::boxdraw::join_segments`]).
     pub fn draw_children(&self, dc: &mut DrawCtx) {
         let mut lines = Vec::new();
         for c in &self.children {
@@ -527,8 +527,8 @@ impl Group {
             if !vs.is_visible() {
                 continue;
             }
-            if let Some(l) = c.as_line() {
-                lines.push((l, c.palette()));
+            if c.joins_lines() {
+                lines.push(c);
                 continue;
             }
             let b = vs.bounds();
@@ -541,14 +541,8 @@ impl Group {
             }
         }
         if !lines.is_empty() {
-            let segs: Vec<_> = lines
-                .iter()
-                .filter_map(|(l, pal)| {
-                    let attr = dc.sub(l.vs.bounds(), pal).color(1);
-                    crate::widgets::line::segment_of(l, dc, attr)
-                })
-                .collect();
-            crate::widgets::line::join_lines(dc, &segs);
+            let segs: Vec<_> = lines.iter().filter_map(|c| c.line_segment(dc)).collect();
+            crate::boxdraw::join_segments(dc, &segs);
         }
     }
 
@@ -624,6 +618,13 @@ impl Group {
                 }
                 Msg::Select(id) => self.select_id(id, ctx),
                 Msg::Close(id) => {
+                    // Модальное представление удаляет модальный цикл
+                    // (`Program::exec_view`), а не владелец: иначе цикл
+                    // остался бы без представления. Закрытие — это отмена.
+                    if self.child(id).is_some_and(|v| v.vs().state & sf::MODAL != 0) {
+                        ctx.end_modal(cm::CANCEL);
+                        continue;
+                    }
                     let was_current = self.current.map(|c| self.children[c].vs().id) == Some(id);
                     self.remove(id);
                     // Новому текущему сообщаем о получении фокуса.

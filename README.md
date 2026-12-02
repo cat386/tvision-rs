@@ -12,7 +12,7 @@ A Rust port of the **Turbo Vision** text UI library ([magiblot/tvision](https://
 
 ## Documentation
 
-The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: fifteen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, and themes — each with a runnable `cargo run --example learn_…` program.
+The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: sixteen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, and application settings — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
 
 Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, and `TreeView`. Per-type API reference: `cargo doc --open`.
 
@@ -41,6 +41,9 @@ cargo run --example layout_demo     # Qt-style layouts: HBox, VBox, Grid, Form, 
 cargo run --example themes          # themes from themes/: menu, F3 preview picker
 cargo run --example treeview  # TreeView: lazy FS tree, edit, JSON, checkboxes
 cargo run --example lfm     # dual-panel file manager (lfm-inspired): tabs, F5/F6/F8 + progress, PowerCLI
+cargo run --example three_panes  # window split by joined Line separators: tree, table, input line
+cargo run --example app_settings # standard Settings dialog, settings file next to the executable
+cargo run --example markdown -- README.md  # MarkdownViewer: F3 opens a file
 cargo run --example tvdemo  # full tvdemo port: calculator, calendar, puzzle, ASCII, file viewer…
 cargo test --all-targets    # all tests, including tvdemo example tests
 cargo test --all-targets --features sqlite  # plus SQLite (system libsqlite3 required)
@@ -164,7 +167,7 @@ Example: `cargo run --example app_settings`. Lesson: [16. Settings](docs/guide/1
 * `TMonoSelector` (monochrome color picker);
 * `TStreamable` / resource streams;
 * TrueColor (24-bit RGB; 256 xterm colors already supported);
-* non–UTF-8 encodings in the editor.
+* non–UTF-8 encodings in the editor (such a file opens with invalid bytes replaced by `�`, but the editor refuses to overwrite it — use Save As).
 
 ## System clipboard
 
@@ -194,7 +197,7 @@ let ctx = app.help_ctx();
 app.exec_dialog(HelpWindow::new(help.clone(), ctx));
 ```
 
-`Program::palette` is a plain `Vec<u8>`; persist it however you like (e.g. a file).
+`Program::palette` is a plain `Vec<Attr>` (`Attr` = `u32`: BIOS byte plus 256 xterm colors); `ColorDialog` edits it. Persist it as a `.tvtheme` file (`theme::Theme`, `app.load_theme`) or however you like.
 
 ## Modal dialogs from views
 

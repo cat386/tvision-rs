@@ -117,6 +117,9 @@ pub struct Editor {
     /// Можно ли отменять правки (`canUndo`).
     pub can_undo: bool,
     undo: Vec<UndoRec>,
+    /// Сколько записей отмены добавлено всего (не меняется при обрезке
+    /// старых записей — по нему видно, сколько добавила одна операция).
+    undo_serial: u64,
     redo: Vec<UndoRec>,
     key_state: KeyState,
     /// Строка поиска и замены и флаги `ef::*` (в оригинале — статические поля).
@@ -154,6 +157,7 @@ impl Editor {
             auto_indent: true,
             can_undo: true,
             undo: Vec::new(),
+            undo_serial: 0,
             redo: Vec::new(),
             key_state: KeyState::Normal,
             find_str: String::new(),
@@ -321,12 +325,18 @@ impl Editor {
             }
         }
         self.undo.push(UndoRec { edits: vec![edit], cursor_before, typing });
+        self.undo_serial += 1;
+        // История отмены не растёт бесконечно: самые старые записи уходят.
+        if self.undo.len() > MAX_UNDO {
+            let extra = self.undo.len() - MAX_UNDO;
+            self.undo.drain(..extra);
+        }
     }
 
     /// Вставить текст на место курсора, заменив выделение (`insertText`).
     pub fn insert_text(&mut self, text: &str, select: bool) {
         let before = self.cur;
-        let undo_len = self.undo.len();
+        let serial = self.undo_serial;
         let replaced = self.selection().is_some();
         if replaced {
             self.delete_select();
@@ -336,7 +346,7 @@ impl Editor {
         self.push_undo(Edit::Insert { at, text: text.replace('\r', "") }, before, false);
         // Замена выделения (вставка поверх) — одна запись отмены, как в
         // `TEditor`: удаление и вставка отменяются вместе.
-        if replaced && self.undo.len() == undo_len + 2 {
+        if replaced && self.undo_serial == serial + 2 && self.undo.len() >= 2 {
             let ins = self.undo.pop().unwrap();
             if let Some(del) = self.undo.last_mut() {
                 del.edits.extend(ins.edits);
@@ -1340,20 +1350,38 @@ pub struct FileEditor {
     pub line_ending: LineEnding,
     /// В начале файла была метка порядка байтов UTF-8 (BOM) — сохраняется.
     pub bom: bool,
-    /// Файл, загруженный не в UTF-8 (недопустимые байты заменены на `�`).
-    /// Записать текст поверх него нельзя — только под другим именем.
-    lossy_source: Option<PathBuf>,
+    /// Файл загружен не в UTF-8 (недопустимые байты заменены на `�`).
+    lossy: bool,
+    /// Файл, поверх которого записывать нельзя, и причина (сообщение для
+    /// `tr`): загруженный с потерями или не прочитанный вовсе. Под другим
+    /// именем сохранить можно.
+    protected: Option<(PathBuf, &'static str)>,
+    /// Файл не удалось прочитать: окно с ним не открывается (`valid`).
+    read_failed: bool,
     /// Команда, которую надо повторить после ответа на «Сохранить изменения?».
     pending: Option<u16>,
     /// Ошибка последней операции с файлом (для тестов/отладки).
     pub last_error: Option<String>,
 }
 
+/// Наибольшее число записей в истории отмены одного редактора: дальше
+/// самые старые записи забываются.
+pub const MAX_UNDO: usize = 10_000;
+
 /// Заголовок безымянного файла (`untitled`).
 pub const UNTITLED: &str = "Untitled";
 
 /// Сообщение о попытке перезаписать файл не в UTF-8.
 const NOT_UTF8: &str = "The file is not in UTF-8 (invalid bytes were replaced). Use Save As to keep the original intact.";
+/// Сообщение о попытке перезаписать файл, который не удалось прочитать.
+const NOT_READ: &str = "The file could not be read; saving would overwrite it.";
+/// Сообщение о слишком большом файле.
+const TOO_LARGE: &str = "The file is too large for the editor";
+
+/// Наибольший размер файла, который [`FileEditor`] открывает: текст
+/// хранится по символам (4 байта на символ), так что 64 МиБ текста — это
+/// уже около 256 МиБ памяти.
+pub const MAX_FILE_SIZE: u64 = 64 << 20;
 
 /// Имя резервной копии: `a.txt` → `a.txt.bak` (у `a.rs` и `a.txt` копии разные).
 fn backup_name(p: &Path) -> PathBuf {
@@ -1371,7 +1399,9 @@ impl FileEditor {
             file_name: PathBuf::new(),
             line_ending: LineEnding::default(),
             bom: false,
-            lossy_source: None,
+            lossy: false,
+            protected: None,
+            read_failed: false,
             pending: None,
             last_error: None,
         };
@@ -1390,18 +1420,27 @@ impl FileEditor {
     /// Файл не в UTF-8 открывается с заменой недопустимых байтов на `�`,
     /// но записать его обратно под тем же именем [`FileEditor::save_file`]
     /// не даст — иначе исходный текст пропал бы безвозвратно.
+    ///
+    /// Файл больше [`MAX_FILE_SIZE`] не загружается. Если файл не прочитан,
+    /// окно с ним не открывается (`valid(cm::VALID)` показывает ошибку и
+    /// возвращает `false`), а записать пустой текст поверх него нельзя.
     pub fn load_file(&mut self) -> bool {
-        match std::fs::read(&self.file_name) {
+        let res = match std::fs::metadata(&self.file_name) {
+            Ok(md) if md.len() > MAX_FILE_SIZE => {
+                Err(format!("{} ({} > {} MiB)", tr(TOO_LARGE), crate::widgets::filepanel::format_size_full(md.len()), MAX_FILE_SIZE >> 20))
+            }
+            _ => std::fs::read(&self.file_name).map_err(|e| e.to_string()),
+        };
+        match res {
             Ok(bytes) => {
                 let (bom, body) = match bytes.strip_prefix(b"\xEF\xBB\xBF") {
                     Some(rest) => (true, rest),
                     None => (false, &bytes[..]),
                 };
                 let s = String::from_utf8_lossy(body);
-                self.lossy_source = match s {
-                    std::borrow::Cow::Owned(_) => Some(self.file_name.clone()),
-                    std::borrow::Cow::Borrowed(_) => None,
-                };
+                self.lossy = matches!(s, std::borrow::Cow::Owned(_));
+                self.protected = self.lossy.then(|| (self.file_name.clone(), NOT_UTF8));
+                self.read_failed = false;
                 self.bom = bom;
                 self.line_ending = LineEnding::detect(&s);
                 self.editor.set_text(&s);
@@ -1409,6 +1448,8 @@ impl FileEditor {
             }
             Err(e) => {
                 self.last_error = Some(format!("{} {}.\n{}", tr("Error reading file"), self.file_name.display(), e));
+                self.read_failed = true;
+                self.protected = Some((self.file_name.clone(), NOT_READ));
                 false
             }
         }
@@ -1416,7 +1457,7 @@ impl FileEditor {
 
     /// Файл был загружен не в UTF-8 (с заменой недопустимых байтов).
     pub fn is_lossy(&self) -> bool {
-        self.lossy_source.is_some()
+        self.lossy
     }
 
     /// Записать файл (`saveFile`). С флагом `ef::BACKUP_FILES` старая версия
@@ -1425,9 +1466,9 @@ impl FileEditor {
     /// Запись атомарная ([`crate::fileops::write_atomic`]): при сбое прежний
     /// файл остаётся целым. Перевод строки и BOM — как при загрузке.
     pub fn save_file(&mut self) -> bool {
-        if let Some(src) = &self.lossy_source {
+        if let Some((src, why)) = &self.protected {
             if self.file_name == *src || crate::fileops::same_file(&self.file_name, src) {
-                self.last_error = Some(format!("{} {}.\n{}", tr("Error writing file"), self.file_name.display(), tr(NOT_UTF8)));
+                self.last_error = Some(format!("{} {}.\n{}", tr("Error writing file"), self.file_name.display(), tr(why)));
                 return false;
             }
         }
@@ -1540,9 +1581,14 @@ impl View for FileEditor {
         ctx.set_command(cm::SAVE_AS, f);
     }
 
-    /// `TFileEditor::valid`: при закрытии изменённого файла — вопрос.
+    /// `TFileEditor::valid`: файл не прочитан — окно не открывается (с
+    /// сообщением об ошибке); при закрытии изменённого файла — вопрос.
     fn valid(&mut self, command: u16, ctx: &mut Ctx) -> bool {
         if command == cm::VALID {
+            if self.read_failed {
+                self.show_error(ctx);
+                return false;
+            }
             return true;
         }
         if !self.editor.modified || !matches!(command, cm::CLOSE | cm::QUIT) {

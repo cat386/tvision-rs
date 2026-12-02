@@ -15,6 +15,15 @@ Norton Commander или Turbo Pascal. Это перевод на Rust знаме
  Ins Добавить  F4 Изменить  Del Удалить  F2 Сохранить  Alt-X Выход   ← подсказки клавиш
 ```
 
+> Всё руководство одним файлом для чтения и печати —
+> [tvision-rs-guide.pdf](../tvision-rs-guide.pdf) (A4, с оглавлением,
+> закладками и указателем). Пересобрать после правок:
+> `python3 tools/guide-pdf/build.py`.
+
+**[TV Studio](https://github.com/cat386/tvstudio)** — визуальная среда для
+приложений на tvision-rs (формы, проект `.tvsp`, сборка из IDE); уроки ниже
+можно проходить и вручную в редакторе, и в TV Studio с тем же `tvision-rs`.
+
 ## Для кого это руководство
 
 Для тех, кто **немного знает Rust** (умеет создать проект через `cargo
@@ -46,6 +55,12 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 | [8. Своё окно с данными](08-own-window.md) | окно, которое хранит данные и отвечает на команды | `learn_08_todo` |
 | [9. «Контакты»](09-contacts.md) | всё вместе: таблица, файлы, запрет команд, вопрос при выходе | `guide_contacts` |
 | [10. Тесты](10-tests.md) | проверять интерфейс через `cargo test` | — |
+| [11. MVC: данные в JSON и SQLite](11-mvc.md) | программа из описания полей: модель, окно, контроллер; файл JSON или база SQLite | `mvc_contacts` |
+| [12. Рецепты: данные](12-data-recipes.md) | свои команды над моделью, своё окно, поиск, своё хранилище (CSV), консоль SQL, настройки в JSON | `mvc_todo`, `mvc_books`, `mvc_csv`, `sqlite_query`, `json_settings` |
+| [13. Раскладки: без координат](13-layouts.md) | `HBox`, `VBox`, `Grid`, `Form`, пружины — как в Qt: элементы расставляются и растягиваются сами | `layout_demo` |
+| [14. TVCreator: формы мышью](14-tvcreator.md) | дизайнер форм как Qt Designer: палитра, дерево, свойства, файл `.tvui`, генерация кода | `cargo run -p tvcreator` |
+| [15. Темы](15-themes.md) | редактор тем, файл `.tvtheme`, подключение темы в программе, выбор с предпросмотром | `themes`, `cargo run -p tvtheme` |
+| [16. Настройки программы](16-settings.md) | стандартный диалог «Настройки»: тема, язык, окна; файл рядом с программой, применение при запуске | `app_settings` |
 
 Как запустить программу урока: скачайте репозиторий библиотеки и
 выполните в его каталоге, например, `cargo run --example learn_02_menu`.
@@ -65,61 +80,65 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 | [Программа, окна, диалоги](23-program.md) | `Program`, `AppHandler`, `Desktop`, `Window`, `Dialog` |
 | [Меню и строка состояния](24-menus.md) | `Menu`, `MenuBar`, контекстное меню, `StatusLine` |
 | [Проверка ввода](25-validators.md) | маски, диапазоны, фильтры, своя проверка |
-| [Элементы управления](26-controls.md) | кнопки, поля, флажки, списки, история, выпадающий список, полоса выполнения, окна сообщений |
-| [Таблица, дерево, прокрутка](27-data-views.md) | `Table`, `TreeView`, `Outline`, `Scroller`, `Terminal` |
+| [Элементы управления](26-controls.md) | кнопки, поля, флажки, списки, история, выпадающий список, полоса выполнения, линии, окна сообщений |
+| [Таблица, дерево, прокрутка](27-data-views.md) | `Table`, `TreeView`, `Outline`, `Scroller`, `Terminal`, `MarkdownViewer` |
 | [Текстовый редактор](28-editor.md) | `EditWindow`, `Editor`, `Memo` |
 | [Готовые диалоги](29-std-dialogs.md) | выбор файла, каталога, цветов; справка по F1 |
 | [Файловые панели](30-files.md) | панели как в Norton Commander, копирование в фоне |
 | [Терминал, буфер обмена, время, язык](31-platform.md) | тестовый терминал, буфер обмена, русский язык надписей |
+| [Данные: JSON, SQLite, MVC](32-data.md) | разбор JSON, запросы к SQLite, `Model`, `ModelWindow`, `CrudController` |
+| [Раскладки](33-layout.md) | `HBox`, `VBox`, `Grid`, `Form`, `Spacer`, политики размера, `set_layout`, `adjust_size` |
+| [Темы](34-themes.md) | `Theme`, файл `.tvtheme`, `load_theme`, `choose_theme`, `find_themes`, цвета текстом |
+| [Настройки](35-settings.md) | `Settings`, файл настроек, `settings_dialog`, места окон, язык |
 
 Все примеры кода в справочнике проверены: они компилируются, а проверки
 `assert!` в них выполняются.
 
 ### Указатель классов
 
-**A** — [`Align`](27-data-views.md#tablecolumn-и-align--столбцы) · [`AnsiWriter`](31-platform.md#ansiwriter-inputparser-parsed) · [`AppHandler`](23-program.md#apphandler--код-приложения) · [`Attr`](20-basics.md#attr--цвет) · [`AttrPair`](20-basics.md#attrpair--пара-цветов)
+**A** — [`Align`](27-data-views.md#tablecolumn-и-align--столбцы) · [`AnsiWriter`](31-platform.md#ansiwriter-inputparser-parsed) · [`AppHandler`](23-program.md#apphandler--код-приложения) · [`Attr`](20-basics.md#attr--цвет) · [`AttrPair`](20-basics.md#attrpair--пара-цветов) · [`Alignment`](33-layout.md#alignment)
 
-**B** — [`Backend`](31-platform.md#backend--терминал) · [`Background`](23-program.md#background--фон) · [`Button`](26-controls.md#button--кнопка)
+**B** — [`Backend`](31-platform.md#backend--терминал) · [`Background`](23-program.md#background--фон) · [`Base`](34-themes.md#base--основа) · [`Button`](26-controls.md#button--кнопка)
 
-**C** — [`Cell`](20-basics.md#cell--клетка-экрана) · [`ChDirDialog`](29-std-dialogs.md#chdirdialog--смена-каталога) · [`CheckBoxes`](26-controls.md#cluster--флажки-и-переключатели) · [`CheckState`](27-data-views.md#checkstate) · [`Clipboard`](31-platform.md#clipboard--буфер-обмена) · [`ClipboardBackend`](31-platform.md#clipboardbackend--свой-буфер-обмена) · [`Cluster`](26-controls.md#cluster--флажки-и-переключатели) · [`ClusterKind`](26-controls.md#cluster--флажки-и-переключатели) · [`Color256Dialog`](29-std-dialogs.md#color256dialog--выбор-одного-цвета) · [`Color256Selector`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDialog`](29-std-dialogs.md#colordialog--настройка-цветов) · [`ColorDialogText`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDisplay`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColoredText`](26-controls.md#statictext--текст) · [`ColorGroup`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorItem`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorMode`](20-basics.md#colormode--сколько-цветов-у-терминала) · [`ColorSel`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorSelector`](29-std-dialogs.md#части-цветовых-диалогов) · [`Combo`](26-controls.md#combo--выпадающий-список) · [`ComboWindow`](26-controls.md#combo--выпадающий-список) · [`CommandSet`](22-views.md#commandset) · [`Conflict`](30-files.md#conflict) · [`CrossRef`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`Ctx`](22-views.md#ctx)
+**C** — [`Cell`](20-basics.md#cell--клетка-экрана) · [`ChDirDialog`](29-std-dialogs.md#chdirdialog--смена-каталога) · [`CheckBoxes`](26-controls.md#cluster--флажки-и-переключатели) · [`CheckState`](27-data-views.md#checkstate) · [`Clipboard`](31-platform.md#clipboard--буфер-обмена) · [`ClipboardBackend`](31-platform.md#clipboardbackend--свой-буфер-обмена) · [`Cluster`](26-controls.md#cluster--флажки-и-переключатели) · [`ClusterKind`](26-controls.md#cluster--флажки-и-переключатели) · [`Color256Dialog`](29-std-dialogs.md#color256dialog--выбор-одного-цвета) · [`Color256Selector`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDialog`](29-std-dialogs.md#colordialog--настройка-цветов) · [`ColorDialogText`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDisplay`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColoredText`](26-controls.md#statictext--текст) · [`ColorGroup`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorItem`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorMode`](20-basics.md#colormode--сколько-цветов-у-терминала) · [`ColorSel`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorSelector`](29-std-dialogs.md#части-цветовых-диалогов) · [`Combo`](26-controls.md#combo--выпадающий-список) · [`ComboWindow`](26-controls.md#combo--выпадающий-список) · [`CommandSet`](22-views.md#commandset) · [`Conflict`](30-files.md#conflict) · [`Connection`](32-data.md#connection--база-sqlite) · [`CrossRef`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`CrudController`](32-data.md#crudcontroller--контроллер) · [`Ctx`](22-views.md#ctx) · [`Color`](34-themes.md#цвет-текстом-color-attr_to_text-attr_from_text) · [`ColorChoice`](35-settings.md#перечисления)
 
-**D** — [`DateTime`](31-platform.md#datetime--местное-время) · [`Desktop`](23-program.md#desktop--рабочий-стол) · [`Dialog`](23-program.md#dialog--диалог) · [`DialogPalette`](23-program.md#dialogpalette) · [`DirListBox`](29-std-dialogs.md#части-файловых-диалогов) · [`DrawBuffer`](20-basics.md#drawbuffer--строка-для-рисования) · [`DrawCtx`](22-views.md#drawctx) · [`DualPanel`](30-files.md#dualpanel--две-панели)
+**D** — [`Data`](32-data.md#data--значение-поля) · [`DateTime`](31-platform.md#datetime--местное-время) · [`Desktop`](23-program.md#desktop--рабочий-стол) · [`Dialog`](23-program.md#dialog--диалог) · [`DialogPalette`](23-program.md#dialogpalette) · [`DirListBox`](29-std-dialogs.md#части-файловых-диалогов) · [`DrawBuffer`](20-basics.md#drawbuffer--строка-для-рисования) · [`DrawCtx`](22-views.md#drawctx) · [`DriveDialog`](29-std-dialogs.md#части-файловых-диалогов) · [`DualPanel`](30-files.md#dualpanel--две-панели)
 
 **E** — [`Editor`](28-editor.md#editor--редактор) · [`EditWindow`](28-editor.md#editwindow--окно-для-файла) · [`Event`](21-events.md#event--событие)
 
-**F** — [`FileClass`](30-files.md#fileclass) · [`FileDialog`](29-std-dialogs.md#filedialog--выбор-файла) · [`FileDialogText`](29-std-dialogs.md#части-файловых-диалогов) · [`FileEditor`](28-editor.md#fileeditor--редактор-файла) · [`FileEntry`](29-std-dialogs.md#части-файловых-диалогов) · [`FileFilter`](30-files.md#filefilter--что-скрыть) · [`FileInfoPane`](29-std-dialogs.md#части-файловых-диалогов) · [`FileJob`](30-files.md#filejob--копирование-перенос-удаление) · [`FileKind`](30-files.md#filekind) · [`FileList`](29-std-dialogs.md#части-файловых-диалогов) · [`FilePanel`](30-files.md#filepanel--файловая-панель) · [`FilePanelColors`](30-files.md#filepanelcolors) · [`FilterValidator`](25-validators.md#filtervalidator--только-разрешённые-символы) · [`FnTableModel`](27-data-views.md#fntablemodel--ячейки-из-функции) · [`FnValidator`](25-validators.md#fnvalidator--своя-проверка-функцией) · [`Frame`](23-program.md#frame-и-frameinfo--рамка) · [`FrameInfo`](23-program.md#frame-и-frameinfo--рамка)
+**F** — [`FileClass`](30-files.md#fileclass) · [`FileDialog`](29-std-dialogs.md#filedialog--выбор-файла) · [`FileDialogText`](29-std-dialogs.md#части-файловых-диалогов) · [`FileEditor`](28-editor.md#fileeditor--редактор-файла) · [`FileEntry`](29-std-dialogs.md#части-файловых-диалогов) · [`FileFilter`](30-files.md#filefilter--что-скрыть) · [`FileInfoPane`](29-std-dialogs.md#части-файловых-диалогов) · [`FileJob`](30-files.md#filejob--копирование-перенос-удаление) · [`FileKind`](30-files.md#filekind) · [`FileList`](29-std-dialogs.md#части-файловых-диалогов) · [`FilePanel`](30-files.md#filepanel--файловая-панель) · [`FilePanelColors`](30-files.md#filepanelcolors) · [`Field`](32-data.md#field--поле) · [`FieldKind`](32-data.md#fieldkind) · [`Form`](33-layout.md#form--форма) · [`FilterValidator`](25-validators.md#filtervalidator--только-разрешённые-символы) · [`FnTableModel`](27-data-views.md#fntablemodel--ячейки-из-функции) · [`FnValidator`](25-validators.md#fnvalidator--своя-проверка-функцией) · [`Frame`](23-program.md#frame-и-frameinfo--рамка) · [`FrameInfo`](23-program.md#frame-и-frameinfo--рамка)
 
-**G** — [`Group`](22-views.md#group)
+**G** — [`Grid`](33-layout.md#grid--сетка) · [`Group`](22-views.md#group)
 
-**H** — [`HeadlessBackend`](31-platform.md#headlessbackend--невидимый-терминал) · [`HelpFile`](29-std-dialogs.md#helpfile--файл-справки) · [`HelpTopic`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`HelpViewer`](29-std-dialogs.md#helpviewer) · [`HelpWindow`](29-std-dialogs.md#helpwindow--окно-справки) · [`HintFn`](24-menus.md#hintfn--подсказка) · [`History`](26-controls.md#history--история-ввода) · [`HistoryWindow`](26-controls.md#history--история-ввода)
+**H** — [`HBox`](33-layout.md#hbox-и-vbox--строка-и-столбец) · [`HeadlessBackend`](31-platform.md#headlessbackend--невидимый-терминал) · [`HelpFile`](29-std-dialogs.md#helpfile--файл-справки) · [`HelpTopic`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`HelpViewer`](29-std-dialogs.md#helpviewer) · [`HelpWindow`](29-std-dialogs.md#helpwindow--окно-справки) · [`HintFn`](24-menus.md#hintfn--подсказка) · [`History`](26-controls.md#history--история-ввода) · [`HistoryWindow`](26-controls.md#history--история-ввода)
 
-**I** — [`Indicator`](28-editor.md#indicator--строка-и-столбец) · [`Info`](21-events.md#message-и-info--команда-с-данными) · [`InputLine`](26-controls.md#inputline--строка-ввода) · [`InputLong`](26-controls.md#inputlong--поле-для-числа) · [`InputParser`](31-platform.md#ansiwriter-inputparser-parsed)
+**I** — [`Indicator`](28-editor.md#indicator--строка-и-столбец) · [`Info`](21-events.md#message-и-info--команда-с-данными) · [`InputLine`](26-controls.md#inputline--строка-ввода) · [`InputLong`](26-controls.md#inputlong--поле-для-числа) · [`InputParser`](31-platform.md#ansiwriter-inputparser-parsed) · [`Item`](33-layout.md#item-и-item--уточнения-элемента)
 
-**J** — [`JobKind`](30-files.md#jobkind) · [`JobProgress`](30-files.md#jobprogress)
+**J** — [`JobKind`](30-files.md#jobkind) · [`JobProgress`](30-files.md#jobprogress) · [`Json`](32-data.md#json--значение-json) · [`JsonError`](32-data.md#jsonerror) · [`JsonStorage`](32-data.md#jsonstorage)
 
 **K** — [`Key`](21-events.md#key--клавиша) · [`KeyEvent`](21-events.md#keyevent--нажатие-клавиши)
 
-**L** — [`Label`](26-controls.md#label--подпись) · [`Language`](31-platform.md#язык-интерфейса-language) · [`ListBox`](26-controls.md#listbox--список)
+**L** — [`Label`](26-controls.md#label--подпись) · [`Language`](31-platform.md#язык-интерфейса-language) · [`Layout`](33-layout.md#layout--раскладка) · [`Line`](26-controls.md#line--линия) · [`LineStyle`](26-controls.md#line--линия) · [`ListBox`](26-controls.md#listbox--список) · [`LanguageChoice`](35-settings.md#перечисления) · [`LineEnding`](28-editor.md#fileeditor--редактор-файла)
 
-**M** — [`Memo`](28-editor.md#memo--многострочное-поле-в-диалоге) · [`Menu`](24-menus.md#menu--меню) · [`MenuBar`](24-menus.md#menubar--строка-меню) · [`MenuItem`](24-menus.md#menuitem--пункт-меню) · [`MenuOutcome`](24-menus.md#menusession-и-menuoutcome) · [`MenuSession`](24-menus.md#menusession-и-menuoutcome) · [`Message`](21-events.md#message-и-info--команда-с-данными) · [`Mods`](21-events.md#mods--shift-ctrl-alt) · [`MouseEvent`](21-events.md#mouseevent--мышь) · [`MsgBoxText`](26-controls.md#окна-сообщений) · [`MultiCheckBoxes`](26-controls.md#cluster--флажки-и-переключатели)
+**M** — [`Margins`](33-layout.md#margins) · [`MarkdownViewer`](27-data-views.md#markdownviewer--просмотр-markdown) · [`Memo`](28-editor.md#memo--многострочное-поле-в-диалоге) · [`Menu`](24-menus.md#menu--меню) · [`MenuBar`](24-menus.md#menubar--строка-меню) · [`MenuItem`](24-menus.md#menuitem--пункт-меню) · [`MenuOutcome`](24-menus.md#menusession-и-menuoutcome) · [`MenuSession`](24-menus.md#menusession-и-menuoutcome) · [`MemoryStorage`](32-data.md#memorystorage) · [`Message`](21-events.md#message-и-info--команда-с-данными) · [`Model`](32-data.md#model--модель) · [`ModelTableModel`](32-data.md#modeltablemodel-и-model_table) · [`ModelWindow`](32-data.md#modelwindow--окно-с-таблицей) · [`Mods`](21-events.md#mods--shift-ctrl-alt) · [`MouseEvent`](21-events.md#mouseevent--мышь) · [`MsgBoxText`](26-controls.md#окна-сообщений) · [`MultiCheckBoxes`](26-controls.md#cluster--флажки-и-переключатели)
 
 **N** — [`Node`](27-data-views.md#outline-и-node--дерево-из-оригинала) · [`NoHandler`](23-program.md#nohandler)
 
 **O** — [`Outline`](27-data-views.md#outline-и-node--дерево-из-оригинала)
 
-**P** — [`PanelEntry`](30-files.md#panelentry--файл-в-панели) · [`Paragraph`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`Parsed`](31-platform.md#ansiwriter-inputparser-parsed) · [`Phase`](22-views.md#phase) · [`PicResult`](25-validators.md#picresult) · [`PictureValidator`](25-validators.md#picturevalidator--маска) · [`PlaceFn`](22-views.md#request-и-placefn) · [`Point`](20-basics.md#point--точка) · [`Pos`](28-editor.md#pos--место-в-тексте) · [`Program`](23-program.md#program--программа) · [`ProgressBar`](26-controls.md#progressbar--полоса-выполнения) · [`ProgressStyle`](26-controls.md#progressbar--полоса-выполнения)
+**P** — [`PanelEntry`](30-files.md#panelentry--файл-в-панели) · [`Paragraph`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`Parsed`](31-platform.md#ansiwriter-inputparser-parsed) · [`Phase`](22-views.md#phase) · [`PicResult`](25-validators.md#picresult) · [`PictureValidator`](25-validators.md#picturevalidator--маска) · [`PlaceFn`](22-views.md#request-и-placefn) · [`Point`](20-basics.md#point--точка) · [`Policy`](33-layout.md#policy-и-sizepolicy) · [`Pos`](28-editor.md#pos--место-в-тексте) · [`Program`](23-program.md#program--программа) · [`ProgressBar`](26-controls.md#progressbar--полоса-выполнения) · [`ProgressStyle`](26-controls.md#progressbar--полоса-выполнения)
 
-**R** — [`RadioButtons`](26-controls.md#cluster--флажки-и-переключатели) · [`RangeValidator`](25-validators.md#rangevalidator--число-в-диапазоне) · [`RawEvent`](31-platform.md#rawevent) · [`Rect`](20-basics.md#rect--прямоугольник) · [`Request`](22-views.md#request-и-placefn)
+**R** — [`RadioButtons`](26-controls.md#cluster--флажки-и-переключатели) · [`RangeValidator`](25-validators.md#rangevalidator--число-в-диапазоне) · [`RawEvent`](31-platform.md#rawevent) · [`Record`](32-data.md#record--запись) · [`Rect`](20-basics.md#rect--прямоугольник) · [`Request`](22-views.md#request-и-placefn)
 
-**S** — [`ScreenBuffer`](20-basics.md#screenbuffer--весь-экран) · [`ScrollBar`](26-controls.md#scrollbar--полоса-прокрутки) · [`Scroller`](27-data-views.md#scroller--прокрутка-для-своих-представлений) · [`SelectionMode`](27-data-views.md#selectionmode) · [`SortMode`](30-files.md#sortmode) · [`StaticText`](26-controls.md#statictext--текст) · [`StatusDef`](24-menus.md#statusdef--набор-пунктов) · [`StatusItem`](24-menus.md#statusitem--пункт-строки-состояния) · [`StatusLine`](24-menus.md#statusline--строка-состояния) · [`StringLookupValidator`](25-validators.md#stringlookupvalidator--значение-из-списка)
+**S** — [`Schema`](32-data.md#schema--схема) · [`ScreenBuffer`](20-basics.md#screenbuffer--весь-экран) · [`ScrollBar`](26-controls.md#scrollbar--полоса-прокрутки) · [`Scroller`](27-data-views.md#scroller--прокрутка-для-своих-представлений) · [`SelectionMode`](27-data-views.md#selectionmode) · [`Settings`](35-settings.md#settings--настройки) · [`SizePolicy`](33-layout.md#policy-и-sizepolicy) · [`SortMode`](30-files.md#sortmode) · [`Spacer`](33-layout.md#spacer--распорка) · [`SqlError`](32-data.md#sqlerror-и-rows) · [`SqliteStorage`](32-data.md#sqlitestorage) · [`SqlValue`](32-data.md#sqlvalue) · [`StaticText`](26-controls.md#statictext--текст) · [`StatusDef`](24-menus.md#statusdef--набор-пунктов) · [`StatusItem`](24-menus.md#statusitem--пункт-строки-состояния) · [`StatusLine`](24-menus.md#statusline--строка-состояния) · [`Storage`](32-data.md#storage--хранилище) · [`StringLookupValidator`](25-validators.md#stringlookupvalidator--значение-из-списка)
 
-**T** — [`Table`](27-data-views.md#table--таблица) · [`TableColors`](27-data-views.md#tablecolors) · [`TableColumn`](27-data-views.md#tablecolumn-и-align--столбцы) · [`TableModel`](27-data-views.md#tablemodel--откуда-таблица-берёт-данные) · [`Terminal`](27-data-views.md#terminal--окно-журнала) · [`TreeColors`](27-data-views.md#treecolors) · [`TreeGlyphs`](27-data-views.md#treeglyphs) · [`TreeLoader`](27-data-views.md#treepath-и-treeloader) · [`TreeNode`](27-data-views.md#treenode--узел-дерева) · [`TreePath`](27-data-views.md#treepath-и-treeloader) · [`TreeView`](27-data-views.md#treeview--дерево)
+**T** — [`Table`](27-data-views.md#table--таблица) · [`TableColors`](27-data-views.md#tablecolors) · [`TableColumn`](27-data-views.md#tablecolumn-и-align--столбцы) · [`TableModel`](27-data-views.md#tablemodel--откуда-таблица-берёт-данные) · [`Terminal`](27-data-views.md#terminal--окно-журнала) · [`TreeColors`](27-data-views.md#treecolors) · [`TreeGlyphs`](27-data-views.md#treeglyphs) · [`TreeLoader`](27-data-views.md#treepath-и-treeloader) · [`TreeNode`](27-data-views.md#treenode--узел-дерева) · [`TreePath`](27-data-views.md#treepath-и-treeloader) · [`TreeView`](27-data-views.md#treeview--дерево) · [`Theme`](34-themes.md#theme--тема)
 
 **U** — [`UnixBackend`](31-platform.md#unixbackend-и-windowsbackend)
 
-**V** — [`Validator`](25-validators.md#validator--свой-валидатор) · [`Value`](22-views.md#value) · [`VecTableModel`](27-data-views.md#vectablemodel--данные-в-памяти) · [`View`](22-views.md#view) · [`ViewId`](22-views.md#viewid) · [`ViewState`](22-views.md#viewstate)
+**V** — [`VBox`](33-layout.md#hbox-и-vbox--строка-и-столбец) · [`Validator`](25-validators.md#validator--свой-валидатор) · [`Value`](22-views.md#value) · [`VecTableModel`](27-data-views.md#vectablemodel--данные-в-памяти) · [`View`](22-views.md#view) · [`ViewId`](22-views.md#viewid) · [`ViewState`](22-views.md#viewstate)
 
-**W** — [`Window`](23-program.md#window--окно) · [`WindowsBackend`](31-platform.md#unixbackend-и-windowsbackend)
+**W** — [`Window`](23-program.md#window--окно) · [`WindowsBackend`](31-platform.md#unixbackend-и-windowsbackend) · [`WindowPlace`](35-settings.md#окна) · [`WindowsAtStart`](35-settings.md#перечисления)
 
 ### Модули констант
 
@@ -135,6 +154,7 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 | `ef`, `ec` | поиск в редакторе | [редактор](28-editor.md#ef-и-ec) |
 | `fd`, `cd` | файловые диалоги | [готовые диалоги](29-std-dialogs.md#filedialog--выбор-файла) |
 | `color::palettes` | палитры | [цвета](20-basics.md#палитры) |
+| `mvc::CM_RECORD_*` | команды записей | [данные](32-data.md#crudcontroller--контроллер) |
 
 Все номера команд и константы — в [главе 16](../16-reference.md).
 
@@ -142,7 +162,9 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 
 * **Примеры** в каталоге `examples/`: `demo` (все элементы диалогов),
   `tvdemo` (демонстрационная программа Turbo Vision), `tvedit` (текстовый
-  редактор), `table`, `treeview`, `json_table`, `lfm` (файловый менеджер).
+  редактор), `table`, `treeview`, `json_table`, `mvc_contacts` (записи в
+  JSON или SQLite), `mvc_todo`, `mvc_books`, `mvc_csv`, `sqlite_query`,
+  `json_settings` (рецепты урока 12), `layout_demo` (раскладки), `themes` (темы), `lfm` (файловый менеджер).
 * **[Тематические главы](../README.md)** — как библиотека устроена
   внутри: архитектура, события, цвета и палитры, перенос программ.
 
@@ -177,7 +199,7 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 
 ## Что нужно
 
-* Rust (`cargo` и `rustc`) не очень старой версии — 1.70 или новее.
+* Rust (`cargo` и `rustc`) версии 1.90 или новее.
   Проверить: `cargo --version`; обновить: `rustup update`.
 * Любой терминал: на Linux и macOS — стандартный, на Windows — Windows
   Terminal или обычная консоль Windows 10 и новее.
@@ -1039,6 +1061,12 @@ ruler.vs.grow_mode = gf::GROW_HI_X | gf::GROW_HI_Y; // правый и нижн�
 
 Подробнее о растягивании, центрировании и экранных координатах — в
 [справочнике](22-views.md#координаты-подробно).
+
+> **Без координат.** Когда элементов много, считать прямоугольники
+> утомительно. Можно поручить это **раскладке**, как в Qt: «эти — в
+> строку, эти — в столбец, здесь пружина» — и библиотека сама расставит
+> и растянет элементы. Это [урок 13](13-layouts.md). Но знать координаты
+> всё равно нужно: свои представления рисуют именно в них.
 
 ## Попробуйте
 
@@ -2418,16 +2446,1436 @@ for c in &d.win.group.children {
 
 ## Что дальше
 
-Уроки закончились. Дальше — по мере надобности:
+Дальше — [MVC: данные в JSON и SQLite](11-mvc.md): как получить
+программу для записей из одного описания полей, и [рецепты с
+данными](12-data-recipes.md). Дальше — по мере
+надобности:
 
 * **[Справочник](README.md#часть-2-справочник)** — каждый класс библиотеки: что
   это, когда нужен, как создать, пример.
 * **Примеры** в каталоге `examples/` — от простых до больших: `demo`
   (все элементы диалогов), `tvdemo` (порт демонстрационной программы
   Turbo Vision), `tvedit` (текстовый редактор), `table`, `treeview`,
-  `json_table`, `lfm` (файловый менеджер).
+  `json_table`, `mvc_contacts`, `lfm` (файловый менеджер).
 * **[Тематические главы](../README.md)** — как библиотека устроена
   внутри, цвета и палитры, перенос программ с C++ и Pascal.
+
+# Урок 11. MVC: данные в JSON и SQLite
+
+В уроке 9 мы написали «Контакты» вручную: своё окно, обмен данными с
+диалогом, чтение и запись файла. Это полезно, чтобы понять, как всё
+устроено, — но для каждой новой программы (склад, библиотека книг,
+список задач) пришлось бы писать то же самое заново.
+
+В этом уроке та же программа получится из **описания полей**: какие
+поля есть у записи и какого они вида. Таблицу, диалог правки, проверку
+ввода и сохранение в файл JSON или в базу SQLite библиотека сделает
+сама — модуль `tvision::mvc`.
+
+Программа урока: `cargo run --example mvc_contacts`.
+
+## Что такое MVC
+
+**Model–View–Controller** (модель — представление — контроллер) — способ
+разделить программу с интерфейсом на три части, чтобы они не мешали
+друг другу:
+
+| Часть | Что делает | В `tvision::mvc` |
+|-------|-----------|------------------|
+| **Модель** | хранит данные и знает правила: какие поля обязательны, куда сохранять | `Model` + хранилище (`JsonStorage`, `SqliteStorage`) |
+| **Представление** | показывает данные; само их не меняет | `ModelWindow` — окно с таблицей |
+| **Контроллер** | принимает команды пользователя и меняет модель | `CrudController` — «Добавить», «Изменить», «Удалить» |
+
+```text
+  пользователь ── Ins, Enter, Del ──▶ Контроллер ── add / update / remove ──▶ Модель ──▶ файл .json / база .db
+                                                                                │
+  экран ◀──────────── Представление (таблица) ◀── читает записи ───────────────┘
+```
+
+Главная выгода: части можно менять по отдельности. Чтобы хранить
+данные в базе вместо файла, меняется только хранилище — окно и
+контроллер об этом даже не узнают.
+
+## Шаг 1. Опишите поля
+
+Запись — это строка таблицы. Её поля описывает **схема** (`Schema`):
+имя таблицы и список полей.
+
+```rust,ignore
+use tvision::mvc::*;
+use tvision::*;
+
+fn schema() -> Schema {
+    Schema::new(
+        "contacts",                                          // имя таблицы в базе SQLite
+        vec![
+            Field::text("name", "~И~мя").required().max_len(60).width(22),
+            Field::text("phone", "~Т~елефон").max_len(30).width(18),
+            Field::text("email", "~П~очта").max_len(60).width(22).check(is_email, "В адресе почты нет «@»."),
+            Field::choice("group", "~Г~руппа", &["Семья", "Работа", "Друзья"]),
+            Field::bool("favorite", "Из~б~ранный").width(3),
+        ],
+    )
+}
+
+fn is_email(s: &str) -> bool {
+    s.contains('@')
+}
+```
+
+У каждого поля два имени:
+
+* **`"name"`** — для хранения: ключ в JSON, столбец в базе. Латиницей,
+  без пробелов.
+* **`"~И~мя"`** — для человека: подпись в диалоге и заголовок столбца.
+  Буква между тильдами — горячая клавиша (Alt+И).
+
+**Вид поля** решает всё остальное:
+
+| Создать | В таблице | В диалоге | Хранится как |
+|---------|-----------|-----------|--------------|
+| `Field::text(…)` | текст | строка ввода | строка |
+| `Field::int(…)` | число справа | строка ввода, в которую можно набрать только цифры | целое |
+| `Field::real(…)` | число справа | строка ввода (запятая или точка) | дробное |
+| `Field::bool(…)` | `✓` | флажок | `true` / `false` (в базе — 1 / 0) |
+| `Field::choice(…, &[варианты])` | текст варианта | переключатели | строка |
+
+И уточнения — их можно писать цепочкой:
+
+| Метод | Что делает |
+|-------|-----------|
+| `.required()` | поле нельзя оставить пустым |
+| `.max_len(n)` | не больше `n` символов |
+| `.width(n)` | ширина столбца таблицы |
+| `.check(функция, сообщение)` | своя проверка: функция получает текст и возвращает `true`, если всё хорошо. Для пустого необязательного поля не вызывается |
+
+## Шаг 2. Откройте модель
+
+```rust,ignore
+let model = Model::open(schema(), open_storage("contacts.json")?)?.into_ref();
+```
+
+Разберём изнутри наружу:
+
+* `open_storage(путь)` выбирает **хранилище** по расширению файла:
+  `.json` — файл JSON, `.db`, `.sqlite`, `.sqlite3` — база SQLite.
+* `Model::open(схема, хранилище)` создаёт модель и сразу читает все
+  записи. Файла ещё нет — не страшно: записей просто ноль, файл появится
+  при первом изменении.
+* `.into_ref()` заворачивает модель в `Rc<RefCell<…>>` (тип `ModelRef`).
+  Так ей могут пользоваться сразу двое: окно (чтобы рисовать) и
+  контроллер (чтобы менять).
+
+> **`Rc<RefCell<T>>` за одну минуту.** `Rc` — «общий владелец»: копия
+> `model.clone()` не копирует данные, а даёт ещё одну ссылку на ту же
+> модель. `RefCell` разрешает менять общие данные: `model.borrow()` —
+> прочитать, `model.borrow_mut()` — изменить. Одновременно `borrow_mut`
+> и что-то ещё нельзя — программа остановится с ошибкой, поэтому не
+> держите `borrow` долго (например, на время диалога).
+
+## Шаг 3. Окно и контроллер
+
+```rust,ignore
+struct App {
+    crud: CrudController,
+}
+
+impl AppHandler for App {
+    fn handle_event(&mut self, app: &mut Program, ev: &mut Event) {
+        self.crud.handle(app, ev);           // Добавить, Изменить, Удалить
+    }
+    fn idle(&mut self, app: &mut Program) {
+        self.crud.update_commands(app);      // нет записей — «Изменить» и «Удалить» серые
+    }
+}
+
+fn main() -> std::io::Result<()> {
+    let model = Model::open(schema(), open_storage("contacts.json").unwrap()).unwrap().into_ref();
+    let mut app = Program::with_terminal(Some(menu()), Some(status()))?;
+    let r = app.desktop().group.vs.extent();                  // весь рабочий стол
+    let crud = CrudController::open(&mut app, r, "Контакты", model);
+    app.run(&mut App { crud });
+    Ok(())
+}
+```
+
+`CrudController::open` делает две вещи: вставляет на рабочий стол окно
+`ModelWindow` с таблицей и создаёт контроллер, который знает это окно.
+
+Осталось связать клавиши с командами. Команды записей уже есть в
+модуле: `CM_RECORD_ADD`, `CM_RECORD_EDIT`, `CM_RECORD_DELETE`.
+
+```rust,ignore
+fn status() -> Vec<StatusDef> {
+    vec![StatusDef::all(vec![
+        StatusItem::new("~Ins~ Добавить", kb::key(Key::Ins), CM_RECORD_ADD),
+        StatusItem::new("~F4~ Изменить", kb::f(4), CM_RECORD_EDIT),
+        StatusItem::new("~Del~ Удалить", kb::key(Key::Del), CM_RECORD_DELETE),
+        StatusItem::new("~Alt-X~ Выход", kb::ALT_X, cm::QUIT),
+    ])]
+}
+```
+
+Enter и двойной щелчок по строке окно превращает в `CM_RECORD_EDIT`
+само.
+
+Всё. Запустите:
+
+```text
+cargo run --example mvc_contacts
+```
+
+Ins открывает диалог «Новый контакт», собранный по схеме: строки ввода
+с подписями, переключатели группы, флажок «Избранный». Попробуйте
+оставить имя пустым или ввести почту без `@` — OK не закроет диалог, а
+покажет сообщение. Щелчок по заголовку столбца сортирует таблицу.
+
+## Где лежат данные
+
+**JSON.** Без аргументов пример открывает файл `tvision-mvc-contacts.json`
+во временном каталоге системы (и заполняет его образцом). Свой файл —
+`cargo run --example mvc_contacts -- мои.json`. Внутри — массив объектов:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Анна Петрова",
+    "phone": "+7 900 111-22-33",
+    "email": "anna@example.ru",
+    "group": "Семья",
+    "favorite": true
+  }
+]
+```
+
+Файл переписывается **после каждого изменения** — команды «Сохранить»
+нет, и при выходе ничего не теряется. `"id"` — номер записи, его ставит
+хранилище. Файл можно править и в обычном редакторе: объекты без `"id"`
+получат номер при чтении, а ключи, которых нет в схеме, сохранятся как
+были.
+
+**SQLite.** База — один файл, но внутри — настоящая база данных с
+запросами на SQL. Поддержка SQLite включается **признаком** (feature)
+`sqlite`, потому что ей нужна системная библиотека `libsqlite3`:
+
+```text
+cargo run --example mvc_contacts --features sqlite -- контакты.db
+```
+
+В своём проекте признак включается в `Cargo.toml`:
+
+```toml
+[dependencies]
+tvision-rs = { git = "https://github.com/cat386/tvision-rs", features = ["sqlite"] }
+```
+
+> Где взять `libsqlite3`: в macOS она есть всегда; в Ubuntu и Debian —
+> `sudo apt install libsqlite3-dev`; в Fedora — `sudo dnf install
+> sqlite-devel`; в Windows 10 и новее используется встроенная
+> `winsqlite3.dll`.
+
+Таблица `contacts` создаётся сама: столбец `id INTEGER PRIMARY KEY` и
+по столбцу на поле. Добавили поле в схему — при следующем запуске
+появится и столбец. Каждое изменение — сразу запрос `INSERT`, `UPDATE`
+или `DELETE`.
+
+Код программы для JSON и для SQLite **один и тот же** — в этом и смысл
+модели.
+
+## Свои команды над моделью
+
+Контроллер умеет три команды. Остальное вы пишете сами — работая с
+моделью, а не с таблицей. Например, «Сортировать по имени»:
+
+```rust,ignore
+CM_SORT_NAME => {
+    self.crud.model.borrow_mut().sort_by(0, true);   // поле 0, по возрастанию
+}
+```
+
+Таблицу обновлять не нужно: у модели есть счётчик изменений
+`revision()`, окно замечает, что он вырос, и обновляется само.
+
+Что умеет модель:
+
+| Метод | Что делает |
+|-------|-----------|
+| `len()`, `get(i)`, `records()` | сколько записей, запись номер `i`, все записи |
+| `add(запись)` | проверить, сохранить, добавить; вернёт номер строки |
+| `update(i, запись)` | заменить запись `i` |
+| `remove(i)` | удалить запись `i` |
+| `sort_by(поле, по_возрастанию)` | сортировать; порядок соблюдается и для новых записей |
+| `reload()` | перечитать файл |
+
+Запись (`Record`) — это `id` и значения полей по порядку схемы:
+
+```rust,ignore
+let r = Record::new(vec!["Дарья".into(), "+7 999".into(), "".into(), "Друзья".into(), true.into()]);
+self.crud.model.borrow_mut().add(r)?;
+```
+
+Если запись не прошла проверку или файл не записался, `add` вернёт
+ошибку с текстом для человека, и модель **ничего не изменит** — данные
+в памяти и на диске всегда совпадают.
+
+## Несколько окон
+
+Можно открыть несколько файлов сразу — каждое окно со своим
+контроллером. Контроллер берёт команду, только если **его** окно
+активно, поэтому Del удалит запись именно в том окне, где курсор. В
+примере F3 открывает ещё один файл (`App` хранит `Vec<CrudController>`).
+
+## Попробуйте
+
+1. Добавьте в схему поле `Field::int("year", "~Г~од рождения")` и
+   запустите с тем же файлом. Что стало со старыми записями? (Год у них
+   пустой.) А с базой `.db`?
+2. Сделайте телефон обязательным и запретите буквы в нём через
+   `.check(…)`.
+3. Добавьте команду «Только избранные»: удалите (`remove`) все записи,
+   у которых `favorite` — «нет». Подсказка: `r.get(4).as_bool()`.
+   Удаляйте с конца, чтобы номера не сдвигались.
+4. Напишите тест как в уроке 10: Ins, имя, Enter — и проверьте, что в
+   файле JSON появилась строка с этим именем.
+
+## Важно запомнить
+
+* Модель — данные и правила, представление — показ, контроллер —
+  команды. Меняется только модель.
+* Поля описываются схемой; диалог, проверка и столбцы получаются из неё.
+* `open_storage` выбирает JSON или SQLite по расширению файла;
+  программа от этого не меняется.
+* Изменения сохраняются сразу — «Сохранить» не нужно.
+* SQLite включается признаком `sqlite` и требует `libsqlite3`.
+
+Следующий урок — [рецепты](12-data-recipes.md): свои команды над
+моделью, своё окно, поиск, хранилище CSV, консоль SQL и настройки в
+JSON. Подробности обо всех типах — в справочнике
+«[Данные: JSON, SQLite, MVC](32-data.md)».
+
+# Урок 12. Рецепты: данные
+
+Урок 11 показал готовый каркас: схема, модель, окно и контроллер. Здесь
+— десять рецептов «как сделать, если нужно чуть больше». Каждый взят из
+готовой программы-примера, которую можно запустить и прочитать целиком.
+
+| Пример | Что в нём | Рецепты |
+|--------|-----------|---------|
+| `mvc_todo` | список задач: приоритет, срок, «сделано» | [1](#рецепт-1-своя-команда-меняет-запись), [2](#рецепт-2-команда-над-всеми-записями), [3](#рецепт-3-сводка-в-заголовке-окна) |
+| `mvc_books` | каталог книг со своим окном, поиском и статистикой | [4](#рецепт-4-своё-окно-над-моделью), [5](#рецепт-5-правка-без-контроллера), [6](#рецепт-6-поиск-по-записям) |
+| `mvc_csv` | склад в файле CSV | [7](#рецепт-7-своё-хранилище) |
+| `sqlite_query` | консоль SQL: запрос сверху, результат в таблице | [8](#рецепт-8-запросы-sql-без-mvc), [9](#рецепт-9-окно-из-строки-ввода-и-таблицы) |
+| `json_settings` | настройки программы в JSON | [10](#рецепт-10-настройки-в-json) |
+
+Запуск: `cargo run --example mvc_todo` (и так далее). Примеры с MVC
+открывают файл во временном каталоге, а с аргументом — ваш:
+`cargo run --example mvc_books -- книги.json`, или базу:
+`cargo run --example mvc_books --features sqlite -- книги.db`.
+`sqlite_query` работает только с признаком `sqlite`.
+
+---
+
+## Рецепт 1. Своя команда меняет запись
+
+**Задача.** F5 отмечает задачу «сделано» или снимает отметку.
+
+**Как.** Взять запись из модели, поменять поле и вернуть через
+`update`. Таблицу трогать не нужно: модель изменилась — окно
+обновится само.
+
+```rust,ignore
+const F_DONE: usize = 3;   // номер поля в схеме — константой, а не «магическим» числом
+
+fn toggle_done(&mut self, app: &mut Program) {
+    let Some(i) = self.crud.window(app).and_then(|w| w.current()) else { return };
+    let res = {
+        let mut m = self.crud.model.borrow_mut();
+        let mut r = m.get(i).unwrap().clone();
+        r.values[F_DONE] = Data::Bool(!r.get(F_DONE).as_bool());
+        m.update(i, r)                                  // проверка + сохранение
+    };                                                  // ← borrow_mut закончился здесь
+    match res {
+        Ok(j) => self.crud.window(app).unwrap().select(j), // курсор — за записью
+        Err(e) => { message_box(app, &e, mf::ERROR | mf::OK_BUTTON); }
+    }
+}
+```
+
+**Важно.** Фигурные скобки вокруг `borrow_mut` — не украшение: модель
+нужно «отпустить» до `message_box`, потому что окно сообщения
+перерисовывает экран, а окну для рисования нужен `borrow`. Если
+запись после изменения переехала (модель отсортирована), `update`
+вернёт её новый номер `j`.
+
+## Рецепт 2. Команда над всеми записями
+
+**Задача.** «Удалить сделанные».
+
+```rust,ignore
+let mut m = self.crud.model.borrow_mut();
+for i in (0..m.len()).rev() {                   // с конца!
+    if m.get(i).unwrap().get(F_DONE).as_bool() {
+        m.remove(i)?;
+    }
+}
+```
+
+**Важно.** Удаляйте **с конца**: после `remove(i)` записи правее
+сдвигаются на одну позицию влево, и при проходе с начала каждая вторая
+подходящая запись была бы пропущена.
+
+## Рецепт 3. Сводка в заголовке окна
+
+**Задача.** «Задачи: осталось 3 из 4» в рамке окна.
+
+**Как.** В `idle` посчитать по записям и записать в `caption` окна —
+это заголовок без имени файла; `refresh()` соберёт полный.
+
+```rust,ignore
+fn idle(&mut self, app: &mut Program) {
+    self.crud.update_commands(app);
+    let (left, total) = {
+        let m = self.crud.model.borrow();
+        (m.records().iter().filter(|r| !r.get(F_DONE).as_bool()).count(), m.len())
+    };
+    if let Some(w) = self.crud.window(app) {
+        let t = format!("Задачи: осталось {} из {}", left, total);
+        if w.caption != t {          // не обновлять зря: idle вызывается очень часто
+            w.caption = t;
+            w.refresh();
+        }
+    }
+}
+```
+
+---
+
+## Рецепт 4. Своё окно над моделью
+
+**Задача.** Под таблицей — строка итогов «Книг: 5, прочитано: 3, на
+сумму …», которая обновляется при каждом изменении.
+
+`ModelWindow` такого не умеет, но его «кирпичики» доступны по
+отдельности: `model_table` строит таблицу над моделью, а
+`Model::revision()` подсказывает, когда пересчитать итоги.
+
+```rust,ignore
+pub struct BooksWindow {
+    win: Window,
+    table: ViewId,
+    summary: ViewId,
+    model: ModelRef,
+    seen: u64,                       // revision, которую мы уже показали
+}
+
+impl BooksWindow {
+    pub fn new(bounds: Rect, model: ModelRef) -> Self {
+        let mut win = Window::new(bounds, "Книги", 1);
+        let v = win.standard_scroll_bar(true);
+        let h = win.standard_scroll_bar(false);
+        let mut r = win.interior();
+        r.b.y -= 1;                                          // последняя строка — для итогов
+        let table = win.add(model_table(r, model.clone(), Some(v), Some(h)));
+        let i = win.interior();
+        let mut s = StaticText::new(Rect::new(i.a.x, i.b.y - 1, i.b.x, i.b.y), "");
+        s.vs.grow_mode = gf::GROW_LO_Y | gf::GROW_HI_X | gf::GROW_HI_Y;   // прилипнуть к низу
+        let summary = win.add(s);
+        let mut w = BooksWindow { win, table, summary, model, seen: u64::MAX };
+        w.sync();
+        w
+    }
+
+    /// Модель изменилась — обновить итоги и таблицу.
+    pub fn sync(&mut self) {
+        let rev = self.model.borrow().revision();
+        if rev == self.seen { return; }
+        self.seen = rev;
+        let s = stats(&self.model.borrow());
+        let id = self.summary;
+        if let Some(t) = self.win.group.find_mut::<StaticText>(id) {
+            t.text = format!(" Книг: {}   прочитано: {}   на сумму: {:.2} ₽", s.count, s.read, s.total_price);
+        }
+        let id = self.table;
+        self.win.group.find_mut::<Table>(id).unwrap().refresh();
+    }
+}
+```
+
+В `handle_event` окна `sync()` вызывается до и после обработки
+события, а остальное (`draw`, `palette`, `set_state`, Enter →
+команда) — как в [уроке 8](08-own-window.md).
+
+**Про `grow_mode`.** `GROW_LO_Y | GROW_HI_Y` — «верхний и нижний края
+двигаются вместе с нижним краем окна»: строка остаётся внизу, когда
+окно растягивают. `GROW_HI_X` — растягиваться по ширине.
+
+## Рецепт 5. Правка без контроллера
+
+Без `CrudController` команды «Добавить», «Изменить», «Удалить» пишутся
+сами — это три коротких метода. Диалог по схеме даёт `edit_record`.
+
+```rust,ignore
+fn edit(&mut self, app: &mut Program) {
+    let Some(i) = self.win(app).and_then(|w| w.current()) else { return };
+    // Копия схемы и записи — до диалога: пока он открыт, модель не заимствуем.
+    let (schema, rec) = {
+        let m = self.model.borrow();
+        (m.schema().clone(), m.get(i).unwrap().clone())
+    };
+    if let Some(new) = edit_record(app, &schema, &rec, "Книга") {
+        let r = self.model.borrow_mut().update(i, new);
+        match r {
+            Ok(j) => self.win(app).unwrap().select(j),
+            Err(e) => { message_box(app, &e, mf::ERROR | mf::OK_BUTTON); }
+        }
+    }
+}
+```
+
+`add` — то же с `schema.new_record()` и `model.add`, `delete` — вопрос
+и `model.remove`. Полностью — в `examples/mvc_books.rs`.
+
+Когда писать самому, а когда взять контроллер? Контроллер — когда
+хватает трёх стандартных команд и окна-таблицы. Сами — когда окно своё
+(как здесь) или правка нестандартная (например, «изменить» открывает
+не диалог, а отдельное окно).
+
+## Рецепт 6. Поиск по записям
+
+**Задача.** Ctrl+F — спросить текст и перейти к первой книге, где он
+есть в названии или авторе; F3 — к следующей.
+
+Поиск — обычная функция над моделью, её легко проверить тестом:
+
+```rust,ignore
+/// Номер первой записи после `from`, где есть `what`; по кругу.
+pub fn find(m: &Model, what: &str, from: usize) -> Option<usize> {
+    let what = what.to_lowercase();
+    let n = m.len();
+    (1..=n).map(|k| (from + k) % n).find(|&i| {
+        let r = m.get(i).unwrap();
+        r.text(F_TITLE).to_lowercase().contains(&what) || r.text(F_AUTHOR).to_lowercase().contains(&what)
+    })
+}
+```
+
+Спросить текст — готовой функцией `input_box(app, заголовок, подпись,
+начальный_текст, длина)`: она вернёт `Some(текст)` после OK.
+
+---
+
+## Рецепт 7. Своё хранилище
+
+**Задача.** Хранить записи в файле CSV (его открывают Excel и
+LibreOffice), а окно, модель и контроллер оставить как есть.
+
+**Как.** Реализовать трейт `Storage` — пять методов. Удобный способ:
+держать копию записей в памяти и после каждого изменения переписывать
+файл целиком.
+
+```rust,ignore
+pub struct CsvStorage {
+    path: PathBuf,
+    records: Vec<Record>,
+    next_id: i64,
+}
+
+impl Storage for CsvStorage {
+    fn load(&mut self, schema: &Schema) -> Result<Vec<Record>, String> {
+        // прочитать файл (нет файла — Ok(пусто)), найти столбцы по именам
+        // из первой строки, каждое значение разобрать `field.parse(текст)`
+        // — так проверка та же, что в диалоге
+    }
+    fn insert(&mut self, schema: &Schema, rec: &mut Record) -> Result<(), String> {
+        rec.id = Some(self.next_id);
+        self.records.push(rec.clone());
+        if let Err(e) = self.save(schema) {      // не записалось —
+            self.records.pop();                  // вернуть как было
+            rec.id = None;
+            return Err(e);
+        }
+        self.next_id += 1;
+        Ok(())
+    }
+    fn update(&mut self, schema: &Schema, rec: &Record) -> Result<(), String> { /* заменить и save */ }
+    fn delete(&mut self, schema: &Schema, id: i64) -> Result<(), String> { /* убрать и save */ }
+    fn name(&self) -> String { /* имя файла для заголовка */ }
+}
+
+// И всё: дальше как с JSON.
+let model = Model::open(schema(), Box::new(CsvStorage::new("склад.csv")))?.into_ref();
+```
+
+**Правило хорошего хранилища:** если сохранить не удалось, верните
+ошибку и **оставьте всё как было** — модель тогда тоже ничего не
+изменит, и пользователь увидит сообщение, а не потерянные данные.
+
+Полный код с разбором кавычек CSV — `examples/mvc_csv.rs`.
+
+---
+
+## Рецепт 8. Запросы SQL без MVC
+
+**Задача.** Выполнить любой запрос, который ввёл пользователь, и
+показать результат — заранее неизвестно, какие будут столбцы.
+
+`query_rows` возвращает и строки, и имена столбцов. Если столбцов нет,
+это была команда (`INSERT`, `UPDATE`, `DELETE`), и `changes()` скажет,
+сколько строк она изменила.
+
+```rust
+use tvision::sqlite::{Connection, Rows};
+use tvision::VecTableModel;
+
+pub enum Outcome {
+    Table(Rows),
+    Changed(usize),
+}
+
+pub fn run_sql(db: &Connection, sql: &str) -> Result<Outcome, String> {
+    let rows = db.query_rows(sql, &[]).map_err(|e| e.to_string())?;
+    if rows.columns.is_empty() {
+        Ok(Outcome::Changed(db.changes()))
+    } else {
+        Ok(Outcome::Table(rows))
+    }
+}
+
+/// Результат → модель для `Table` (NULL показываем точкой).
+fn to_model(rows: &Rows) -> VecTableModel {
+    let headers: Vec<&str> = rows.columns.iter().map(String::as_str).collect();
+    let cells = rows.rows.iter().map(|r| r.iter().map(|v| if v.is_null() { "·".into() } else { v.to_text() }).collect()).collect();
+    VecTableModel::new(&headers, cells)
+}
+
+fn sql_console() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE t (a INTEGER, b TEXT); INSERT INTO t VALUES (1, 'x'), (2, NULL);").unwrap();
+    let Ok(Outcome::Table(r)) = run_sql(&db, "SELECT * FROM t") else { panic!() };
+    let m = to_model(&r);
+    assert_eq!((m.rows.len(), m.rows[1][1].as_str()), (2, "·"));
+    assert!(matches!(run_sql(&db, "DELETE FROM t"), Ok(Outcome::Changed(2))));
+}
+```
+
+Показать новую модель в таблице: `table.set_model(Box::new(модель))`,
+затем `table.auto_width(200)` — ширина столбцов по содержимому первых
+200 строк.
+
+> Здесь запрос пишет сам пользователь — это консоль. В обычной
+> программе данные **никогда** не вклеиваются в текст запроса: только
+> `?` и параметры (см. [справочник](32-data.md#connection--база-sqlite)).
+
+## Рецепт 9. Окно из строки ввода и таблицы
+
+**Задача.** Сверху строка запроса, под ней таблица; Enter в строке —
+выполнить.
+
+```rust,ignore
+let mut win = Window::new(bounds, "SQL", 1);
+let i = win.interior();
+let mut line = InputLine::new(Rect::new(i.a.x, i.a.y, i.b.x, i.a.y + 1), 1000);
+line.vs.grow_mode = gf::GROW_HI_X;                          // растягиваться по ширине
+let mut t = Table::new(Rect::new(i.a.x, i.a.y + 1, i.b.x, i.b.y), Box::new(VecTableModel::new(&[], vec![])), None, None);
+t.vs.grow_mode = gf::GROW_HI_X | gf::GROW_HI_Y;
+let table = win.add(t);
+let input = win.add(line);
+win.select(input);                                         // фокус — строке ввода
+```
+
+Строка ввода не забирает Enter себе — он возвращается окну. Окно
+проверяет, что фокус в строке, и посылает команду:
+
+```rust,ignore
+fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+    self.win.handle_window_event(ev, ctx);
+    let in_input = self.win.group.current_view().map(|v| v.vs().id) == Some(self.input);
+    if in_input && matches!(ev, Event::KeyDown(k) if k.key == Key::Enter && k.mods == Mods::NONE) {
+        ctx.post_command(CM_RUN, Info::None);
+        ev.clear();
+    }
+}
+```
+
+**Не привязывайте Enter в строке состояния.** Строка состояния видит
+клавиши раньше всех — даже в диалогах, — и Enter перестал бы нажимать
+кнопку OK. Для «Выполнить» в строке состояния взята F9.
+
+---
+
+## Рецепт 10. Настройки в JSON
+
+**Задача.** Хранить настройки программы в файле: прочитать при
+запуске, записать после изменения. Файл может быть старым (без новых
+ключей), испорченным руками или содержать чужие ключи — со всем этим
+нужно обойтись аккуратно.
+
+```rust
+use tvision::json::{parse_json, Json};
+
+#[derive(Debug, PartialEq)]
+pub struct Settings {
+    pub user: String,
+    pub tab_size: i64,
+    pub recent: Vec<String>,
+}
+
+impl Settings {
+    /// Нет ключа или он не того вида — значение по умолчанию.
+    pub fn from_json(j: &Json) -> Settings {
+        Settings {
+            user: j.get("user").and_then(Json::as_str).unwrap_or("").to_string(),
+            tab_size: j.get("tab_size").and_then(Json::as_i64).filter(|n| (1..=16).contains(n)).unwrap_or(4),
+            recent: j
+                .get("recent")
+                .and_then(Json::as_array)
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Записать свои поля в объект; чужие ключи остаются.
+    pub fn write_json(&self, into: &mut Json) {
+        into.set("user", Json::from_str(&self.user));
+        into.set("tab_size", Json::from_i64(self.tab_size));
+        into.set("recent", Json::Arr(self.recent.iter().map(|s| Json::from_str(s)).collect()));
+    }
+}
+
+fn settings_roundtrip() {
+    let mut raw = parse_json(r#"{"plugin": {"on": true}, "tab_size": 99}"#).unwrap();
+    let mut s = Settings::from_json(&raw);
+    assert_eq!(s, Settings { user: String::new(), tab_size: 4, recent: vec![] });
+    s.recent.push("a.txt".into());
+    s.write_json(&mut raw);
+    let text = raw.pretty(); // → в файл
+    assert!(text.contains("\"plugin\"") && text.contains("\"a.txt\""));
+}
+```
+
+Три правила, которые здесь соблюдены:
+
+1. **Отсутствующий или неверный ключ — значение по умолчанию**, а не
+   ошибка: старый файл настроек продолжит работать.
+2. **Чужие ключи не теряются**: мы храним разобранный `Json` целиком и
+   меняем в нём только свои поля (`set`), а не собираем объект заново.
+3. **Испорченный файл — ошибка при запуске** (с номером строки из
+   `JsonError`), а не молчаливая перезапись настройками по умолчанию.
+
+Диалог настроек и список недавних файлов — в `examples/json_settings.rs`.
+
+---
+
+## Попробуйте
+
+1. В `mvc_todo` добавьте команду «Просроченные»: перейти к первой
+   несделанной задаче со сроком раньше сегодняшнего. Дата сегодня —
+   `tvision::platform::time::now()`; сроки — строки `ГГГГ-ММ-ДД`, их
+   можно сравнивать как строки.
+2. В `mvc_books` добавьте в строку итогов среднюю цену.
+3. Сделайте `TsvStorage` (значения через табуляцию) на основе
+   `CsvStorage` и подключите его в `open_model` по расширению `.tsv`.
+4. В `sqlite_query` сохраняйте историю запросов в JSON-файл через
+   рецепт 10 и подставляйте предыдущий запрос по Ctrl+↑.
+
+Справочник по всем типам — «[Данные: JSON, SQLite, MVC](32-data.md)».
+Следующий урок — [раскладки](13-layouts.md): окна без единой
+координаты, как в Qt.
+
+# Урок 13. Раскладки: без координат
+
+В [уроке 4](04-coordinates.md) каждый элемент диалога ставился
+прямоугольником: `Rect::new(x, y, x + ширина, y + высота)`. Это точно, но
+утомительно: добавили поле — сдвигайте всё, что ниже; поменяли подпись
+— пересчитывайте отступы; растянули окно — подбирайте `grow_mode`.
+
+В Qt для этого есть **раскладки** (layouts): вы говорите «эти элементы —
+в строку, эти — в столбец, а здесь — пружина», а координаты библиотека
+считает сама. В `tvision-rs` то же самое — модуль `tvision::layout`.
+
+Программа урока: `cargo run --example layout_demo`.
+
+## Четыре вида раскладок
+
+| Раскладка | Как в Qt | Что делает |
+|-----------|----------|-----------|
+| `HBox` | `QHBoxLayout` | элементы в строку, слева направо |
+| `VBox` | `QVBoxLayout` | элементы в столбец, сверху вниз |
+| `Grid` | `QGridLayout` | сетка: строки и столбцы, элемент может занимать несколько клеток |
+| `Form` | `QFormLayout` | строки «подпись — поле»: подписи в столбец по самой длинной, поля — дальше |
+
+И распорки, как `QSpacerItem`:
+
+| Что | Как в Qt | Что делает |
+|-----|----------|-----------|
+| `.stretch(1)` | `addStretch(1)` | **пружина**: забирает всё лишнее место |
+| `.space(2)` | `addSpacing(2)` | пустое место ровно в 2 клетки |
+| `Spacer::horizontal()`, `Spacer::vertical()`, `Spacer::fixed(w, h)` | `QSpacerItem` | распорка для сетки и особых случаев |
+
+Раскладки вкладываются друг в друга: в столбце может быть строка, в
+строке — столбец, и так сколько угодно.
+
+## Первая раскладка: диалог входа
+
+```rust,ignore
+use tvision::layout::*;
+use tvision::*;
+
+fn login() -> Dialog {
+    let mut d = Dialog::centered(30, 10, "Вход");          // размер — пока любой
+
+    // Элементы — с пустым прямоугольником: место им найдёт раскладка.
+    let user = d.add(InputLine::new(Rect::default(), 30));
+    let pass = d.add(InputLine::new(Rect::default(), 30));
+    let lu = d.add(Label::new(Rect::default(), "~И~мя:", Some(user)));
+    let lp = d.add(Label::new(Rect::default(), "~П~ароль:", Some(pass)));
+    let ok = d.add(Button::new(Rect::default(), "O~K~", cm::OK, bf::DEFAULT));
+    let cancel = d.add(Button::new(Rect::default(), "Отмена", cm::CANCEL, bf::NORMAL));
+
+    d.set_layout(
+        VBox::new()                                       // всё — в столбец:
+            .margins(2, 1, 2, 0)                          //   поля: слева 2, сверху 1, справа 2
+            .add(Form::new().row(lu, user).row(lp, pass)) //   форма из двух строк
+            .space(1)                                     //   пустая строка
+            .add(HBox::new()                              //   и ряд кнопок:
+                .stretch(1)                               //     пружина слева — кнопки вправо
+                .add(ok)
+                .add(cancel)),
+    );
+    d.adjust_size();                                      // размер диалога — по содержимому
+    d
+}
+```
+
+Получится:
+
+```text
+╔═[■]═════════════ Вход ═════════════════╗
+║                                        ║
+║  Имя:     ████████████████████████████ ║
+║                                        ║
+║  Пароль:  ████████████████████████████ ║
+║                                        ║
+║                     OK   ▄  Отмена ▄   ║
+║                    ▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀   ║
+╚════════════════════════════════════════╝
+```
+
+Что здесь важно:
+
+* **`Rect::default()`** — пустой прямоугольник. Положение и размер
+  элементам даст раскладка, поэтому считать координаты не нужно.
+* **`d.set_layout(…)`** — поставить раскладку. Она сразу расставит
+  элементы и потом будет делать это **при каждом изменении размера**
+  окна.
+* **`d.adjust_size()`** — подогнать размер диалога под содержимое (как
+  `adjustSize()` в Qt). Поэтому в `Dialog::centered(30, 10, …)` размер
+  можно написать любой.
+* Добавить ещё одно поле — значит дописать `.row(подпись, поле)`. Всё
+  остальное сдвинется само.
+
+## Откуда берутся размеры
+
+Каждый элемент знает свой **желаемый размер** — как `sizeHint()` в Qt:
+
+| Элемент | Желаемый размер |
+|---------|-----------------|
+| `Button` | по надписи + 4, не меньше 10; высота 2 |
+| `Label` | по тексту; высота 1 |
+| `StaticText` | по самой длинной строке × число строк |
+| `InputLine` | по длине (не больше 30); высота 1 |
+| флажки, переключатели | по самому длинному пункту × число пунктов |
+| таблица, список, редактор, дерево | размер, с которым создан (или 10 × 3) |
+
+…и как он относится к лишнему месту — **политику** (`Policy`, как
+`QSizePolicy`):
+
+| Политика | Что значит | У кого по умолчанию |
+|----------|-----------|---------------------|
+| `Fixed` | ровно желаемый размер | кнопка (обе стороны), высота строки ввода и подписи |
+| `Preferred` | желаемый лучше всего, но может расти | ширина подписи, флажков |
+| `Expanding` | хочет как можно больше | ширина строки ввода; таблица, список, редактор — в обе стороны |
+| `Minimum`, `Maximum`, `Ignored` | не меньше / не больше желаемого / размер не важен | — |
+
+**Как делится лишнее место в строке:**
+
+1. Если у кого-то задан **коэффициент растяжения** (`stretch`) — место
+   делится по коэффициентам. Пружина `.stretch(1)` — это пустое место с
+   коэффициентом 1.
+2. Иначе — тем, у кого `Expanding` (строка ввода, таблица).
+3. Иначе — всем, кто может расти.
+
+Если места **не хватает**, сжимаются те, кому можно, — но не меньше их
+минимума. Окно с раскладкой нельзя сделать меньше её минимума: рамка
+просто не потянется.
+
+## Пропорции: окно «Почта»
+
+Папки слева — четверть ширины, письма и текст справа — три четверти;
+кнопки внизу справа:
+
+```rust,ignore
+w.set_layout(
+    VBox::new()
+        .add(HBox::new()
+            .add(item(folders).stretch(1))                // 1 часть ширины
+            .add(item(VBox::new()
+                    .spacing(1)
+                    .add(item(letters).stretch(2))        // 2/3 высоты
+                    .add(item(text).expand().stretch(1))) // 1/3 высоты
+                .stretch(3)))                             // 3 части ширины
+        .space(1)
+        .add(HBox::new().stretch(1).add(reply).add(delete)),
+);
+```
+
+**`item(…)`** заворачивает элемент, чтобы что-то уточнить:
+
+| Уточнение | Что делает |
+|-----------|-----------|
+| `.stretch(n)` | коэффициент растяжения |
+| `.expand()` | тянуться во все стороны (политика `Expanding`) |
+| `.fixed(w, h)`, `.fixed_width(w)`, `.fixed_height(h)` | ровно такой размер |
+| `.min(w, h)`, `.max(w, h)`, `.min_width(w)`… | пределы |
+| `.hint(w, h)` | свой желаемый размер |
+| `.policy(по_ширине, по_высоте)` | своя политика |
+| `.align_h(Alignment::…)`, `.align_v(…)`, `.center()` | не растягивать, а поставить в начало / по центру / в конец |
+
+Растяните окно мышью за правый нижний угол (или Ctrl+F5 и стрелки с
+Shift) — пропорции сохраняются, кнопки остаются в углу.
+
+## Сетка: калькулятор
+
+```rust,ignore
+let mut grid = Grid::new()
+    .span(0, 0, 1, 3, display)          // табло: строка 0, столбец 0, на 1 строку и 3 столбца
+    .cell(0, 3, clear);                 // «C» — в четвёртом столбце
+for (i, b) in buttons.iter().enumerate() {
+    grid = grid.cell(1 + i / 4, i % 4, item(*b).expand());  // кнопки заполняют клетки
+}
+for c in 0..4 { grid = grid.col_stretch(c, 1); }    // столбцы поровну
+for r in 1..5 { grid = grid.row_stretch(r, 1); }    // строки с кнопками поровну
+w.set_layout(grid.margins(1, 0, 1, 0));
+```
+
+* `.cell(строка, столбец, элемент)` — в одну клетку;
+* `.span(строка, столбец, строк, столбцов, элемент)` — на несколько;
+* `.col_stretch(столбец, n)`, `.row_stretch(строка, n)` — как делить
+  лишнее место между столбцами и строками.
+
+Кнопкам задано `.expand()`: обычно кнопка не меняет размер (`Fixed`), а
+здесь пусть растёт вместе с окном.
+
+## Промежутки и поля
+
+| Раскладка | Промежуток по умолчанию |
+|-----------|------------------------|
+| `HBox` | 1 клетка между элементами |
+| `VBox` | 0 — строки вплотную |
+| `Grid` | 1 между столбцами, 0 между строками |
+| `Form` | 1 между подписью и полем, **1 между строками** (как в диалогах Turbo Vision) |
+
+Поменять: `.spacing(n)` (а у сетки отдельно `.hspacing(n)` и
+`.vspacing(n)`). Поля вокруг: `.margins(слева, сверху, справа, снизу)`
+или `.margin(n)`. Рамку окна раскладка учитывает сама.
+
+Рядом с распорками промежуток не ставится — как в Qt. Поэтому `.space(2)`
+даёт ровно 2 клетки.
+
+## Скрыть и показать
+
+Скрытый элемент места **не занимает** — остальные сдвигаются:
+
+```rust,ignore
+if let Some(v) = d.win.group.view_mut(details) {
+    v.vs_mut().state &= !sf::VISIBLE;              // скрыть
+}
+d.win.group.apply_layout();                        // пересчитать
+d.adjust_size();                                   // и подогнать окно, если нужно
+```
+
+`apply_layout()` нужен и после других изменений, от которых меняется
+желаемый размер: например, сменили надпись кнопки.
+
+## Раскладка и `grow_mode` вместе
+
+Раскладка управляет только теми элементами, которые в неё добавлены.
+Остальные (например, полосы прокрутки на рамке окна) двигаются по своему
+`grow_mode`, как раньше. Раскладку можно поставить и в любую группу —
+`group.set_layout(…)`; тогда отступа под рамку нет.
+
+## Попробуйте
+
+1. В диалог входа добавьте поле «Сервер» с переключателями:
+   `Cluster::radio_buttons(Rect::default(), &["~Р~абочий", "~Д~омашний"])`
+   и строку `.row(подпись, переключатели)`. Ничего пересчитывать не
+   придётся.
+2. Поставьте кнопки по центру: пружина и слева, и справа —
+   `HBox::new().stretch(1).add(ok).add(cancel).stretch(1)`.
+3. В «Почте» поменяйте пропорции на 1:1 и растяните окно.
+4. Сделайте в калькуляторе кнопку «0» шириной в две клетки:
+   `.span(4, 0, 1, 2, ноль)`.
+
+## Важно запомнить
+
+* Элементы создаются с `Rect::default()`, место им даёт раскладка.
+* `HBox` — строка, `VBox` — столбец, `Grid` — сетка, `Form` — «подпись —
+  поле»; вкладываются друг в друга.
+* `.stretch(n)` — пружина, `.space(n)` — ровно `n` клеток.
+* `item(элемент)` — уточнить: `.stretch()`, `.expand()`, `.fixed()`,
+  `.align_h()`…
+* `set_layout` — раскладка пересчитывается при каждом изменении размера
+  окна; `adjust_size` — размер окна по содержимому.
+
+Подробно о каждом типе — в справочнике «[Раскладки](33-layout.md)».
+Следующий урок — [TVCreator](14-tvcreator.md): те же раскладки, но
+мышью, с сохранением в файл и генерацией кода.
+
+# Урок 14. TVCreator: формы мышью
+
+В [уроке 13](13-layouts.md) окна собирались из раскладок в коде. Это
+удобнее координат, но всё равно приходится запускать программу, чтобы
+увидеть результат. В Qt для этого есть Qt Designer: форму рисуют мышью,
+сохраняют в файл `.ui`, а `uic` превращает её в код.
+
+У `tvision-rs` для этого есть **TVCreator**:
+
+```text
+cargo run -p tvcreator
+```
+
+Подробное описание всех возможностей — в
+[`tools/tvcreator/README.md`](../../tools/tvcreator/README.md).
+
+## Что на экране
+
+| Место | Что там | Как в Qt |
+|-------|---------|----------|
+| слева вверху — **Виджеты** | раскладки, пружина, промежуток и виджеты | Widget Box |
+| слева внизу — **Объекты** | дерево формы | Object Inspector |
+| в центре — **Форма** | живой вид формы: настоящие виджеты | форма |
+| справа — **Свойства** | свойства выбранного | Property Editor |
+
+Между частями — **Tab**.
+
+## Соберём диалог входа
+
+1. **Форма.** В дереве объектов встаньте на верхнюю строку («Form1 —
+   Dialog») и в свойствах поменяйте «Имя типа» на `LoginDialog`, а
+   «Заголовок» — на `Вход` (Enter на строке свойства, ввести, Enter).
+2. **Подписи и поля.** В палитре выберите «Форма (Form)» — Enter. Новая
+   раскладка выделена; добавьте в неё «Подпись», затем «Строку ввода».
+   Подпись сама подписывает поле, которое добавили сразу после неё (как
+   buddy в Qt). Ещё раз «Подпись» и «Строка ввода» — вторая строка формы.
+3. **Тексты и имена.** Щёлкните по подписи на форме — справа её
+   свойства: текст `~И~мя:`. У строки ввода — имя `user` (имя переменной
+   в коде). Так же `~П~ароль:` и `pass`.
+4. **Кнопки.** Выделите в дереве корневой `VBox` и добавьте «Пружину» —
+   она прижмёт кнопки к низу. Потом «Строку (HBox)», в неё «Пружину»,
+   «Кнопку», «Кнопку». У первой кнопки — надпись `O~K~`, команда `OK`,
+   «По умолчанию» — да; у второй — `Отмена` и `CANCEL`.
+5. **Посмотрите** — **Ctrl+R**: диалог как в программе. Esc — закрыть.
+6. **Сохраните** — **F2**, например в `login.tvui`.
+7. **Код** — **F9**: рядом с формой появится `login_dialog.rs`.
+   Посмотреть его, ничего не записывая, — **F7**.
+
+Ошиблись — **Ctrl+Z**. Не туда добавили — **Ctrl+↑ / Ctrl+↓** или **Del**.
+Хотите кнопки в отдельной строке — выделите кнопку и «Раскладка →
+Обернуть в строку».
+
+Разделить форму на части — **«Линия»**: горизонтальная тянется по
+ширине, вертикальная — по высоте; свойство «До рамки окна» протянет её
+от рамки до рамки. Линии сами соединяются с рамкой и друг с другом
+(`╟───┬───╢`) — посмотрите образец `tools/tvcreator/forms/props.tvui`.
+
+## Темы
+
+Меню **Тема → Среда** меняет цвета самого TVCreator (**Ctrl+T** — выбор с
+предпросмотром), а **Тема → Форма на холсте** показывает форму в цветах
+темы, в которой её увидят пользователи, — не трогая цвета среды.
+Предпросмотр (Ctrl+R) тоже идёт в теме формы. Темы — файлы `.tvtheme` из
+каталога `themes/` (о них — [урок 15](15-themes.md)); выбор запоминается
+до следующего запуска.
+
+**Файл → Настройки…** — стандартный диалог настроек из
+[урока 16](16-settings.md): тема среды, цвета терминала, фон, язык,
+мышь. Настройки хранятся в `tvcreator.settings.json` рядом с программой.
+
+## Код в программе
+
+```rust,ignore
+mod login_dialog;                       // файл из TVCreator
+use login_dialog::LoginDialog;
+
+fn ask_login(app: &mut Program) -> Option<String> {
+    let (d, ui) = LoginDialog::create();
+    let (cmd, d) = app.exec_dialog(d);
+    if cmd != cm::OK {
+        return None;
+    }
+    // ui — структура с id всех виджетов формы.
+    d.win.group.find::<InputLine>(ui.user).map(|l| l.text())
+}
+```
+
+Сгенерированный файл **не правят вручную**: при следующей генерации
+изменения пропадут. Всё, что нужно менять, меняют в форме; а код,
+который работает с формой (обработка кнопок, данные), пишут рядом — как
+в уроках 5–9.
+
+Свои команды кнопок (например, `CM_REGISTER`) попадают в код
+константами — их можно ловить в `AppHandler` или в `app.modal_hook`.
+
+## Форма как исходник
+
+Файл `.tvui` — JSON, его удобно хранить в git и смотреть в диффах. Код из
+него можно получать при каждой сборке, как `uic` в CMake: через
+`build.rs` и `tvcreator::codegen::generate_for_include` (пример — в
+[README TVCreator](../../tools/tvcreator/README.md#генерация-при-сборке-buildrs)).
+Без среды, из командной строки:
+
+```text
+cargo run -p tvcreator -- --gen forms/login.tvui -o src/login_dialog.rs
+```
+
+`--gen-include` вместо `--gen` даёт код без `#![…]` и `//!` — такой файл
+можно подключать через `include!`.
+
+## Попробуйте
+
+1. Откройте образец: `cargo run -p tvcreator -- tools/tvcreator/forms/login.tvui`.
+   Поменяйте у кнопки «Отмена» растяжение на 1 — посмотрите, что стало с
+   кнопками.
+2. Сделайте форму «Почта» как в уроке 13: `HBox` с двумя элементами,
+   у списка растяжение 1, у вложенного `VBox` — 3. Поменяйте вид формы
+   на `Window` и снимите «Размер по содержимому».
+3. Сетка: калькулятор 3 × 4, у кнопок «Тянуться во все стороны» — да.
+
+## Важно запомнить
+
+* TVCreator — это Qt Designer для tvision-rs: палитра, дерево, форма,
+  свойства.
+* Форма хранится в `.tvui`; **F9** или `tvcreator --gen` дают код.
+* В коде — структура с id всех виджетов и `create()`.
+* Сгенерированный код не правят; меняют форму и генерируют заново.
+* Меню «Тема»: цвета среды и, отдельно, цвета формы на холсте.
+
+Следующий урок — [темы](15-themes.md): цвета программы в отдельном файле.
+
+# Урок 15. Темы
+
+Цвета программы на tvision-rs задаёт **палитра приложения** — 135
+цветов: рабочий стол, меню, окна, диалоги (подробно — в справочнике,
+[«Цвета и палитры»](20-basics.md)). **Тема** — это та же палитра,
+сохранённая в отдельный файл `.tvtheme`. Тему делают в редакторе, а
+программа подключает её одной строкой — или вовсе без кода, переменной
+окружения.
+
+## Редактор тем
+
+```text
+cargo run -p tvtheme
+```
+
+Слева — **группы** («Рабочий стол», «Меню и строка состояния», «Синее
+окно», «Серый диалог»…) и **цвета** в группе («Кнопка по умолчанию»,
+«Строка ввода»…). Посередине — сетки **Текст** и **Фон**: щёлкните цвет,
+и он сразу появится в **предпросмотре** справа — там меню, окна и диалог
+со всеми видами элементов. F5 и F6 — выбор из 256 цветов.
+
+Попробуйте:
+
+1. Группа «Рабочий стол», цвет «Фон»: в сетке «Текст» — бирюзовый, в
+   «Фон» — синий.
+2. Группа «Серый диалог», «Кнопка по умолчанию»: F6 — фон из 256 цветов.
+3. **F4** — имя темы («Моя») и описание.
+4. **F2** — сохранить, например в `my.tvtheme`.
+
+Ctrl+T — посмотреть тему на всём редакторе сразу; ещё раз Ctrl+T —
+вернуть его цвета. Ctrl+Z — отменить.
+
+Подробности — в [README редактора](../../tools/tvtheme/README.md).
+
+## Подключить тему в программе
+
+```rust,ignore
+fn main() -> std::io::Result<()> {
+    let mut app = Program::with_terminal(Some(menu()), Some(status()))?;
+    if let Err(e) = app.load_theme("my.tvtheme") {
+        eprintln!("{}", e);                    // нет файла или в нём ошибка
+    }
+    app.run(&mut App);
+    Ok(())
+}
+```
+
+`load_theme` читает файл и сразу меняет цвета. Ошибка — с номером строки,
+если файл испорчен.
+
+**Без кода.** `Program::with_terminal` сам подключает тему из переменной
+окружения `TVISION_THEME`:
+
+```text
+TVISION_THEME=my.tvtheme cargo run
+```
+
+Так можно попробовать тему в любой программе, ничего в ней не меняя.
+
+## Меню тем и выбор с предпросмотром
+
+Обычно темы кладут в каталог рядом с программой, а пользователь выбирает
+в меню. Найти все темы каталога:
+
+```rust,ignore
+use tvision::theme::{choose_theme, find_themes, Theme};
+
+let (found, errors) = find_themes("themes");       // (путь, тема) и ошибки чтения
+let themes: Vec<Theme> = found.into_iter().map(|(_, t)| t).collect();
+```
+
+Готовый диалог выбора — **`choose_theme`**: пока курсор ходит по списку,
+вся программа перекрашивается; OK — оставить тему, Отмена — вернуть
+прежние цвета:
+
+```rust,ignore
+if let Some(i) = choose_theme(app, &themes) {
+    self.current = themes[i].name.clone();         // можно запомнить в настройках
+}
+```
+
+А пункт меню на каждую тему — `app.set_theme(&themes[i])`. Всё вместе —
+пример `cargo run --example themes`; в каталоге `themes/` репозитория
+пять образцов: «Классическая», «Gruvbox», «Морская», «Матрица»,
+«Полночь».
+
+Как форма будет выглядеть в теме, видно ещё в TVCreator: меню **Тема →
+Форма на холсте** ([урок 14](14-tvcreator.md#темы)).
+
+## Тема внутри программы
+
+Если отдельный файл не нужен, редактор (**F9**) запишет тему как
+Rust-код — константу с палитрой:
+
+```rust,ignore
+pub const MY_THEME: &[tvision::color::Attr] = &[ /* 135 цветов */ ];
+
+app.palette = MY_THEME.to_vec();
+```
+
+## Что внутри файла
+
+```json
+{
+  "tvtheme": 1,
+  "name": "Моя",
+  "description": "",
+  "base": "classic",
+  "colors": [
+    {"index": 1, "item": "Рабочий стол: фон", "color": "cyan/blue"}
+  ]
+}
+```
+
+В файле — только цвета, которые отличаются от **основы** (`base`:
+`classic`, `gruvbox`, `blackwhite`, `monochrome`). Цвет —
+`текст/фон`: имя (`white`, `lightblue`…), номер из 256 (`221`) или
+`#rrggbb`. Файл можно править и руками.
+
+## Попробуйте
+
+1. Запустите пример с темой «Матрица»:
+   `TVISION_THEME=themes/matrix.tvtheme cargo run --example themes`.
+2. Откройте `themes/sea.tvtheme` в редакторе, поменяйте цвет меню и
+   сохраните под новым именем — тема появится в меню примера.
+3. Добавьте в свою программу из урока 9 меню «Тема» с `choose_theme`.
+
+## Важно запомнить
+
+* Тема — палитра приложения в файле `.tvtheme`; делается в
+  `cargo run -p tvtheme`.
+* `app.load_theme(путь)` — подключить; `TVISION_THEME=путь` — без кода.
+* `find_themes(каталог)` — все темы, `choose_theme(app, &темы)` — выбор с
+  предпросмотром, `app.set_theme(&тема)` — сменить.
+
+Справочник — «[Темы](34-themes.md)».
+
+Следующий урок — [настройки](16-settings.md): тема, язык и места окон в
+файле рядом с программой.
+
+# Урок 16. Настройки программы
+
+У большинства программ есть пункт «Настройки…»: цвета, язык, как
+открывать окна. Выбор должен сохраняться, а при следующем запуске —
+применяться сам. В `tvision-rs` для этого есть модуль
+**`tvision::settings`**: готовый диалог и файл настроек.
+
+```text
+cargo run --example app_settings
+```
+
+Этот же диалог есть в TVCreator («Файл → Настройки…») и в редакторе тем
+(«Вид → Настройки…»).
+
+## Что в диалоге
+
+| Раздел | Что выбирает |
+|--------|--------------|
+| **Тема** | стандартные цвета, встроенные темы и файлы `.tvtheme` из каталога `themes/` рядом с программой; пока курсор ходит по списку, программа перекрашивается |
+| **Цвета терминала** | определить сами, 16 или 256 цветов |
+| **Узор фона** | `░`, `▒`, `▓` или без узора — тоже сразу видно |
+| **Язык** | как в системе, English, русский |
+| **Окна при запуске** | где были при выходе, каскадом, мозаикой, как откроет программа |
+| **Параметры** | мозаика по столбцам, поменять кнопки мыши |
+| **Двойной щелчок, мс** | интервал двойного щелчка |
+
+**OK** — применить, **Отмена** — вернуть всё как было, **По умолчанию**
+— заполнить стандартными значениями. Диалог помещается в обычный
+терминал 80 × 25 и сам переводится на выбранный язык.
+
+## Где файл
+
+Рядом с исполнимым файлом: `D:\prog\editor.exe` →
+`D:\prog\editor.settings.json`. Так настройки переезжают вместе с
+программой (её можно носить на флешке). Путь даёт
+`Settings::default_path()`; переменная окружения `TVISION_SETTINGS`
+задаёт другой — например, для тестов.
+
+Файл — JSON, его можно поправить руками:
+
+```json
+{
+  "tvsettings": 1,
+  "theme": "themes/sea.tvtheme",
+  "language": "ru",
+  "windows_at_start": "restore",
+  "windows": [ {"key": "1", "bounds": [0, 0, 60, 18], "zoomed": false} ]
+}
+```
+
+Чего в файле нет или что не читается — берётся по умолчанию; нет
+самого файла — все настройки по умолчанию.
+
+## Программа с настройками
+
+Четыре места в программе:
+
+```rust,ignore
+use tvision::settings::{settings_dialog, Settings};
+
+fn main() -> std::io::Result<()> {
+    // 1. При запуске: прочитать и применить.
+    let path = Settings::default_path();
+    let mut settings = Settings::load_or_default(&path);
+    settings.apply_language();          // до меню: надписи зависят от языка
+    let mut app = Program::with_terminal(Some(menu()), Some(status()))?;
+    if let Err(e) = settings.apply(&mut app) {   // тема, цвета, фон, мышь
+        message_box(&mut app, &e, mf::WARNING | mf::OK_BUTTON);
+    }
+    open_windows(&mut app);
+    settings.restore_windows(&mut app); // 2. окна — на свои места
+    let mut h = App { settings, path };
+    app.run(&mut h);
+    // 3. При выходе: запомнить, где стоят окна.
+    h.settings.capture_windows(&app);
+    let _ = h.settings.save(&h.path);
+    Ok(())
+}
+
+// 4. Пункт меню «Настройки…».
+fn handle_event(&mut self, app: &mut Program, ev: &mut Event) {
+    if ev.command() == Some(CM_SETTINGS) {
+        ev.clear();
+        if settings_dialog(app, &mut self.settings) {   // OK: уже применено
+            if let Err(e) = self.settings.save(&self.path) {
+                message_box(app, &e, mf::ERROR | mf::OK_BUTTON);
+            }
+        }
+    }
+}
+```
+
+`settings_dialog` файл не пишет — сохраняете вы, когда удобно (сразу,
+как здесь, или при выходе).
+
+## Окна на своих местах
+
+Окно узнаётся по **ключу**: по умолчанию это номер окна (`"1"`, `"2"`…),
+а у окон без номера — заголовок. Запоминаются границы и то, было ли окно
+распахнуто (F5); у распахнутого — и место, куда оно вернётся.
+
+* `capture_windows(&app)` — запомнить все окна рабочего стола; окна,
+  которые уже закрыты, остаются в списке с прежним местом.
+* `restore_windows(&mut app)` — расставить по выбору в диалоге: на
+  прежние места, каскадом, мозаикой или не трогать. Если терминал стал
+  меньше, окна подгоняются под рабочий стол.
+* `place_window(&app, &mut окно)` — окно, которое открывается позже
+  (например, «Файл → Открыть»), — на своё место, до `insert_window`.
+
+Ключ можно выбрать свой — например, имя файла у окон редактора:
+
+```rust,ignore
+settings.capture_windows_with(&app, |w| Some(w.title.clone()));
+settings.restore_windows_with(&mut app, |w| Some(w.title.clone()));
+```
+
+Чтобы окно участвовало в каскаде и мозаике, у него должен быть флаг
+`of::TILEABLE`: `w.group.vs.options |= of::TILEABLE;`.
+
+## Язык на ходу
+
+Надписи библиотеки (кнопки окон сообщений, диалоги файлов, сам диалог
+настроек) переключаются сразу. Свои надписи программа выбирает по
+`locale::language()`; после смены языка их собирают заново — пример
+`app_settings` перестраивает меню, строку состояния и заголовки окон:
+
+```rust,ignore
+if let Some(m) = app.find_mut::<MenuBar>(app.menu_bar_id.unwrap()) {
+    m.menu = Rc::new(menu());           // menu() смотрит на locale::language()
+}
+if let Some(s) = app.status_line_mut() {
+    s.defs = status();
+}
+```
+
+## Свои настройки
+
+Всё, что программа хочет помнить сама (последний файл, размер шрифта),
+хранится в том же файле:
+
+```rust
+use tvision::json::Json;
+use tvision::settings::Settings;
+
+fn own_settings() {
+    let mut s = Settings::default();
+    s.set("last_file", Json::from_str("notes.txt"));
+    assert_eq!(s.get("last_file").and_then(Json::as_str), Some("notes.txt"));
+    let back = Settings::parse(&s.to_text()).unwrap();
+    assert_eq!(back, s);
+}
+```
+
+## Попробуйте
+
+1. Запустите `cargo run --example app_settings`, нажмите F9, выберите
+   тему «Матрица» и русский язык. Распахните окно (F5), выйдите (Alt-X) и
+   запустите снова.
+2. Откройте файл `target/debug/examples/app_settings.settings.json` и
+   поменяйте `"windows_at_start"` на `"tile"`.
+3. Добавьте в программу из урока 9 пункт «Настройки…» и запоминание окон.
+
+## Важно запомнить
+
+* `Settings::default_path()` — файл рядом с программой;
+  `load_or_default` — прочитать, `save` — записать.
+* При запуске: `apply_language()` до меню, `apply(&mut app)` после
+  создания программы, `restore_windows` после открытия окон.
+* При выходе: `capture_windows(&app)` и `save`.
+* `settings_dialog(app, &mut settings)` — стандартный диалог; `true` —
+  выбрано OK и уже применено.
+
+Справочник — «[Настройки](35-settings.md)».
 
 # Справочник: точки, прямоугольники, цвета, текст
 
@@ -2659,6 +4107,15 @@ fn classic(app: &mut Program) {
 Палитра программы — обычный `Vec` в поле `app.palette`: её можно менять
 на ходу (это делает диалог цветов `ColorDialog`) и сохранять в файл.
 
+**Элементы диалога в обычном окне.** Список, подпись, кнопка, флажки и
+строка ввода рассчитаны на палитру диалога (32 цвета). Если положить их
+прямо в `Window` (палитра из 8 цветов), в оригинальном Turbo Vision они
+рисовались цветом ошибки — белым на красном. В tvision-rs номер цвета
+диалога в этом случае переводится в цвет окна (таблица
+`view::DIALOG_IN_WINDOW`): текст — текстом окна, курсор списка и кнопки
+— выделенным текстом, горячие буквы — цветом значков рамки. Так что
+список в окне выглядит как обычный: подсвечен только текущий пункт.
+
 ---
 
 ## `Cell` — клетка экрана
@@ -2748,7 +4205,7 @@ fn texts() {
 | Функция | Что делает |
 |---------|-----------|
 | `str_width(s)` | ширина строки в клетках |
-| `char_width(c)` | ширина символа: 0, 1 или 2 |
+| `char_width(c)` | ширина символа: 0, 1 или 2 (по таблицам Unicode 15.1 `text::WIDE` и `text::ZERO_WIDTH`) |
 | `cstr_width(s)` | ширина без тильд |
 | `strip_tildes(s)` | убрать тильды |
 | `hotkey(s)` | горячая буква (в верхнем регистре) |
@@ -3145,9 +4602,11 @@ fn rating_test() {
 | `update_commands(&self, ctx)` | разрешать и запрещать команды, пока представление в фокусе |
 | `exec_result(tag, cmd, view, ctx)` | получить ответ модального окна, открытого через `ctx.exec` (см. [`Ctx`](#ctx)) |
 | `change_bounds(r)`, `size_limits(owner)` | изменение размера и его пределы |
+| `size_hint()`, `size_policy()` | желаемый размер и политика для [раскладок](33-layout.md#свой-элемент-в-раскладке) |
 | `help_ctx()` | номер темы справки для F1 |
 | `monitor_event(ev)` | видеть все события программы (для отладочного окна) |
-| `as_window()`, `as_group()`, `as_group_mut()` | «я окно», «у меня есть дети» — пишут макросы и шаблон окна |
+| `joins_lines()`, `line_segment(owner)` | своя линия-разделитель, которая соединяется с другими линиями и рамкой, как [`Line`](26-controls.md#line--линия) |
+| `as_window()`, `as_window_mut()`, `as_group()`, `as_group_mut()` | «я окно», «у меня есть дети» — пишут макросы и шаблон окна |
 | `contains_id(id)` | есть ли `id` среди детей |
 
 ### Как найти представление нужного типа
@@ -3306,7 +4765,7 @@ fn values() {
 | `post_command(cmd, Info::None)` | послать команду — она придёт другим представлениям и в `AppHandler` |
 | `message(cmd, info)` | разослать сообщение соседям по окну |
 | `select(id)` | перевести фокус на соседа |
-| `close(id)` | закрыть (удалить) представление, например своё окно |
+| `close(id)` | закрыть (удалить) представление, например своё окно; модальное окно так завершается с `cm::CANCEL` |
 | `exec(Box::new(диалог), Some(self.vs.id), метка)` | открыть модальное окно; ответ придёт в `exec_result` |
 | `with_program(\|app\| …)` | сделать что-то с программой целиком |
 | `clipboard` | буфер обмена: `ctx.clipboard.set("…")`, `get()` |
@@ -3437,11 +4896,11 @@ fn draw_box(dc: &mut DrawCtx, text: &str) {
 | `size` | размер представления |
 
 **Реже:** `get_color(0xHHLL)` (пара цветов для текста с горячей буквой),
-`map_color(n)`, `write_cells(x, y, &клетки)`, `recolor(r, цвет)`
+`map_color(n)` (элементы диалога в окне получают цвета окна — см. [«Палитры»](20-basics.md#палитры)), `write_cells(x, y, &клетки)`, `recolor(r, цвет)`
 (перекрасить уже нарисованное), `shadow(r)` (тень), `owner_palette_len()`
 (какой длины палитра владельца: 8 — окно, 32 — диалог; так таблица
 подбирает цвета), `commands` (какие команды запрещены), `origin()`,
-`clip()`, `new`, `sub` (служебные).
+`clip()`, `new`, `sub` (служебные); `sub_root(границы, палитра)` — нарисовать «чужое» окно или диалог внутри своего представления с его настоящими цветами (так холст TVCreator показывает форму); `sub_themed(границы, палитра, &палитра_приложения)` — то же, но в цветах другой темы ([темы](34-themes.md#drawctxsub_themed--нарисовать-в-цветах-темы)).
 
 > Представление должно закрашивать **всю** свою область — что не
 > нарисовано, останется от прошлого кадра. Последний столбец —
@@ -3470,7 +4929,7 @@ fn draw_box(dc: &mut DrawCtx, text: &str) {
 | `remove(id)` | убрать ребёнка |
 | `get_data()`, `set_data(v)` | данные всех детей разом |
 
-**Реже:** `Group::new(rect)`, `insert(Box<dyn View>)`, `index_of(id)`,
+**Реже:** `set_layout(раскладка)`, `apply_layout()`, поле `layout` ([раскладки](33-layout.md#раскладка-в-окне-и-группе)), `Group::new(rect)`, `insert(Box<dyn View>)`, `index_of(id)`,
 `child(id)`, `view(id)`, `view_mut(id)` (без приведения типа),
 `select_id(id, ctx)`, `select_index(i, ctx)`, `set_current`,
 `select_next(вперёд, ctx)`, `reset_current()`, `make_first(i)`,
@@ -3919,12 +5378,16 @@ fn list_window(app: &mut Program) {
 | `add(элемент) -> ViewId` | положить внутрь; координаты — от угла окна, рамка — строка и столбец 0 |
 | `interior()` | место внутри рамки |
 | `standard_scroll_bar(вертикальная) -> ViewId` | полоса прокрутки на правой (`true`) или нижней (`false`) рамке |
+| `select(id)` | дать фокус элементу окна (как у диалога) — например, строке ввода в окне со строкой и таблицей |
+| `set_layout(раскладка)`, `adjust_size()` | расставлять элементы [раскладкой](33-layout.md) (пересчёт при изменении размера) / размер окна по раскладке |
 | `title` | заголовок — можно менять на ходу |
 | `flags` | что можно делать с окном (`wf::…`) |
 | `palette` | цвета: `palettes::BLUE_WINDOW` (по умолчанию), `CYAN_WINDOW`, `GRAY_WINDOW` |
 | `group` | содержимое; `group.vs` — положение самого окна |
 
-**Реже:** `insert(Box<dyn View>)`, `zoom(размер)`, `number`, `id()`;
+**Реже:** `insert(Box<dyn View>)`, `zoom(размер)`, `is_zoomed()`,
+`normal_bounds()` (границы до распахивания — их запоминают
+[настройки](35-settings.md)), `number`, `id()`;
 `handle_window_event`, `draw_window`, `set_window_state` — для своих
 окон ([урок 8](08-own-window.md)).
 
@@ -3949,6 +5412,9 @@ impl View for NotesWindow {
     tvision::impl_group_basics!(win.group);
     fn as_window(&self) -> Option<&Window> {
         Some(&self.win)
+    }
+    fn as_window_mut(&mut self) -> Option<&mut Window> {
+        Some(&mut self.win)
     }
     fn draw(&self, dc: &mut DrawCtx) {
         self.win.draw_window(dc);
@@ -4015,6 +5481,7 @@ fn ask_name(app: &mut Program) -> Option<String> {
 | `Dialog::new(границы, заголовок)` | в заданном месте |
 | `add(элемент) -> ViewId` | добавить; **порядок добавления = порядок Tab = порядок данных** |
 | `select(id)` | какой элемент получит фокус первым |
+| `set_layout(раскладка)`, `adjust_size()` | элементы без координат — [раскладкой](33-layout.md); размер диалога по содержимому |
 | `set_data(v)`, `get_data()` | заполнить / прочитать все поля разом |
 | `win.group.find::<T>(id)` | найти элемент — например, после `exec_dialog` |
 
@@ -4488,6 +5955,7 @@ fn login() {
 [`History`](#history--история-ввода) ·
 [`Combo`](#combo--выпадающий-список) ·
 [`ProgressBar`](#progressbar--полоса-выполнения) ·
+[`Line`](#line--линия) ·
 [окна сообщений](#окна-сообщений)
 
 ---
@@ -4865,6 +6333,79 @@ fn values() {
 
 ---
 
+## `Line` — линия
+
+**Что это.** Горизонтальная или вертикальная черта, одинарная или
+двойная, — разделить диалог на части. Линии **соединяются сами**: где
+они пересекаются, сходятся углом, упираются друг в друга или в рамку
+окна, рисуется нужный символ, в том числе смешанный (одинарная линия в
+двойную рамку — `╟`, `╤`, `╧`):
+
+```text
+╔═[■]═══════════ Свойства ═══════════════╗
+║   Имя: отчёт.txt                       ║
+╟────────────────┬───────────────────────╢
+║  Размер:       │ Изменён:              ║
+║  12 КБ         │ сегодня, 12:00        ║
+╟────────────────┴───────────────────────╢
+║                     OK   ▄   Отмена ▄  ║
+╚════════════════════════════════════════╝
+```
+
+```rust
+use tvision::*;
+
+fn sections(d: &mut Dialog) {
+    // Поперёк всего диалога, от рамки до рамки: ╟──────╢.
+    d.add(Line::horizontal(Rect::new(1, 3, 41, 4)));
+    // Вертикальная между столбцами: сверху ┬, снизу упирается в рамку — ╧.
+    d.add(Line::vertical(Rect::new(17, 4, 18, 7)));
+    // Двойная.
+    d.add(Line::horizontal(Rect::new(3, 8, 20, 9)).double());
+}
+```
+
+В раскладке ([урок 13](13-layouts.md)) горизонтальная линия тянется по
+ширине, вертикальная — по высоте; размер не задают — `Rect::default()`.
+Раскладка обычно с полями, и линия не дотянется до рамки — тогда
+`.to_frame()`: линия займёт всю ширину окна (высоту — вертикальная) и
+соединится с рамкой:
+
+```rust,ignore
+let top = d.add(StaticText::new(Rect::default(), "Сверху"));
+let line = d.add(Line::horizontal(Rect::default()).to_frame());
+let bottom = d.add(StaticText::new(Rect::default(), "Снизу"));
+d.set_layout(VBox::new().margins(2, 1, 2, 0).add(top).add(line).add(bottom));
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `Line::horizontal(прямоугольник)`, `Line::vertical(прямоугольник)` | линия |
+| `Line::new(прямоугольник)` | вертикальная, если шириной в 1 клетку и выше, чем шире |
+| `.double()` | двойная (`LineStyle::Double`) |
+| `.to_frame()` | от рамки до рамки окна |
+
+**Как соединяются.** Группа (окно, диалог) рисует линии последними и
+смотрит, что вокруг: пересечение — `┼`, конец на другой линии — `├ ┬`,
+конец вплотную к линии поперёк или к рамке — тоже соединение, два
+конца в одной клетке — угол `┌`. Свободный конец — просто черта. Цвет —
+как у пассивной рамки (палитра `palettes::LINE`).
+
+**Реже:** поля `vertical`, `style`, `to_frame`; модуль
+`boxdraw` (его же повторяет `widgets::line`): `glyph(соединения)` и
+`joints(символ)` — символ рамки по соединениям `[вверх, вниз, влево,
+вправо]` (0 — нет, 1 — одинарная, 2 — двойная) и обратно, `Segment` —
+отрезок линии (`start`, `len`, `vertical`, `weight` 1 или 2, `attr`),
+`join_segments` — нарисовать отрезки с соединениями;
+`DrawCtx::cell_at(x, y)` — уже нарисованная клетка.
+
+**Своя линия.** Соединяется не только `Line`: любое представление, у
+которого `joins_lines()` возвращает `true`, группа рисует после
+остальных, а его отрезок берёт из `line_segment(owner)` (в координатах
+владельца; `owner` — уже нарисованное окно, по нему можно найти рамку).
+
+---
+
 ## Окна сообщений
 
 **Что это.** Готовые маленькие диалоги: сообщение с кнопками и окно для
@@ -4926,7 +6467,8 @@ fn dialogs(app: &mut Program) {
 [`TreeColors`](#treecolors) ·
 [`Outline`, `Node`](#outline-и-node--дерево-из-оригинала) ·
 [`Scroller`](#scroller--прокрутка-для-своих-представлений) ·
-[`Terminal`](#terminal--окно-журнала)
+[`Terminal`](#terminal--окно-журнала) ·
+[`MarkdownViewer`](#markdownviewer--просмотр-markdown)
 
 ---
 
@@ -5368,6 +6910,39 @@ fn log(app: &mut Program, id: ViewId, msg: &str) {
 Методы: `write_line(текст)`, `write(текст)` (`\n` — новая строка),
 `clear()`, `lines()`; поля `max_lines`, `scroller`.
 
+## `MarkdownViewer` — просмотр Markdown
+
+**Что это.** Представление для чтения текста в Markdown: заголовки,
+списки, цитаты, блоки кода, разделители, **жирный**, *курсив*, `код` и
+ссылки выделяются цветом, длинные строки переносятся по ширине, при
+изменении размера текст переразбивается. Стрелки, PgUp/PgDn — прокрутка,
+Home/End — в начало и в конец.
+
+**Аналог:** нет (расширение).
+
+```rust
+use tvision::*;
+
+fn readme_window(app: &mut Program, text: &str) {
+    let mut w = Window::new(Rect::new(0, 0, 80, 24), "Документ", 0);
+    let v = w.standard_scroll_bar(true);
+    w.add(MarkdownViewer::new(w.interior(), text, Some(v)));
+    app.insert_window(w);
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `MarkdownViewer::new(прямоугольник, текст, верт.)` | просмотр с вертикальной полосой прокрутки (или `None`) |
+| `set_markdown(текст)` | заменить документ и вернуться к началу |
+| `markdown()` | исходный текст (без управляющих символов) |
+
+**Что важно знать.** Это подмножество Markdown, а не полный CommonMark:
+таблицы, заголовки с подчёркиванием (`===`), ссылки-сноски и вложенное
+выделение не поддерживаются; HTML и картинки не выполняются, ссылки не
+открываются (адрес показывается рядом с текстом). Пример:
+`cargo run --example markdown -- README.md` (F3 — открыть файл).
+
 # Справочник: текстовый редактор
 
 Многострочный редактор текста: курсор, выделение, отмена, поиск и замена,
@@ -5530,7 +7105,19 @@ fn comment_dialog() -> Dialog {
 | `load_file()`, `save_file()` | `true` — получилось, иначе текст ошибки в `last_error` |
 | `file_name` | путь (пустой — «Без имени») |
 | `title()` | имя для заголовка окна |
+| `line_ending`, `bom` | перевод строки файла (`LineEnding::Lf`, `CrLf`, `Cr`) и был ли BOM — при сохранении остаются прежними |
+| `is_lossy()` | файл был не в UTF-8: непонятные байты заменены на `�` |
 | `editor` | сам редактор |
+
+Сохранение надёжное: текст сначала пишется во временный файл рядом и
+только потом заменяет старый, так что при сбое старый файл цел. Чтобы не
+испортить файл, редактор:
+
+* не записывает под тем же именем файл, открытый не в UTF-8 (правки
+  можно сохранить через «Сохранить как» под другим именем);
+* не открывает окно, если файл не удалось прочитать;
+* не открывает файлы больше 64 МиБ (`editor::MAX_FILE_SIZE`);
+* помнит не больше 10 000 шагов отмены (`editor::MAX_UNDO`).
 
 ## `Indicator` — строка и столбец
 
@@ -5559,7 +7146,9 @@ fn comment_dialog() -> Dialog {
 * `editor::display_width(s)` — ширина строки на экране с табуляциями;
 * `editor::absolute(путь)` — полный путь;
 * `editor::TAB_SIZE` — ширина табуляции (8), `editor::UNTITLED` — имя
-  нового файла.
+  нового файла;
+* `LineEnding::detect(текст)` — перевод строки по первой строке текста,
+  `as_str()` — сам перевод строки (`"\n"`, `"\r\n"`, `"\r"`).
 
 # Справочник: готовые диалоги — файлы, цвета, справка
 
@@ -5606,6 +7195,10 @@ fn open(app: &mut Program) -> Option<std::path::PathBuf> {
 * **кнопки**: `fd::OPEN_BUTTON` («Открыть»), `fd::OK_BUTTON` («OK» — для
   «Сохранить как»), `fd::REPLACE_BUTTON`, `fd::CLEAR_BUTTON`,
   `fd::HELP_BUTTON`; «Отмена» есть всегда;
+* **«Диск…»** — на Windows есть всегда: список дисков (`C:`, `D:`…),
+  курсор на текущем, Enter или двойной щелчок — перейти в корень диска.
+  В других системах её добавляет флаг `fd::DRIVE_BUTTON` (в списке —
+  `/`, домашний каталог и точки монтирования);
 * **номер истории** — диалог запоминает введённые имена; у каждого
   диалога свой номер.
 
@@ -5637,7 +7230,9 @@ fn change_dir(app: &mut Program) -> Option<std::path::PathBuf> {
 ```
 
 `ChDirDialog::new(флаги, номер_истории)`; флаги `cd::NORMAL`,
-`cd::NO_LOAD_DIR`, `cd::HELP_BUTTON`; `directory()` — выбранный каталог.
+`cd::NO_LOAD_DIR`, `cd::HELP_BUTTON`, `cd::DRIVE_BUTTON` (кнопка «Диск…»
+— как у `FileDialog`: на Windows есть всегда); `directory()` — выбранный
+каталог.
 
 ## Части файловых диалогов
 
@@ -5651,6 +7246,11 @@ fn change_dir(app: &mut Program) -> Option<std::path::PathBuf> {
   поля `path`, `entry`.
 * **`DirListBox`** — дерево каталогов (`TDirListBox`): `new_directory(путь)`,
   `focused_path()`; поля `lb`, `paths`, `dir`, `cur`, `activated`.
+* **`DriveDialog`** — выбор диска (кнопка «Диск…», команда
+  `cm::CHANGE_DRIVE`): `DriveDialog::new(&корни, текущий_путь)`,
+  `selection()`. Корни дают `available_roots()`, текущий диск —
+  `current_drive(&корни, путь)` (самый длинный подходящий корень),
+  `root_of(путь)` — корень пути.
 * **`FileDialogText`** — надписи диалогов («Открыть», «Неверное имя
   файла»…); по-русски — с `locale::set_language(Language::Ru)`.
 
@@ -6092,7 +7692,11 @@ fn blocking() {
 **Что важно знать.** «Куда» — как у команд `cp` и `mv`: если это
 существующий каталог, файлы кладутся внутрь, иначе (для одного файла) —
 это новое имя. Недокопированный файл при ошибке или остановке
-удаляется.
+удаляется, а файл, который он должен был заменить, остаётся прежним.
+При переносе с заменой старый файл удаляется только после успеха — при
+ошибке он возвращается на место. Перенос `a.txt` → `A.txt` в Windows и
+macOS (где регистр букв в именах не различается) — это просто
+переименование.
 
 ## `JobKind`
 
@@ -6120,6 +7724,24 @@ fn blocking() {
 | `dir_size(путь)` | размер каталога: (байт, файлов) |
 | `is_inside(a, b)` | лежит ли `a` внутри `b` (нельзя копировать каталог в себя) |
 | `remove_any(путь)` | удалить файл или каталог целиком |
+| `same_file(a, b)` | один ли это файл (в Windows `a.txt` и `A.txt` — один) |
+| `canonical(путь)` | полный канонический путь, даже если конца пути ещё нет |
+| `write_atomic(путь, данные)` | записать файл целиком или не трогать вовсе (см. ниже) |
+
+`write_atomic` пишет данные во временный файл рядом и только потом
+подменяет им старый. Если запись оборвётся (ошибка, нет места на диске,
+выключили питание), старый файл останется целым — в отличие от
+`std::fs::write`, которая сначала очищает файл. Так сохраняют файлы
+редактор, настройки, темы и хранилище MVC в JSON.
+
+```rust
+use tvision::*;
+
+fn save_notes(text: &str) -> std::io::Result<()> {
+    let path = std::env::temp_dir().join("notes.txt");
+    fileops::write_atomic(&path, text)
+}
+```
 
 # Справочник: терминал, буфер обмена, время, язык
 
@@ -6233,7 +7855,14 @@ fn headless() {
 Настоящие терминалы: `UnixBackend` — Linux, macOS, BSD; `WindowsBackend`
 — консоль Windows 10 и новее. Создаются сами через `with_terminal`. При
 завершении программы (и даже при панике) терминал возвращается в
-обычный вид.
+обычный вид, а сообщение о панике остаётся на экране. На Unix то же
+происходит, если закрыли окно терминала или оборвалось SSH-соединение
+(`SIGHUP`) и при `SIGTERM`.
+
+Если программа ставит свой обработчик паники (`std::panic::set_hook`)
+после создания терминала, пусть он первым делом вызывает
+`platform::restore_terminal()` — иначе терминал останется в
+полноэкранном режиме.
 
 ## `AnsiWriter`, `InputParser`, `Parsed`
 
@@ -6374,4 +8003,970 @@ fn russian() {
 Горячие буквы работают в любой раскладке: Alt+Ф и Alt+A — одно и то же
 ([глава 13](../13-locale.md)).
 
+# Справочник: данные — JSON, SQLite, MVC
 
+Чтение и запись JSON, работа с базой SQLite и каркас «модель —
+представление — контроллер» для программ, которые показывают и правят
+записи. Уроки — [11. MVC](11-mvc.md) и [12. Рецепты](12-data-recipes.md),
+примеры — `mvc_contacts`, `mvc_todo`, `mvc_books`, `mvc_csv`,
+`sqlite_query`, `json_settings`.
+
+На этой странице:
+[`Json`](#json--значение-json) ·
+[`parse_json`](#parse_json-и-parse_json_with) ·
+[`JsonError`](#jsonerror) ·
+[`Connection`](#connection--база-sqlite) ·
+[`SqlValue`](#sqlvalue) ·
+[`SqlError`, `Rows`](#sqlerror-и-rows) ·
+[`Schema`](#schema--схема) ·
+[`Field`](#field--поле) ·
+[`FieldKind`](#fieldkind) ·
+[`Data`](#data--значение-поля) ·
+[`Record`](#record--запись) ·
+[`Storage`](#storage--хранилище) ·
+[`JsonStorage`](#jsonstorage) ·
+[`SqliteStorage`](#sqlitestorage) ·
+[`MemoryStorage`](#memorystorage) ·
+[`open_storage`](#open_storage) ·
+[`Model`](#model--модель) ·
+[`ModelWindow`](#modelwindow--окно-с-таблицей) ·
+[`ModelTableModel`](#modeltablemodel-и-model_table) ·
+[диалог записи](#диалог-записи) ·
+[`CrudController`](#crudcontroller--контроллер)
+
+---
+
+## `Json` — значение JSON
+
+**Что это.** Разобранный JSON: модуль `tvision::json`. Внешних
+библиотек не нужно.
+
+```rust
+use tvision::json::{parse_json, Json};
+
+fn read_settings() {
+    let j = parse_json(r#"{"имя": "Аня", "размер": [80, 25], "тёмная": true}"#).unwrap();
+    assert_eq!(j.get("имя").and_then(Json::as_str), Some("Аня"));
+    assert_eq!(j.get("размер").and_then(|r| r.at(1)).and_then(Json::as_i64), Some(25));
+    assert_eq!(j.get("тёмная").and_then(Json::as_bool), Some(true));
+    assert!(j.get("нет такого").is_none());
+}
+
+fn write_settings() {
+    let mut j = Json::object(vec![("имя", Json::from_str("Аня"))]);
+    j.set("размер", Json::Arr(vec![Json::from_i64(80), Json::from_i64(25)]));
+    assert_eq!(j.compact(), r#"{"имя": "Аня", "размер": [80, 25]}"#);
+    let text = j.pretty(); // с отступами — для файла
+    assert!(text.contains("\n  \"имя\""));
+}
+```
+
+Варианты: `Null`, `Bool(bool)`, `Num(String)` (число хранится текстом —
+без потери точности), `Str(String)`, `Arr(Vec<Json>)`,
+`Obj(Vec<(String, Json)>)` (порядок ключей сохраняется).
+
+| Метод | Что делает |
+|-------|-----------|
+| `get(ключ)`, `at(номер)` | поле объекта, элемент массива (`Option`) |
+| `as_str()`, `as_i64()`, `as_f64()`, `as_bool()` | значение нужного вида (`None` — другой вид) |
+| `as_array()`, `as_object()`, `is_null()` | |
+| `Json::object(пары)`, `from_str`, `from_i64`, `from_f64` | построить |
+| `set(ключ, значение)` | задать поле объекта |
+| `compact()`, `pretty()` | текст в одну строку / с отступами |
+
+**Реже:** `write(…)` (в свой буфер), `cell_text()` (коротко для ячейки
+таблицы).
+
+## `parse_json` и `parse_json_with`
+
+`parse_json(текст) -> Result<Json, JsonError>` — разобрать.
+`parse_json_with(текст, Some(&mut ход))` — то же, но функция
+`ход(сделано, всего) -> bool` вызывается по мере разбора (для полосы
+выполнения); вернула `false` — разбор прерывается (`Err(None)`).
+Пример с полосой выполнения — `examples/json_load.rs`.
+
+## `JsonError`
+
+Ошибка разбора: поля `line`, `col` (с единицы) и `msg`; печатается как
+«строка 3, столбец 7: ожидалось …».
+
+---
+
+## `Connection` — база SQLite
+
+**Что это.** Открытая база SQLite: модуль `tvision::sqlite`, только с
+признаком `sqlite` (`features = ["sqlite"]`). Работает через системную
+`libsqlite3` (в Windows — `winsqlite3.dll`); внешних крейтов нет.
+
+```rust
+use tvision::sqlite::{Connection, SqlValue};
+
+fn books() {
+    let db = Connection::open_in_memory().unwrap(); // файл: Connection::open("books.db")
+    db.execute_batch(
+        "CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, year INTEGER);
+         INSERT INTO books (title, year) VALUES ('Мастер и Маргарита', 1967);",
+    )
+    .unwrap();
+    // Значения — отдельно от текста запроса, на месте «?».
+    db.execute("INSERT INTO books (title, year) VALUES (?, ?)", &["Дюна".into(), 1965i64.into()]).unwrap();
+    assert_eq!(db.last_insert_rowid(), 2);
+    let rows = db.query("SELECT title FROM books WHERE year < ? ORDER BY year", &[SqlValue::Int(1966)]).unwrap();
+    assert_eq!(rows, vec![vec![SqlValue::Text("Дюна".into())]]);
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `Connection::open(путь)` | открыть или создать файл базы |
+| `Connection::open_in_memory()` | база в памяти (для тестов) |
+| `execute(sql, &[параметры])` | команда без результата; вернёт число изменённых строк |
+| `execute_batch(sql)` | несколько команд через `;`, без параметров |
+| `query(sql, &[параметры])` | строки результата `Vec<Vec<SqlValue>>` |
+| `query_rows(sql, &[…])` | то же с именами столбцов ([`Rows`](#sqlerror-и-rows)) |
+| `last_insert_rowid()` | номер последней вставленной строки |
+| `changes()` | сколько строк изменила последняя команда (даже выполненная через `query`) |
+| `transaction(\|db\| { … })` | всё внутри — или ничего: при ошибке изменения отменяются |
+
+**Что важно знать.**
+
+* **Никогда не вклеивайте данные в текст запроса** через `format!` —
+  кавычка в имени сломает запрос (а злоумышленник сможет выполнить свой
+  SQL). Пишите `?` и передавайте значения вторым аргументом.
+* Имя таблицы или столбца параметром передать нельзя; если оно не
+  ваше, экранируйте функцией `sqlite::quote_ident(имя)`.
+* База закрывается, когда `Connection` удаляется.
+
+## `SqlValue`
+
+Значение ячейки: `Null`, `Int(i64)`, `Real(f64)`, `Text(String)`.
+Создаётся через `.into()` из `&str`, `String`, `i64`, `f64`, `bool`
+(→ 0/1), `Option<…>` (`None` → `Null`). Методы `to_text()`, `as_i64()`,
+`as_f64()`, `is_null()`.
+
+## `SqlError` и `Rows`
+
+`SqlError` — ошибка SQLite: поля `code`, `msg`; печатается как
+«SQLite (1): near "SELEKT": syntax error». `Rows` — результат
+`query_rows`: поля `columns` (имена) и `rows`.
+
+---
+
+## `Schema` — схема
+
+**Что это.** Описание записи для модуля `tvision::mvc`: имя таблицы
+(для SQLite) и поля. Из схемы получаются столбцы таблицы, диалог правки
+и проверка ввода.
+
+```rust
+use tvision::mvc::*;
+
+fn schema() -> Schema {
+    Schema::new(
+        "books",
+        vec![
+            Field::text("title", "~Н~азвание").required().width(30),
+            Field::int("year", "~Г~од"),
+            Field::real("price", "~Ц~ена"),
+            Field::bool("read", "~П~рочитана"),
+            Field::choice("shelf", "~П~олка", &["Дома", "На работе"]),
+        ],
+    )
+}
+
+fn schema_basics() {
+    let s = schema();
+    assert_eq!(s.index_of("year"), Some(1));
+    let r = s.new_record(); // пустая запись: "", пусто, пусто, нет, «Дома»
+    assert!(s.validate(&r).is_err()); // название обязательно
+    let j = s.to_json(&Record::new(vec!["Дюна".into(), Data::Int(1965), Data::Null, true.into(), "Дома".into()]));
+    assert_eq!(j.compact(), r#"{"title": "Дюна", "year": 1965, "price": null, "read": true, "shelf": "Дома"}"#);
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `Schema::new(таблица, поля)` | |
+| `index_of(имя)` | номер поля |
+| `new_record()` | пустая запись со значениями по умолчанию |
+| `validate(&запись)` | проверить все поля |
+| `to_json(&запись)`, `from_json(&json)` | запись ↔ объект JSON |
+
+Поля `table` и `fields` открыты.
+
+## `Field` — поле
+
+**Что это.** Одно поле записи: имя для хранения (`name`), подпись
+(`title`, с `~горячей~` буквой), вид и правила.
+
+```rust
+use tvision::mvc::*;
+
+fn fields() {
+    let age = Field::int("age", "~В~озраст");
+    assert_eq!(age.parse(" 42 ").unwrap(), Data::Int(42));
+    assert_eq!(age.parse("").unwrap(), Data::Null); // необязательное — можно пусто
+    assert_eq!(age.parse("сорок").unwrap_err(), "В поле «Возраст» нужно целое число.");
+
+    let mail = Field::text("email", "Почта").check(|s| s.contains('@'), "В адресе нет «@».");
+    assert!(mail.parse("a@b").is_ok() && mail.parse("ab").is_err());
+
+    let vip = Field::bool("vip", "VIP");
+    assert_eq!(vip.display(&Data::Bool(true)), "✓");
+}
+```
+
+| Создать | Вид |
+|---------|-----|
+| `Field::text(имя, подпись)` | строка |
+| `Field::int(…)` | целое число |
+| `Field::real(…)` | дробное (запятая или точка) |
+| `Field::bool(…)` | да/нет |
+| `Field::choice(…, &[варианты])` | один из вариантов (всегда обязателен) |
+
+| Уточнение | Что делает |
+|-----------|-----------|
+| `.required()` | нельзя оставить пустым |
+| `.max_len(n)` | длина строки ввода (по умолчанию 100) |
+| `.width(n)` | ширина столбца таблицы |
+| `.check(функция, сообщение)` | своя проверка текста; для пустого необязательного поля не вызывается |
+
+**Реже:** `parse(текст)` (текст → значение или сообщение об ошибке),
+`validate(&значение)`, `display(&значение)` (текст ячейки),
+`default_value()`, `plain_title()` (подпись без тильд), `options()`,
+`from_json(…)`; тип `FieldCheck`.
+
+## `FieldKind`
+
+Вид поля: `Text`, `Int`, `Real`, `Bool`, `Choice(Vec<String>)`. Обычно
+задаётся конструктором `Field::…`.
+
+## `Data` — значение поля
+
+`Null` (пусто), `Int(i64)`, `Real(f64)`, `Text(String)`, `Bool(bool)`.
+Создаётся через `.into()` из `&str`, `String`, `i64`, `f64`, `bool`.
+Методы: `as_str()`, `as_i64()`, `as_f64()`, `as_bool()`, `is_null()`,
+`to_text()` (для строки ввода), `to_json()`, `compare(&другое)` (для
+сортировки: пустые первыми, текст без учёта регистра).
+
+## `Record` — запись
+
+Поля `id: Option<i64>` (номер в хранилище; `None` — ещё не сохранена) и
+`values: Vec<Data>` (по порядку полей схемы). `Record::new(значения)`,
+`get(i)` (значение), `text(i)` (значение текстом).
+
+---
+
+## `Storage` — хранилище
+
+**Что это.** Трейт «где лежат записи». Модель вызывает его методы и не
+знает формата. Каждый метод **сразу** сохраняет изменение.
+
+| Метод | Что делает |
+|-------|-----------|
+| `load(&схема)` | прочитать все записи |
+| `insert(&схема, &mut запись)` | добавить, записать новый номер в `запись.id` |
+| `update(&схема, &запись)` | сохранить по `запись.id` |
+| `delete(&схема, id)` | удалить |
+| `name()` | имя для заголовка окна |
+
+Своё хранилище (CSV, сервер по сети) — реализуйте эти пять методов.
+
+## `JsonStorage`
+
+Файл JSON — массив объектов с ключом `"id"`. `JsonStorage::new(путь)`,
+`path()`. Нет файла — нет записей; объект без `"id"` (или с
+повторяющимся) получает номер при чтении; ключи не из схемы
+сохраняются; файл переписывается целиком через временный файл.
+
+## `SqliteStorage`
+
+Таблица `схема.table` в базе SQLite (признак `sqlite`).
+`SqliteStorage::open(путь)`, `SqliteStorage::in_memory()`,
+`connection()` — для своих запросов. Таблица создаётся сама
+(`id INTEGER PRIMARY KEY` + столбцы `TEXT`, `INTEGER`, `REAL`);
+недостающие столбцы добавляются. `Bool` хранится как 0/1.
+
+## `MemoryStorage`
+
+Записи только в памяти — для тестов: `MemoryStorage::new()`,
+`MemoryStorage::with_records(записи)`.
+
+## `open_storage`
+
+`open_storage(путь) -> Result<Box<dyn Storage>, String>` — хранилище по
+расширению: `.json` → `JsonStorage`; `.db`, `.sqlite`, `.sqlite3` →
+`SqliteStorage` (без признака `sqlite` — ошибка с подсказкой).
+
+---
+
+## `Model` — модель
+
+**Что это.** Записи в памяти + хранилище. Каждое изменение: проверка
+по схеме → сохранение → изменение в памяти. Если что-то не удалось,
+ничего не меняется.
+
+```rust
+use tvision::mvc::*;
+
+fn model() {
+    let schema = Schema::new("t", vec![Field::text("name", "Имя").required(), Field::int("n", "Число")]);
+    let mut m = Model::open(schema, Box::new(MemoryStorage::new())).unwrap();
+    m.add(Record::new(vec!["Вера".into(), Data::Int(3)])).unwrap();
+    m.add(Record::new(vec!["Анна".into(), Data::Int(1)])).unwrap();
+    m.sort_by(0, true); // по имени
+    let i = m.add(Record::new(vec!["Борис".into(), Data::Null])).unwrap();
+    assert_eq!(i, 1); // встала между Анной и Верой
+    assert_eq!(m.get(0).unwrap().id, Some(2)); // id — от хранилища
+    assert!(m.add(Record::new(vec!["".into(), Data::Null])).is_err()); // имя обязательно
+    m.remove(2).unwrap(); // Вера
+    assert_eq!(m.len(), 2);
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `Model::open(схема, хранилище)` | создать и прочитать записи |
+| `into_ref()` | завернуть в `ModelRef` (= `Rc<RefCell<Model>>`) |
+| `len()`, `is_empty()`, `get(i)`, `records()` | записи |
+| `add(запись)` | добавить; вернёт номер строки |
+| `update(i, запись)` | заменить (id сохраняется); вернёт новый номер строки |
+| `remove(i)` | удалить; вернёт удалённую запись |
+| `sort_by(поле, по_возрастанию)` | сортировать (и потом держать порядок) |
+| `reload()` | перечитать из хранилища |
+
+**Реже:** `schema()`, `index_of_id(id)`, `revision()` (растёт при каждом
+изменении), `storage_name()`, `sort_state()`, `unsort()`.
+
+## `ModelWindow` — окно с таблицей
+
+**Что это.** Окно с таблицей записей модели. Таблица растягивается с
+окном, щелчок по заголовку сортирует модель, Enter и двойной щелчок
+посылают `CM_RECORD_EDIT`. Если модель изменилась (её изменили не
+через окно), окно обновляется само.
+
+| Метод / поле | Что |
+|--------------|-----|
+| `ModelWindow::new(прямоугольник, заголовок, модель)` | окно; в заголовке ещё имя файла и число записей |
+| `current()` | номер записи под курсором |
+| `select(i)` | поставить курсор |
+| `refresh()` | обновить таблицу и заголовок |
+| `table()`, `table_mut()` | сама [`Table`](27-data-views.md#table--таблица) |
+| поля `win`, `table`, `model`, `caption` | |
+
+## `ModelTableModel` и `model_table`
+
+`ModelTableModel { model }` — [`TableModel`](27-data-views.md#tablemodel--откуда-таблица-берёт-данные)
+над моделью: для своего окна. `model_table(прямоугольник, модель,
+полоса_в, полоса_г)` — готовая [`Table`](27-data-views.md#table--таблица)
+со столбцами по схеме (ширина из `Field::width`, числа справа, `✓` по
+центру).
+
+## Диалог записи
+
+| Функция | Что делает |
+|---------|-----------|
+| `edit_record(app, &схема, &запись, заголовок)` | показать диалог; `Some(запись)` — нажали OK |
+| `record_dialog(&схема, &запись, заголовок)` | только собрать `Dialog` (строки ввода, флажки, переключатели по видам полей) |
+| `record_value(&схема, &запись)` | данные для `Dialog::set_data` |
+| `record_from_value(&схема, &value)` | запись из `Dialog::get_data` (или сообщение об ошибке) |
+
+Строки ввода проверяются при OK по правилам поля; ошибка — окно с
+сообщением, диалог остаётся открытым.
+
+## `CrudController` — контроллер
+
+**Что это.** Команды «Добавить», «Изменить», «Удалить» для одного окна
+`ModelWindow`: показывает диалог, меняет модель, ставит курсор на
+изменённую запись, сообщает об ошибках хранилища.
+
+```rust
+use tvision::mvc::*;
+use tvision::*;
+
+struct App {
+    crud: CrudController,
+}
+
+impl AppHandler for App {
+    fn handle_event(&mut self, app: &mut Program, ev: &mut Event) {
+        self.crud.handle(app, ev);
+    }
+    fn idle(&mut self, app: &mut Program) {
+        self.crud.update_commands(app);
+    }
+}
+
+fn start(app: &mut Program) -> App {
+    let schema = Schema::new("notes", vec![Field::text("text", "~Т~екст").required().max_len(200)]);
+    let model = Model::open(schema, Box::new(MemoryStorage::new())).unwrap().into_ref();
+    let r = app.desktop().group.vs.extent();
+    let mut crud = CrudController::open(app, r, "Заметки", model);
+    crud.add_title = "Новая заметка".into();
+    crud.confirm_delete = false; // удалять без вопроса
+    App { crud }
+}
+```
+
+| Метод / поле | Что |
+|--------------|-----|
+| `CrudController::open(app, прямоугольник, заголовок, модель)` | вставить окно и создать контроллер |
+| `CrudController::new(модель, id_окна)` | для окна, вставленного вами |
+| `handle(app, ev) -> bool` | выполнить команду записи, если окно активно |
+| `update_commands(app)` | разрешить/запретить команды по состоянию |
+| `add(app)`, `edit(app)`, `delete(app)` | то же, что команды, — вызвать напрямую |
+| `window(app)`, `is_active(app)` | окно контроллера; активно ли оно |
+| поля `model`, `window`, `add_title`, `edit_title`, `confirm_delete` | |
+
+Команды: `CM_RECORD_ADD` (180), `CM_RECORD_EDIT` (181),
+`CM_RECORD_DELETE` (182). Свои команды программы нумеруйте так, чтобы
+не пересечься с ними.
+
+# Справочник: раскладки
+
+Модуль `tvision::layout`: расстановка элементов без координат, как в Qt.
+Урок — [13. Раскладки](13-layouts.md), пример —
+`cargo run --example layout_demo`.
+
+На этой странице:
+[`Layout`](#layout--раскладка) ·
+[`HBox`, `VBox`](#hbox-и-vbox--строка-и-столбец) ·
+[`Grid`](#grid--сетка) ·
+[`Form`](#form--форма) ·
+[`Item`](#item-и-item--уточнения-элемента) ·
+[`Spacer`](#spacer--распорка) ·
+[`Policy`, `SizePolicy`](#policy-и-sizepolicy) ·
+[`Alignment`](#alignment) ·
+[`Margins`](#margins) ·
+[окна и группы](#раскладка-в-окне-и-группе) ·
+[свой элемент](#свой-элемент-в-раскладке) ·
+[как считается](#как-считаются-размеры)
+
+---
+
+## `Layout` — раскладка
+
+**Что это.** Описание того, как расставить элементы: строка, столбец,
+сетка или форма, с промежутками, полями и распорками. Создаётся
+построителями [`HBox::new()`](#hbox-и-vbox--строка-и-столбец),
+`VBox::new()`, [`Grid::new()`](#grid--сетка),
+[`Form::new()`](#form--форма); методы вызываются цепочкой.
+
+```rust
+use tvision::layout::*;
+use tvision::*;
+
+fn settings() -> Dialog {
+    let mut d = Dialog::centered(40, 10, "Параметры");
+    let path = d.add(InputLine::new(Rect::default(), 60));
+    let browse = d.add(Button::new(Rect::default(), "~О~бзор...", cm::OK, bf::NORMAL));
+    let lp = d.add(Label::new(Rect::default(), "~П~апка:", Some(path)));
+    let opts = d.add(Cluster::check_boxes(Rect::default(), &["~С~крытые файлы", "~П~одкаталоги"]));
+    let ok = d.add(Button::new(Rect::default(), "O~K~", cm::OK, bf::DEFAULT));
+    d.set_layout(
+        VBox::new()
+            .margin(1)
+            .add(HBox::new().add(lp).add(path).add(browse)) // подпись, поле, кнопка — в строку
+            .space(1)
+            .add(opts)
+            .stretch(1)
+            .add(HBox::new().stretch(1).add(ok)),
+    );
+    d.adjust_size();
+    d
+}
+
+fn check() {
+    let d = settings();
+    let ok = d.win.group.children.iter().rev().find(|c| c.as_any().is::<Button>()).unwrap();
+    assert_eq!(ok.vs().bounds().b.x, d.win.group.vs.size.x - 2); // у правого края (рамка + поле)
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `add(элемент)` | добавить: `ViewId`, вложенную раскладку, [`Spacer`](#spacer--распорка) или [`item(…)`](#item-и-item--уточнения-элемента) |
+| `stretch(n)` | пружина с коэффициентом `n` (как `addStretch`) |
+| `space(n)` | пустое место ровно `n` клеток (как `addSpacing`) |
+| `spacing(n)` | промежуток между элементами (у сетки и формы — по обеим осям) |
+| `hspacing(n)`, `vspacing(n)` | промежуток между столбцами / строками |
+| `margins(слева, сверху, справа, снизу)`, `margin(n)` | поля вокруг |
+| `size_hint(&группа)`, `min_size(&группа)` | желаемый и минимальный размер раскладки |
+| `apply(&mut группа, прямоугольник)` | расставить один раз (обычно не нужно: это делает окно) |
+| `geometry(&группа, прямоугольник)` | где окажется каждый элемент — без изменений (для тестов) |
+
+Методы сетки и формы — ниже.
+
+## `HBox` и `VBox` — строка и столбец
+
+**Что это.** `HBox::new()` — элементы слева направо (`QHBoxLayout`),
+`VBox::new()` — сверху вниз (`QVBoxLayout`). Промежуток по умолчанию: в
+строке 1 клетка, в столбце 0.
+
+```rust
+use tvision::layout::*;
+use tvision::*;
+
+fn toolbar() {
+    let mut g = Group::new(Rect::new(0, 0, 50, 2));
+    let a = g.insert(Box::new(Button::new(Rect::default(), "~Н~овый", cm::OK, bf::NORMAL)));
+    let b = g.insert(Box::new(Button::new(Rect::default(), "~О~ткрыть", cm::OK, bf::NORMAL)));
+    let c = g.insert(Box::new(Button::new(Rect::default(), "~В~ыход", cm::QUIT, bf::NORMAL)));
+    // Две кнопки слева, одна справа.
+    g.set_layout(HBox::new().add(a).add(b).stretch(1).add(c));
+    assert_eq!(g.view(c).unwrap().vs().bounds(), Rect::new(40, 0, 50, 2));
+}
+```
+
+**Типичные приёмы:**
+
+| Чего хотим | Как |
+|------------|-----|
+| кнопки справа | `HBox::new().stretch(1).add(ok).add(cancel)` |
+| кнопки по центру | `HBox::new().stretch(1).add(ok).add(cancel).stretch(1)` |
+| кнопки внизу окна | в `VBox` перед рядом кнопок — `.stretch(1)` |
+| подпись, поле, кнопка «…» | `HBox::new().add(label).add(input).add(button)` — строка ввода заберёт лишнее |
+| два списка 1:2 | `HBox::new().add(item(a).stretch(1)).add(item(b).stretch(2))` |
+
+## `Grid` — сетка
+
+**Что это.** Элементы по строкам и столбцам (`QGridLayout`); элемент
+может занимать несколько клеток. Ширина столбца — по самому широкому
+элементу в нём, высота строки — по самому высокому. Промежутки: 1 между
+столбцами, 0 между строками.
+
+```rust
+use tvision::layout::*;
+use tvision::*;
+
+fn grid() {
+    let mut g = Group::new(Rect::new(0, 0, 41, 6));
+    let b: Vec<ViewId> = (0..3).map(|_| g.insert(Box::new(Button::new(Rect::default(), "X", cm::OK, bf::NORMAL)))).collect();
+    let wide = g.insert(Box::new(Button::new(Rect::default(), "Широкая", cm::OK, bf::NORMAL)));
+    g.set_layout(
+        Grid::new()
+            .cell(0, 0, item(b[0]).expand())
+            .cell(0, 1, item(b[1]).expand())
+            .cell(0, 2, item(b[2]).expand())
+            .span(1, 0, 1, 3, item(wide).expand()) // на три столбца
+            .col_stretch(0, 1)
+            .col_stretch(1, 1)
+            .col_stretch(2, 1),
+    );
+    assert_eq!(g.view(b[1]).unwrap().vs().bounds().a.x, 14); // (41 - 2) / 3 = 13 + промежуток
+    assert_eq!(g.view(wide).unwrap().vs().bounds().b.x, 41);
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `cell(строка, столбец, элемент)` | элемент в одну клетку |
+| `span(строка, столбец, строк, столбцов, элемент)` | на несколько клеток |
+| `col_stretch(столбец, n)`, `row_stretch(строка, n)` | как делить лишнее место |
+| `add(элемент)` | в новую строку, в столбец 0 |
+
+**Что важно знать.** Элемент в клетке растягивается на всю клетку, только
+если его политика позволяет расти; иначе он желаемого размера в левом
+верхнем углу клетки (поменять — [`align_h`/`align_v`](#item-и-item--уточнения-элемента)).
+Пустые строки и столбцы места и промежутков не занимают.
+
+## `Form` — форма
+
+**Что это.** Строки «подпись — поле» (`QFormLayout`): столбец подписей
+шириной по самой длинной, поля — на всю оставшуюся ширину. Промежутки:
+1 между подписью и полем и 1 между строками — как в диалогах Turbo
+Vision.
+
+| Метод | Что делает |
+|-------|-----------|
+| `row(подпись, поле)` | строка формы; поле — любой элемент или раскладка (например, `HBox` из строки ввода и кнопки истории) |
+| `row_wide(элемент)` | элемент на обе колонки (флажок, пояснение) |
+
+Форма — это сетка из двух столбцов, поэтому для неё работают и методы
+сетки.
+
+## `Item` и `item` — уточнения элемента
+
+**Что это.** Элемент раскладки с уточнениями. Обычно создаётся неявно
+(`.add(id)`), а явно — функцией `item(…)`, чтобы что-то поменять:
+
+```rust,ignore
+.add(item(table).stretch(2).min(20, 5))
+.add(item(title).align_h(Alignment::Center))
+.add(item(code_input).fixed_width(8))
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `stretch(n)` | коэффициент растяжения |
+| `expand()` | тянуться во все стороны |
+| `policy(по_ширине, по_высоте)` | своя политика вместо политики элемента |
+| `hint(w, h)` | свой желаемый размер |
+| `fixed(w, h)`, `fixed_width(w)`, `fixed_height(h)` | ровно такой размер |
+| `min(w, h)`, `max(w, h)`, `min_width`, `max_width`, `min_height`, `max_height` | пределы |
+| `align_h(a)`, `align_v(a)`, `center()` | выравнивание вместо растягивания ([`Alignment`](#alignment)) |
+
+## `Spacer` — распорка
+
+Пустое место (`QSpacerItem`). В строках и столбцах удобнее `.stretch(n)`
+и `.space(n)`; `Spacer` — для сетки и особых случаев.
+
+| Создать | Что |
+|---------|-----|
+| `Spacer::horizontal()` | пружина по ширине |
+| `Spacer::vertical()` | пружина по высоте |
+| `Spacer::fixed(w, h)` | ровно `w × h` |
+| `Spacer::new(w, h, политика_ш, политика_в)` | любая |
+
+Рядом с распорками промежуток раскладки не ставится.
+
+## `Policy` и `SizePolicy`
+
+`Policy` — как элемент относится к месту по одной оси (`QSizePolicy::Policy`):
+
+| Значение | Растёт | Сжимается |
+|----------|--------|-----------|
+| `Fixed` | нет | нет |
+| `Minimum` | да | нет (не меньше желаемого) |
+| `Maximum` | нет | да |
+| `Preferred` | да | до минимума (у элементов — до желаемого) |
+| `Expanding` | да, **в первую очередь** | до минимума (у элементов — 5 по ширине, 3 по высоте) |
+| `Ignored` | да, в первую очередь | желаемый размер не учитывается |
+
+`SizePolicy { h, v }` — пара политик. Готовые: `SizePolicy::FIXED`,
+`PREFERRED` (по умолчанию: ширина `Preferred`, высота `Fixed`),
+`EXPANDING_H` (строка ввода), `EXPANDING` (таблица, список).
+
+## `Alignment`
+
+Как поставить элемент, если ему дали больше места, чем он хочет:
+`Fill` (по умолчанию: растянуть, если политика позволяет), `Start`
+(влево / вверх), `Center`, `End` (вправо / вниз). С `Start`, `Center` и
+`End` элемент всегда желаемого размера.
+
+## `Margins`
+
+Поля раскладки: `left`, `top`, `right`, `bottom`. Задаются методами
+`margins(…)` и `margin(n)`.
+
+---
+
+## Раскладка в окне и группе
+
+| Метод | Что делает |
+|-------|-----------|
+| `Window::set_layout(раскладка)`, `Dialog::set_layout(…)` | расставлять элементы внутри рамки; пересчёт — при каждом изменении размера окна |
+| `Window::adjust_size()`, `Dialog::adjust_size()` | размер окна по желаемому размеру раскладки (левый верхний угол на месте; диалог с `of::CENTERED` встанет по центру при открытии) |
+| `Group::set_layout(раскладка)` | то же для любой группы, без отступа под рамку |
+| `Group::apply_layout()` | пересчитать сейчас — после скрытия элемента или смены надписи |
+| поле `Group::layout` | сама раскладка (`Option<Box<Layout>>`) |
+
+**Что важно знать.**
+
+* Окно нельзя сделать меньше минимума раскладки (и меньше 16 × 6).
+* Элементы, которых нет в раскладке, двигаются по своему `grow_mode`.
+* Скрытые элементы (`sf::VISIBLE` снят) места не занимают.
+
+## Свой элемент в раскладке
+
+Раскладка спрашивает у представления два метода трейта `View`:
+
+```rust,ignore
+impl View for Gauge {
+    // …
+    fn size_hint(&self) -> Option<Point> {
+        Some(Point::new(self.label.chars().count() as i32 + 12, 1))   // желаемый размер
+    }
+    fn size_policy(&self) -> layout::SizePolicy {
+        layout::SizePolicy::EXPANDING_H                                // тянуться по ширине
+    }
+}
+```
+
+`size_hint` по умолчанию — `None`: тогда желаемым считается размер, с
+которым элемент был создан. `size_policy` по умолчанию —
+`SizePolicy::PREFERRED`.
+
+## Как считаются размеры
+
+1. **Измерение.** Для каждого элемента — желаемый размер, минимум,
+   максимум и политика по обеим осям; у вложенной раскладки — сумма по
+   длине и наибольшее поперёк, плюс промежутки и поля.
+2. **Раздача места вдоль строки:**
+   * есть коэффициенты растяжения — элементы без них получают желаемый
+     размер, остальное делится по коэффициентам (не меньше минимумов, не
+     больше максимумов);
+   * иначе лишнее получают `Expanding`, а если таких нет — все, кто
+     может расти; поровну, до своего максимума;
+   * места не хватает — сжимаются сжимаемые, пропорционально запасу до
+     минимума.
+3. **Поперёк строки** элемент занимает всё место, если может расти и
+   выравнивание `Fill`, иначе — желаемый размер с выравниванием.
+
+Это тот же порядок, что у раскладок Qt, поэтому привычные приёмы
+(пружины, коэффициенты, `Expanding`) работают так же.
+
+# Справочник: темы
+
+Модуль `tvision::theme`: палитра приложения в файле `.tvtheme`. Урок —
+[15. Темы](15-themes.md), редактор — `cargo run -p tvtheme`, пример —
+`cargo run --example themes`.
+
+На этой странице:
+[`Theme`](#theme--тема) ·
+[`Base`](#base--основа) ·
+[подключение](#подключение-в-программе) ·
+[`choose_theme`, `find_themes`](#choose_theme-и-find_themes) ·
+[цвет текстом](#цвет-текстом-color-attr_to_text-attr_from_text) ·
+[`color_groups`](#color_groups--все-цвета-по-группам) ·
+[`DrawCtx::sub_themed`](#drawctxsub_themed--нарисовать-в-цветах-темы)
+
+---
+
+## `Theme` — тема
+
+**Что это.** Имя, описание, основа и полная палитра приложения (135
+атрибутов).
+
+```rust
+use tvision::theme::{attr_from_text, Base, Theme};
+
+fn make_theme() {
+    let mut t = Theme::builtin(Base::Classic); // начать с классической
+    t.name = "Моя".into();
+    t.set(1, attr_from_text("cyan/blue").unwrap()); // рабочий стол
+    assert_eq!(t.changed(), vec![1]); // отличия от основы
+    let text = t.to_text(); // файл .tvtheme
+    assert_eq!(Theme::parse(&text).unwrap(), t);
+    let code = t.to_rust("MY_THEME"); // или константа Rust
+    assert!(code.starts_with("/// Тема «Моя»"));
+}
+```
+
+| Метод / поле | Что |
+|--------------|-----|
+| `Theme::builtin(основа)` | тема, равная встроенной палитре |
+| `Theme::from_palette(имя, основа, &палитра)` | тема из готовой палитры (например, `app.palette`) |
+| `Theme::load(путь)`, `save(путь)` | файл |
+| `Theme::parse(текст)`, `to_text()`, `from_json`, `to_json` | текст файла |
+| `get(номер)`, `set(номер, цвет)` | цвет палитры (номера с 1) |
+| `changed()` | номера цветов, отличающихся от основы |
+| `to_rust(имя_константы)` | Rust-код с палитрой |
+| поля `name`, `description`, `base`, `palette` | |
+
+Константы модуля: `PALETTE_LEN` (135), `FORMAT_VERSION`, `THEME_ENV`
+(`"TVISION_THEME"`).
+
+## `Base` — основа
+
+Встроенная палитра, с которой сравнивается тема: `Classic` (16 цветов
+Turbo Vision), `Gruvbox` (256 цветов, по умолчанию в tvision-rs),
+`BlackWhite`, `Monochrome`. Методы: `palette()`, `key()` (`"classic"`…),
+`title()` (по-русски), `Base::from_key`, `Base::ALL`.
+
+## Подключение в программе
+
+| Метод | Что делает |
+|-------|-----------|
+| `app.load_theme(путь)` | прочитать `.tvtheme` и подключить; ошибка — текстом |
+| `app.set_theme(&тема)` | подключить тему |
+| `app.palette` | сама палитра приложения (можно менять напрямую) |
+
+`Program::with_terminal` сам подключает тему из переменной окружения
+`TVISION_THEME` (путь к файлу); если файла нет или он испорчен, программа
+остаётся в своих цветах.
+
+## `choose_theme` и `find_themes`
+
+```rust,ignore
+let (found, errors) = tvision::theme::find_themes("themes");
+let themes: Vec<_> = found.into_iter().map(|(_, t)| t).collect();
+if let Some(i) = tvision::theme::choose_theme(app, &themes) {
+    // themes[i] подключена
+}
+```
+
+* `find_themes(каталог) -> (Vec<(путь, Theme)>, Vec<ошибка>)` — все
+  `*.tvtheme` каталога по алфавиту; нечитаемые — во втором списке.
+* `choose_theme(app, &темы) -> Option<номер>` — диалог со списком тем и
+  описанием; пока курсор ходит по списку, программа перекрашивается. OK
+  — тема остаётся, Отмена — прежние цвета.
+
+## Цвет текстом: `Color`, `attr_to_text`, `attr_from_text`
+
+В файле цвет записан как `текст/фон`.
+
+```rust
+use tvision::color::{attr256, fg256};
+use tvision::theme::{attr_from_text, attr_to_text, Color};
+
+fn colors() {
+    assert_eq!(attr_from_text("white/blue").unwrap(), 0x1F);
+    assert_eq!(attr_to_text(0x1F), "white/blue");
+    let a = attr_from_text("214/#282828").unwrap(); // номер xterm и #rrggbb
+    assert_eq!(fg256(a), 214);
+    assert_eq!(attr_to_text(attr256(221, 24)), "221/24");
+    assert_eq!(Color::parse("lightblue").unwrap(), Color::Bios(9));
+}
+```
+
+| Что | Описание |
+|-----|---------|
+| `Color` | `Bios(0–15)` или `Xterm(0–255)`; `parse`, `to_text`, `fg_of(attr)`, `bg_of(attr)` |
+| `make_attr(текст, фон)` | атрибут из двух `Color` |
+| `attr_to_text`, `attr_from_text` | атрибут ↔ `текст/фон` |
+| `COLOR_NAMES` | имена цветов BIOS: `black` … `white` |
+| `COLOR_TITLES` | они же по-русски |
+
+## `color_groups` — все цвета по группам
+
+`color_groups() -> Vec<ColorGroup>` — все цвета палитры по группам с
+русскими названиями (их показывают редактор тем и годится для
+`ColorDialog`): рабочий стол, меню и строка состояния, синее, бирюзовое
+и серое окна, серый, синий и бирюзовый диалоги, окно справки.
+`item_name(номер)` — название цвета: `"Серый диалог: кнопка по
+умолчанию"`.
+
+## `DrawCtx::sub_themed` — нарисовать в цветах темы
+
+`dc.sub_themed(границы, палитра_представления, &палитра_приложения)` —
+контекст рисования, в котором представление видит другую палитру
+приложения. Так предпросмотр редактора тем рисует настоящие окна и
+диалоги в цветах темы, не меняя цветов самого редактора:
+
+```rust,ignore
+fn draw(&self, dc: &mut DrawCtx) {
+    let theme = self.theme.borrow();
+    for v in &self.samples {
+        let mut sub = dc.sub_themed(v.vs().bounds(), v.palette(), &theme.palette);
+        v.draw(&mut sub);
+    }
+}
+```
+
+Родственный `sub_root(границы, палитра)` — то же с палитрой самой
+программы.
+
+# Справочник: настройки
+
+Модуль `tvision::settings`: настройки программы в файле рядом с
+исполнимым файлом и стандартный диалог «Настройки». Урок —
+[16. Настройки программы](16-settings.md), пример —
+`cargo run --example app_settings`.
+
+На этой странице:
+[`Settings`](#settings--настройки) ·
+[файл](#файл) ·
+[применить](#применить) ·
+[окна](#окна) ·
+[диалог](#диалог) ·
+[темы](#темы) ·
+[перечисления](#перечисления)
+
+---
+
+## `Settings` — настройки
+
+| Поле | Что | По умолчанию |
+|------|-----|--------------|
+| `theme` | `""` — стандартные цвета, `"builtin:classic"` (`gruvbox`, `blackwhite`, `monochrome`) или путь к `.tvtheme` (относительный — от каталога программы) | `""` |
+| `colors` | [`ColorChoice`](#перечисления) | `Auto` |
+| `pattern` | узор рабочего стола | `'░'` |
+| `language` | [`LanguageChoice`](#перечисления) | `System` |
+| `windows_at_start` | [`WindowsAtStart`](#перечисления) | `Restore` |
+| `tile_columns_first` | мозаика сначала по столбцам | `false` |
+| `reverse_buttons` | поменять кнопки мыши | `false` |
+| `double_click_ms` | интервал двойного щелчка | `400` |
+| `windows` | `Vec<WindowPlace>` — где стояли окна | пусто |
+| `extra` | свои настройки программы: `get(ключ)`, `set(ключ, Json)` | пусто |
+
+```rust
+use tvision::settings::{ColorChoice, Settings};
+
+fn settings_text() {
+    let s = Settings { colors: ColorChoice::Colors256, pattern: '▒', ..Settings::default() };
+    let text = s.to_text();                // содержимое файла
+    assert!(text.contains("\"colors\": \"256\""));
+    assert_eq!(Settings::parse(&text).unwrap(), s);
+    // Неизвестные значения — по умолчанию, файл не «ломается».
+    let odd = Settings::parse(r#"{"colors": "много", "double_click_ms": 1}"#).unwrap();
+    assert_eq!(odd.colors, ColorChoice::Auto);
+    assert_eq!(odd.double_click_ms, 50);   // не меньше 50 мс
+}
+```
+
+## Файл
+
+| Функция | Что делает |
+|---------|-----------|
+| `Settings::default_path()` | `<имя программы>.settings.json` в каталоге исполнимого файла; или путь из `TVISION_SETTINGS` |
+| `Settings::load(путь)` | прочитать; ошибка — текстом с путём |
+| `Settings::load_or_default(путь)` | прочитать, а нет файла или он испорчен — по умолчанию |
+| `Settings::load_or(путь, запасные)` | то же, но вместо умолчаний — свои (например, с русским языком) |
+| `save(путь)` | записать (каталог создаётся) |
+| `parse(текст)`, `to_text()`, `from_json`, `to_json` | текст файла |
+| `exe_dir()` | каталог исполнимого файла |
+| `exe_relative(путь)` | путь относительно каталога программы |
+
+Константы: `SETTINGS_ENV` (`"TVISION_SETTINGS"`), `FORMAT_VERSION`,
+`PATTERNS` (узоры, которые предлагает диалог).
+
+## Применить
+
+| Метод | Что делает |
+|-------|-----------|
+| `apply_language()` | `locale::set_language` по `language`; вызывать до создания меню |
+| `apply(&mut app)` | язык, режим цвета, тема, узор, мышь, мозаика. Тема не читается — стандартные цвета и `Err(текст)` |
+| `system_language()` | язык по `LC_ALL`, `LC_MESSAGES`, `LANG` |
+| `standard_palette()` | стандартная палитра для текущего режима цвета |
+
+## Окна
+
+`WindowPlace { key, bounds, zoomed }` — где стояло окно. `bounds` — в
+обычном виде: у распахнутого окна — те границы, к которым оно вернётся.
+
+| Метод | Что делает |
+|-------|-----------|
+| `capture_windows(&app)` | запомнить окна рабочего стола; закрытые остаются с прежним местом |
+| `restore_windows(&mut app)` | расставить по `windows_at_start`; границы подгоняются под рабочий стол |
+| `place_window(&app, &mut окно)` | поставить окно на его место до `insert_window`; `true` — место нашлось |
+| `window(ключ)` | запомненное место |
+| `default_window_key(&Window)` | ключ по умолчанию: номер окна, а без номера — заголовок |
+| `capture_windows_with`, `restore_windows_with`, `place_window_with` | то же со своим ключом: `Fn(&Window) -> Option<String>` |
+
+Свои окна (структура с полем `Window`) должны отдавать окно через
+`as_window` и `as_window_mut` — см. [«Своё окно»](23-program.md#своё-окно).
+В каскаде и мозаике участвуют окна с флагом `of::TILEABLE`.
+
+## Диалог
+
+* `settings_dialog(app, &mut settings) -> bool` — темы из
+  [`theme_dirs()`](#темы);
+* `settings_dialog_with(app, &mut settings, &темы) -> bool` — свой
+  список тем: `&[(значение для theme, Theme)]`.
+
+Пока диалог открыт, тема, режим цвета и узор видны сразу. OK — настройки
+записаны в `settings` и применены (`true`); Отмена — всё как было
+(`false`); «По умолчанию» — стандартные значения (места окон и `extra`
+не сбрасываются). Окна диалог не переставляет: порядок «при запуске»
+действует со следующего запуска. Файл диалог не пишет.
+
+Надписи диалога — через `locale::tr`, по-английски и по-русски.
+
+## Темы
+
+| Функция | Что |
+|---------|-----|
+| `theme_dirs()` | `themes/` рядом с программой и в текущем каталоге |
+| `available_themes(&каталоги)` | темы из каталогов, затем встроенные, которых среди них нет; пути внутри каталога программы — относительные |
+| `resolve_theme(значение)` | `Ok(None)` — стандартные цвета, `Ok(Some(тема))`, `Err` — не читается |
+
+## Перечисления
+
+| Тип | Значения (в файле) |
+|-----|-------------------|
+| `LanguageChoice` | `System` (`system`), `En` (`en`), `Ru` (`ru`); `language()` — какой язык получится |
+| `ColorChoice` | `Auto` (`auto`), `Colors16` (`16`), `Colors256` (`256`) |
+| `WindowsAtStart` | `Restore` (`restore`), `Cascade` (`cascade`), `Tile` (`tile`), `AsProgram` (`program`) |
+
+У всех: `ALL`, `key()`, `from_key(текст)`.

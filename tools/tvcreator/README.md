@@ -34,6 +34,7 @@ cargo run -p tvcreator                              # новая форма
 cargo run -p tvcreator -- tools/tvcreator/forms/login.tvui   # открыть образец
 cargo run -p tvcreator -- tools/tvcreator/forms/props.tvui   # образец с линиями
 cargo run -p tvcreator -- --gen форма.tvui [-o файл.rs]      # только код (как uic)
+cargo run -p tvcreator -- --gen-include форма.tvui [-o файл.rs]  # код для include!
 ```
 
 Установить как программу: `cargo install --path tools/tvcreator`, дальше
@@ -230,7 +231,8 @@ mod login_dialog {
 ```
 
 `generate_for_include` отличается от `generate` только тем, что в нём нет
-`#![…]` и `//!` — их `include!` не принимает.
+`#![…]` и `//!` — их `include!` не принимает. Из командной строки то же
+даёт `tvcreator --gen-include форма.tvui [-o файл.rs]`.
 
 ## Файл формы `.tvui`
 
