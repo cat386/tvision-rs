@@ -354,3 +354,39 @@ fn raw_command_from_backend() {
     assert!(!app.is_running());
     assert_eq!(h.windows, 1);
 }
+
+/// Представление, которое закрывает само себя через `ctx.close` по любой клавише.
+struct SelfCloser {
+    vs: ViewState,
+}
+
+impl View for SelfCloser {
+    tvision::impl_view_basics!();
+
+    fn draw(&self, _dc: &mut DrawCtx) {}
+
+    fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        if matches!(ev, Event::KeyDown(_)) {
+            ctx.close(self.vs.id);
+            ev.clear();
+        }
+    }
+}
+
+#[test]
+fn modal_view_closing_itself_ends_modal_loop() {
+    // Раньше `ctx.close` убирал модальное представление из-под модального
+    // цикла: цикл ждал вечно, а потом падал на `expect`. Теперь закрытие
+    // модального представления завершает цикл с `cm::CANCEL`.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut app = app_with(vec![ch('x')]);
+        let mut vs = ViewState::new(Rect::new(10, 5, 30, 10));
+        vs.options |= of::SELECTABLE;
+        let (cmd, v) = app.exec_view(Box::new(SelfCloser { vs }));
+        let _ = tx.send((cmd, v.vs().id != 0));
+    });
+    let (cmd, returned) = rx.recv_timeout(std::time::Duration::from_secs(10)).expect("модальный цикл не завершился");
+    assert_eq!(cmd, cm::CANCEL);
+    assert!(returned);
+}

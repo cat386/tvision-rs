@@ -427,8 +427,13 @@ impl Program {
             }
             if let Some(c) = self.ctx.end_state.take() {
                 // Перед завершением спрашиваем `valid` (как `TGroup::execute`).
-                let ctx = &mut self.ctx;
-                let ok = self.group.view_mut(id).map(|v| v.valid(c, ctx)).unwrap_or(true);
+                // Через `call_on` — с той же глубиной, что при доставке
+                // события, чтобы просьбы к владельцу (например, `ctx.select`
+                // поля с ошибкой) дошли, а не пропали.
+                self.ctx.depth = 0;
+                self.ctx.owner_sizes.clear();
+                let mut ok = true;
+                self.group.call_on(id, &mut self.ctx, &mut |v, ctx| ok = v.valid(c, ctx));
                 if ok {
                     break c;
                 }
@@ -440,7 +445,10 @@ impl Program {
         self.modal_stack.pop();
         let di = self.desktop_index();
         let desk = self.group.children[di].as_group_mut().unwrap();
-        let mut v = desk.remove(id).expect("модальное представление");
+        // Закрыть модальное представление можно только через `ctx.end_modal`
+        // или `ctx.close` (см. `Group::process_outbox`); удалить его с рабочего
+        // стола напрямую во время `exec_view` — ошибка в программе.
+        let mut v = desk.remove(id).expect("модальное представление удалено с рабочего стола во время exec_view");
         v.set_state(sf::MODAL, false);
         self.ctx.release_mouse();
         (cmd, v)

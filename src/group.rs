@@ -624,6 +624,13 @@ impl Group {
                 }
                 Msg::Select(id) => self.select_id(id, ctx),
                 Msg::Close(id) => {
+                    // Модальное представление удаляет модальный цикл
+                    // (`Program::exec_view`), а не владелец: иначе цикл
+                    // остался бы без представления. Закрытие — это отмена.
+                    if self.child(id).is_some_and(|v| v.vs().state & sf::MODAL != 0) {
+                        ctx.end_modal(cm::CANCEL);
+                        continue;
+                    }
                     let was_current = self.current.map(|c| self.children[c].vs().id) == Some(id);
                     self.remove(id);
                     // Новому текущему сообщаем о получении фокуса.
