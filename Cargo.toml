@@ -151,3 +151,15 @@ test = true
 [[example]]
 name = "markdown"
 test = true
+
+[[example]]
+name = "tabs"
+test = true
+
+[[example]]
+name = "splitter"
+test = true
+
+[[example]]
+name = "command_palette"
+test = true
