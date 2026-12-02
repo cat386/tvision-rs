@@ -225,7 +225,7 @@ impl View for ProgressBar {
         } else {
             let e = self.filled_eighths(w);
             match self.style {
-                ProgressStyle::Smooth => (0, e / 8, if e % 8 != 0 { Some((e / 8, e % 8)) } else { None }),
+                ProgressStyle::Smooth => (0, e / 8, if !e.is_multiple_of(8) { Some((e / 8, e % 8)) } else { None }),
                 // Блоками: клетка заполнена, если заполнено больше половины.
                 ProgressStyle::Blocks => (0, (e + 4) / 8, None),
             }

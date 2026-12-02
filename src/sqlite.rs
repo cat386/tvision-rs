@@ -247,12 +247,8 @@ impl Connection {
     /// `DELETE`…). Возвращает число изменённых строк.
     pub fn execute(&self, sql: &str, params: &[SqlValue]) -> Result<usize, SqlError> {
         let st = self.prepare(sql, params)?;
-        loop {
-            match st.step()? {
-                true => continue, // строки результата не нужны
-                false => break,
-            }
-        }
+        // Строки результата не нужны — просто доходим до конца.
+        while st.step()? {}
         drop(st);
         // SAFETY: db открыта.
         Ok(unsafe { sqlite3_changes(self.db) } as usize)

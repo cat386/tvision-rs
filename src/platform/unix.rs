@@ -77,7 +77,7 @@ impl UnixBackend {
     pub fn new() -> io::Result<Self> {
         unsafe {
             if isatty(STDIN) == 0 {
-                return Err(io::Error::new(io::ErrorKind::Other, "стандартный ввод не является терминалом"));
+                return Err(io::Error::other("стандартный ввод не является терминалом"));
             }
             let mut saved = Termios([0; 256]);
             if tcgetattr(STDIN, &mut saved) != 0 {

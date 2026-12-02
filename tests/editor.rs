@@ -90,10 +90,11 @@ fn edit_and_save() {
     let screen = app.screen_text();
     let lines: Vec<&str> = screen.lines().collect();
     // В заголовке — путь к файлу. Длинный путь к временному каталогу
-    // (например, C:\Users\...\AppData\Local\Temp в Windows) не помещается
-    // в рамку целиком, и имя файла в конце обрезается, поэтому достаточно
-    // начала имени временного каталога.
-    assert!(lines[0].contains("a.txt") || lines[0].contains("tvision-rs-test"), "заголовок окна: {:?}", lines[0]);
+    // (например, C:\Users\RUNNER~1\AppData\Local\Temp в CI) не помещается
+    // в рамку целиком и обрезается в произвольном месте, поэтому достаточно
+    // начала пути.
+    let head: String = file.display().to_string().chars().take(12).collect();
+    assert!(lines[0].contains("a.txt") || lines[0].contains(&head), "заголовок окна: {:?}", lines[0]);
     assert!(lines[1].starts_with("║hello world"), "текст: {:?}", lines[1]);
     // Индикатор «строка:столбец» в нижней рамке.
     assert!(lines[14].contains(" 1:12 "), "индикатор: {:?}", lines[14]);
