@@ -123,6 +123,8 @@ pub struct WindowsBackend {
 
 impl WindowsBackend {
     pub fn new() -> io::Result<Self> {
+        // SAFETY: дескрипторы стандартных ввода и вывода; режимы читаются в
+        // переменные на стеке.
         unsafe {
             let hin = GetStdHandle(STD_INPUT_HANDLE);
             let hout = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -162,6 +164,7 @@ impl WindowsBackend {
         // Пишем порциями — у WriteConsoleW есть ограничение на размер буфера.
         for chunk in w.chunks(8192) {
             let mut written = 0;
+            // SAFETY: `chunk` — живой срез UTF-16, его длина передаётся явно.
             unsafe {
                 WriteConsoleW(self.hout, chunk.as_ptr(), chunk.len() as DWORD, &mut written, std::ptr::null_mut());
             }
@@ -171,6 +174,7 @@ impl WindowsBackend {
     /// Размер видимой области окна консоли.
     fn query_size(&self) -> Point {
         let mut info = CONSOLE_SCREEN_BUFFER_INFO::default();
+        // SAFETY: `info` повторяет `CONSOLE_SCREEN_BUFFER_INFO` и живёт на стеке.
         unsafe {
             if GetConsoleScreenBufferInfo(self.hout, &mut info) != 0 {
                 let w = info.srWindow.Right - info.srWindow.Left + 1;
@@ -303,6 +307,7 @@ impl WindowsBackend {
         };
         // Координаты отсчитываются от начала буфера — переводим в координаты окна.
         let mut info = CONSOLE_SCREEN_BUFFER_INFO::default();
+        // SAFETY: `info` повторяет `CONSOLE_SCREEN_BUFFER_INFO` и живёт на стеке.
         let top = unsafe {
             if GetConsoleScreenBufferInfo(self.hout, &mut info) != 0 {
                 info.srWindow.Top as i32
@@ -324,6 +329,8 @@ impl Backend for WindowsBackend {
             return Some(e);
         }
         let ms = timeout.as_millis().min(u32::MAX as u128) as DWORD;
+        // SAFETY: `hin` — дескриптор ввода консоли; `recs` — буфер на стеке,
+        // его длина передаётся в `ReadConsoleInputW`.
         unsafe {
             if WaitForSingleObject(self.hin, ms) != WAIT_OBJECT_0 {
                 // Размер мог измениться и без события (например, при смене шрифта).
@@ -366,6 +373,7 @@ impl Backend for WindowsBackend {
 
     fn suspend(&mut self) {
         self.write_str(LEAVE_SEQ);
+        // SAFETY: дескрипторы консоли и режимы, прочитанные при запуске.
         unsafe {
             SetConsoleMode(self.hin, self.saved_in);
             SetConsoleMode(self.hout, self.saved_out);
@@ -373,6 +381,7 @@ impl Backend for WindowsBackend {
     }
 
     fn resume(&mut self) {
+        // SAFETY: дескрипторы консоли; только смена режимов.
         unsafe {
             SetConsoleMode(self.hin, ENABLE_WINDOW_INPUT | ENABLE_MOUSE_INPUT | ENABLE_EXTENDED_FLAGS);
             SetConsoleMode(self.hout, ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN);
@@ -415,6 +424,7 @@ impl Drop for WindowsBackend {
     fn drop(&mut self) {
         super::clear_terminal_restore();
         self.write_str(LEAVE_SEQ);
+        // SAFETY: дескрипторы консоли и режимы, прочитанные при запуске.
         unsafe {
             SetConsoleMode(self.hin, self.saved_in);
             SetConsoleMode(self.hout, self.saved_out);

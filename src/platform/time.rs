@@ -79,6 +79,8 @@ mod imp {
     pub fn local(secs: i64) -> Option<DateTime> {
         let mut tm = Tm { tm_sec: 0, tm_min: 0, tm_hour: 0, tm_mday: 0, tm_mon: 0, tm_year: 0, tm_wday: 0, tm_yday: 0, tm_isdst: 0, _rest: [0; 8] };
         // На всех 64-битных Unix `time_t` — 64-битное целое.
+        // SAFETY: `tm` — целиком инициализированный буфер не меньше
+        // `struct tm` (лишние поля — в `_rest`); `localtime_r` потокобезопасна.
         let r = unsafe { localtime_r(&secs, &mut tm) };
         if r.is_null() {
             return None;
@@ -136,6 +138,7 @@ mod imp {
             wMilliseconds: 0,
         };
         let mut l = SYSTEMTIME::default();
+        // SAFETY: обе структуры `SYSTEMTIME` живут на стеке; null — текущий часовой пояс.
         if unsafe { SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut l) } == 0 {
             return None;
         }

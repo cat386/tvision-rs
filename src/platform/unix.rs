@@ -118,6 +118,7 @@ fn arm_signals(saved: Termios) {
         let old = unsafe { signal(sig, on_terminate_signal as extern "C" fn(c_int) as usize) };
         if old == SIG_IGN || old == SIG_ERR {
             // Сигнал игнорировался (например, `nohup`) — так и оставляем.
+            // SAFETY: SIG_IGN — допустимое значение обработчика для `signal`.
             unsafe { signal(sig, SIG_IGN) };
             prev.store(SIG_IGN, Ordering::SeqCst);
         } else {
@@ -162,6 +163,8 @@ pub struct UnixBackend {
 impl UnixBackend {
     /// Переводит терминал в полноэкранный «сырой» режим.
     pub fn new() -> io::Result<Self> {
+        // SAFETY: `saved` и `raw` — буферы не меньше `struct termios` с
+        // выравниванием 8; функции termios получают на них корректные указатели.
         unsafe {
             if isatty(STDIN) == 0 {
                 return Err(io::Error::other("стандартный ввод не является терминалом"));
@@ -189,6 +192,7 @@ impl UnixBackend {
     /// Узнаёт размер терминала через ioctl(TIOCGWINSZ).
     fn query_size(&self) -> Point {
         let mut ws = Winsize::default();
+        // SAFETY: `ws` повторяет `struct winsize`; ioctl пишет только в неё.
         let r = unsafe { ioctl(STDOUT, TIOCGWINSZ, &mut ws as *mut Winsize) };
         if r == 0 && ws.ws_col > 0 && ws.ws_row > 0 {
             Point::new(ws.ws_col as i32, ws.ws_row as i32)
@@ -200,11 +204,13 @@ impl UnixBackend {
     /// Ждёт данных на stdin не дольше `ms` миллисекунд и дочитывает их в буфер.
     fn fill(&mut self, ms: i32) -> bool {
         let mut pfd = PollFd { fd: STDIN, events: POLLIN, revents: 0 };
+        // SAFETY: один `pollfd` на стеке, `nfds` = 1.
         let r = unsafe { poll(&mut pfd, 1, ms) };
         if r <= 0 || pfd.revents & POLLIN == 0 {
             return false;
         }
         let mut tmp = [0u8; 1024];
+        // SAFETY: `read` пишет не больше `tmp.len()` байт в `tmp`.
         let n = unsafe { read(STDIN, tmp.as_mut_ptr() as *mut c_void, tmp.len()) };
         if n > 0 {
             self.inbuf.extend_from_slice(&tmp[..n as usize]);
@@ -279,12 +285,14 @@ impl Backend for UnixBackend {
         let mut out = io::stdout();
         let _ = out.write_all(LEAVE_SEQ.as_bytes());
         let _ = out.flush();
+        // SAFETY: `saved` — настройки, прочитанные `tcgetattr` при запуске.
         unsafe {
             tcsetattr(STDIN, TCSANOW, &self.saved);
         }
     }
 
     fn resume(&mut self) {
+        // SAFETY: `raw` — копия `saved` (буфер под `struct termios`).
         unsafe {
             let mut raw = self.saved;
             cfmakeraw(&mut raw);
@@ -319,6 +327,7 @@ impl Drop for UnixBackend {
         let mut out = io::stdout();
         let _ = out.write_all(LEAVE_SEQ.as_bytes());
         let _ = out.flush();
+        // SAFETY: `saved` — настройки, прочитанные `tcgetattr` при запуске.
         unsafe {
             tcsetattr(STDIN, TCSANOW, &self.saved);
         }

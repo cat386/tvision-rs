@@ -273,6 +273,8 @@ impl Connection {
         // SAFETY: st подготовлен.
         let n = unsafe { sqlite3_column_count(st.st) };
         let columns = (0..n)
+            // SAFETY: st подготовлен, `i` < числа столбцов; имя — C-строка,
+            // действительная до следующего шага/финализации, копируем сразу.
             .map(|i| unsafe {
                 let p = sqlite3_column_name(st.st, i);
                 if p.is_null() {
