@@ -1,0 +1,5 @@
+# Тот же тулчейн, что в CI: clippy в nightly и stable находит разное,
+# и без закрепления локально чистый код падал в CI.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]

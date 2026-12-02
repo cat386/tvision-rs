@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +40,22 @@ jobs:
 
       - name: cargo test --all-targets
         run: cargo test --all-targets
+
+  msrv:
+    name: msrv (Rust 1.90)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust 1.90
+        uses: dtolnay/rust-toolchain@1.90
+
+      - name: Cache cargo
+        uses: swatinem/rust-cache@v2
+
+      # rust-toolchain.toml просит stable — здесь явно берём 1.90.
+      - name: cargo +1.90 check
+        run: cargo +1.90 check --workspace --all-targets
 
   test-sqlite:
     name: test (sqlite)
