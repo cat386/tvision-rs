@@ -18,7 +18,8 @@
 [`TreeColors`](#treecolors) ·
 [`Outline`, `Node`](#outline-и-node--дерево-из-оригинала) ·
 [`Scroller`](#scroller--прокрутка-для-своих-представлений) ·
-[`Terminal`](#terminal--окно-журнала)
+[`Terminal`](#terminal--окно-журнала) ·
+[`MarkdownViewer`](#markdownviewer--просмотр-markdown)
 
 ---
 
@@ -459,3 +460,36 @@ fn log(app: &mut Program, id: ViewId, msg: &str) {
 
 Методы: `write_line(текст)`, `write(текст)` (`\n` — новая строка),
 `clear()`, `lines()`; поля `max_lines`, `scroller`.
+
+## `MarkdownViewer` — просмотр Markdown
+
+**Что это.** Представление для чтения текста в Markdown: заголовки,
+списки, цитаты, блоки кода, разделители, **жирный**, *курсив*, `код` и
+ссылки выделяются цветом, длинные строки переносятся по ширине, при
+изменении размера текст переразбивается. Стрелки, PgUp/PgDn — прокрутка,
+Home/End — в начало и в конец.
+
+**Аналог:** нет (расширение).
+
+```rust
+use tvision::*;
+
+fn readme_window(app: &mut Program, text: &str) {
+    let mut w = Window::new(Rect::new(0, 0, 80, 24), "Документ", 0);
+    let v = w.standard_scroll_bar(true);
+    w.add(MarkdownViewer::new(w.interior(), text, Some(v)));
+    app.insert_window(w);
+}
+```
+
+| Метод | Что делает |
+|-------|-----------|
+| `MarkdownViewer::new(прямоугольник, текст, верт.)` | просмотр с вертикальной полосой прокрутки (или `None`) |
+| `set_markdown(текст)` | заменить документ и вернуться к началу |
+| `markdown()` | исходный текст (без управляющих символов) |
+
+**Что важно знать.** Это подмножество Markdown, а не полный CommonMark:
+таблицы, заголовки с подчёркиванием (`===`), ссылки-сноски и вложенное
+выделение не поддерживаются; HTML и картинки не выполняются, ссылки не
+открываются (адрес показывается рядом с текстом). Пример:
+`cargo run --example markdown -- README.md` (F3 — открыть файл).

@@ -16,9 +16,9 @@
 ## Документация
 
 **[Руководство пользователя](docs/guide/README.md)** ([одним PDF-файлом](docs/tvision-rs-guide.pdf)) — для начинающих:
-пятнадцать уроков от пустой программы до приложений с данными в JSON,
-SQLite и CSV, раскладок в духе Qt, дизайнера форм TVCreator и тем (у каждого — готовый
-пример `cargo run --example learn_…`) и справочник по каждому классу
+шестнадцать уроков от пустой программы до приложений с данными в JSON,
+SQLite и CSV, раскладок в духе Qt, дизайнера форм TVCreator, тем и настроек программы
+(у каждого — готовый пример; у уроков 1–8 — `cargo run --example learn_…`) и справочник по каждому классу
 простым языком.
 
 
@@ -53,6 +53,9 @@ cargo run --example layout_demo     # раскладки как в Qt: HBox, VBo
 cargo run --example themes          # темы из themes/: меню тем, выбор с предпросмотром (F3)
 cargo run --example treeview  # дерево TreeView: файловая система с ленивой загрузкой, правка, JSON, флажки
 cargo run --example lfm     # файловый менеджер по мотивам lfm: две панели, вкладки, F5/F6/F8 с прогрессом, PowerCLI
+cargo run --example three_panes  # окно, разделённое соединёнными линиями: дерево, таблица, строка ввода
+cargo run --example app_settings # стандартный диалог «Настройки», файл настроек рядом с программой
+cargo run --example markdown -- README.md  # просмотр Markdown (MarkdownViewer), F3 — открыть файл
 cargo run --example tvdemo  # порт tvdemo: калькулятор, календарь, пятнашки, ASCII, просмотр файлов...
 cargo test --all-targets    # все тесты, включая тесты tvdemo
 cargo test --all-targets --features sqlite  # плюс SQLite (нужна системная libsqlite3)
@@ -204,7 +207,9 @@ settings.save(&path).ok();
 * `TMonoSelector` (выбор цвета в монохромном режиме);
 * `TStreamable` / ресурсы (сохранение объектов в поток);
 * TrueColor (24-битные RGB-цвета; 256 цветов xterm уже есть);
-* кодировки, отличные от UTF-8, в редакторе.
+* кодировки, отличные от UTF-8, в редакторе (такой файл открывается с
+  заменой непонятных байтов на `�`, но перезаписать его редактор не даст —
+  только «Сохранить как»).
 
 ## Системный буфер обмена
 
@@ -248,8 +253,9 @@ let ctx = app.help_ctx();
 app.exec_dialog(HelpWindow::new(help.clone(), ctx));
 ```
 
-Палитра приложения (`Program::palette`) теперь обычный `Vec<u8>`; её меняет
-`ColorDialog`, а сохранить её между запусками можно как угодно (например, в файл).
+Палитра приложения (`Program::palette`) — обычный `Vec<Attr>` (`Attr` — `u32`:
+байт BIOS и 256 цветов xterm); её меняет `ColorDialog`, а сохранить между
+запусками можно файлом темы `.tvtheme` (`theme::Theme`, `app.load_theme`) или как угодно.
 
 ## Модальные окна изнутри представлений
 

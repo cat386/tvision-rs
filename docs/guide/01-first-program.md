@@ -29,7 +29,7 @@
 
 ## Что нужно
 
-* Rust (`cargo` и `rustc`) не очень старой версии — 1.70 или новее.
+* Rust (`cargo` и `rustc`) версии 1.90 или новее.
   Проверить: `cargo --version`; обновить: `rustup update`.
 * Любой терминал: на Linux и macOS — стандартный, на Windows — Windows
   Terminal или обычная консоль Windows 10 и новее.

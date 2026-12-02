@@ -105,6 +105,9 @@ fn ask_login(app: &mut Program) -> Option<String> {
 cargo run -p tvcreator -- --gen forms/login.tvui -o src/login_dialog.rs
 ```
 
+`--gen-include` вместо `--gen` даёт код без `#![…]` и `//!` — такой файл
+можно подключать через `include!`.
+
 ## Попробуйте
 
 1. Откройте образец: `cargo run -p tvcreator -- tools/tvcreator/forms/login.tvui`.

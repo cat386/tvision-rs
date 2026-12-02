@@ -190,9 +190,11 @@ impl View for Highlighter {
 | `update_commands(&self, ctx)` | после каждого события | ничего |
 | `change_bounds(&mut self, r)` | изменили границы (растягивание, `zoom`) | `vs.set_bounds(r)` |
 | `size_limits(&self, owner)` | минимальный и максимальный размер | (0,0) и размер владельца |
+| `size_hint(&self)`, `size_policy(&self)` | раскладки (`layout`): желаемый размер и как тянуться | `None`; по ширине `Preferred`, по высоте `Fixed` |
+| `joins_lines(&self)`, `line_segment(&self, owner)` | группа рисует такие представления последними и соединяет их отрезки с другими линиями и рамкой (`boxdraw`) | `false`, `None` |
 | `has_data`, `get_data`, `set_data` | обмен данными диалога | нет данных |
 | `help_ctx(&self)` | строка состояния и справка | `vs.help_ctx` (или `HC_DRAGGING`) |
-| `as_window(&self)` | программе нужны флаги активного окна | `None` |
+| `as_window(&self)`, `as_window_mut` | программе нужны флаги активного окна | `None` |
 | `as_group`, `as_group_mut` | обход дерева | `None` |
 | `contains_id(&self, id)` | поиск в поддереве | сравнение с `vs.id` и детьми |
 
