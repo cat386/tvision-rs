@@ -42,6 +42,14 @@
 //! | — (вкладки) | [`TabView`] |
 //! | — (передвигаемый разделитель) | [`Splitter`] |
 //! | — (палитра команд с нечётким поиском) | [`CommandPalette`] |
+//! | — (ползунок) | [`Slider`] |
+//! | — (дата и календарь) | [`DatePicker`], [`Calendar`], [`Date`] |
+//! | — (хлебные крошки) | [`Breadcrumbs`] |
+//! | — (графики) | [`Sparkline`], [`BarChart`] |
+//! | — (индикатор занятости) | [`Spinner`] |
+//! | — (шестнадцатеричный просмотр) | [`HexView`] |
+//! | — (сравнение текстов) | [`DiffView`] |
+//! | — (уведомления и подсказки) | [`Program::notify`], [`Program::set_tooltip`], [`Toast`] |
 //!
 //! ## Главное архитектурное отличие от C++
 //!
@@ -92,5 +100,5 @@ pub use event::{cm, kb, Event, Info, Key, KeyEvent, Message, Mods, MouseEvent};
 pub use geometry::{Point, Rect};
 pub use group::Group;
 pub use program::{AppHandler, Program};
-pub use view::{dm, gf, of, sf, Ctx, DrawCtx, Phase, Value, View, ViewId, ViewState};
+pub use view::{dm, gf, of, sf, Ctx, DrawCtx, Phase, TimerId, Value, View, ViewId, ViewState};
 pub use widgets::*;

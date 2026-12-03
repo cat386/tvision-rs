@@ -10,6 +10,7 @@ use std::any::Any;
 use std::collections::{HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use crate::color::{Attr, AttrPair, ERROR_ATTR, SHADOW_ATTR};
 use crate::drawbuf::{Cell, DrawBuffer, ScreenBuffer};
@@ -347,6 +348,27 @@ impl CommandSet {
 ///
 /// Через него представление делает то, что в C++ делалось через указатель
 /// на владельца и глобальные объекты (`TProgram::application`, `putEvent`...).
+/// Номер таймера, запущенного [`Ctx::start_timer`]. Приходит в сообщении
+/// `cm::TIMER` как `Info::Int(id.0 as i64)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub struct TimerId(pub u64);
+
+impl TimerId {
+    /// Это сообщение `cm::TIMER` от этого таймера?
+    pub fn matches(self, ev: &Event) -> bool {
+        matches!(ev, Event::Broadcast(m) if m.command == crate::event::cm::TIMER && m.info == Info::Int(self.0 as i64))
+    }
+}
+
+/// Запущенный таймер.
+#[derive(Clone, Debug)]
+pub(crate) struct Timer {
+    pub(crate) id: TimerId,
+    pub(crate) view: ViewId,
+    pub(crate) deadline: Instant,
+    pub(crate) period: Option<Duration>,
+}
+
 pub struct Ctx {
     /// Очередь отложенных событий (`putEvent`).
     pub(crate) queue: VecDeque<Event>,
@@ -371,6 +393,9 @@ pub struct Ctx {
     pub screen_size: Point,
     /// Буфер обмена (внутренний и, у настоящего терминала, системный).
     pub clipboard: crate::platform::clipboard::Clipboard,
+    /// Запущенные таймеры (их проверяет цикл событий программы).
+    pub(crate) timers: Vec<Timer>,
+    next_timer: u64,
 }
 
 impl Default for Ctx {
@@ -394,7 +419,54 @@ impl Ctx {
             requests: Vec::new(),
             screen_size: Point::new(80, 25),
             clipboard: crate::platform::clipboard::Clipboard::internal(),
+            timers: Vec::new(),
+            next_timer: 0,
         }
+    }
+
+    /// Запускает таймер: через `delay` представление `view` получит
+    /// сообщение `cm::TIMER` (`Info::Int` — номер таймера). Таймер
+    /// срабатывает один раз; повторяющийся — [`Ctx::start_repeating_timer`].
+    /// Точность — около 10 мс: цикл событий ждёт ввода не дольше, чем до
+    /// ближайшего таймера. Если представление удалено, таймер снимается.
+    pub fn start_timer(&mut self, view: ViewId, delay: Duration) -> TimerId {
+        self.add_timer(view, delay, None)
+    }
+
+    /// Запускает повторяющийся таймер: `cm::TIMER` приходит каждые `period`,
+    /// пока его не остановят [`Ctx::stop_timer`].
+    pub fn start_repeating_timer(&mut self, view: ViewId, period: Duration) -> TimerId {
+        let period = period.max(Duration::from_millis(1));
+        self.add_timer(view, period, Some(period))
+    }
+
+    fn add_timer(&mut self, view: ViewId, delay: Duration, period: Option<Duration>) -> TimerId {
+        self.next_timer += 1;
+        let id = TimerId(self.next_timer);
+        self.timers.push(Timer { id, view, deadline: Instant::now() + delay, period });
+        id
+    }
+
+    /// Останавливает таймер (неизвестный или уже сработавший — не ошибка).
+    pub fn stop_timer(&mut self, id: TimerId) {
+        self.timers.retain(|t| t.id != id);
+    }
+
+    /// Таймер ещё запущен?
+    pub fn timer_active(&self, id: TimerId) -> bool {
+        self.timers.iter().any(|t| t.id == id)
+    }
+
+    /// Время до ближайшего таймера (`None` — таймеров нет).
+    pub fn next_timer_in(&self) -> Option<Duration> {
+        let now = Instant::now();
+        self.timers.iter().map(|t| t.deadline.saturating_duration_since(now)).min()
+    }
+
+    /// Показать всплывающее уведомление (см. `Program::notify`).
+    pub fn notify(&mut self, level: crate::widgets::ToastLevel, title: &str, text: &str) {
+        let t = crate::widgets::Toast::new(level, title, text);
+        self.with_program(move |p| p.show_toast(t));
     }
 
     /// Поставить событие в очередь (`putEvent`). Оно будет обработано
@@ -935,6 +1007,13 @@ pub trait View: Any {
     }
     /// Установить данные (`setData`).
     fn set_data(&mut self, _value: &Value) {}
+
+    /// Всплывающая подсказка для точки `local` (координаты представления),
+    /// когда над ней задерживают мышь. По умолчанию — нет; простую
+    /// подсказку для любого представления задаёт `Program::set_tooltip`.
+    fn tooltip_at(&self, _local: Point) -> Option<String> {
+        None
+    }
 
     /// Текущий контекст справки (`getHelpCtx`).
     fn help_ctx(&self) -> u16 {

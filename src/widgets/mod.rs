@@ -1,18 +1,23 @@
 //! Стандартные представления Turbo Vision.
 
 pub mod background;
+pub mod breadcrumbs;
 pub mod button;
+pub mod chart;
 pub mod cluster;
 pub mod cmdpalette;
 pub mod colorsel;
 pub mod combo;
+pub mod datepicker;
 pub mod desktop;
 pub mod dialog;
+pub mod diffview;
 pub mod editor;
 pub mod filedlg;
 pub mod filepanel;
 pub mod frame;
 pub mod help;
+pub mod hexview;
 pub mod history;
 pub mod inputline;
 pub mod inputlong;
@@ -25,25 +30,35 @@ pub mod outline;
 pub mod progress;
 pub mod scrollbar;
 pub mod scroller;
+pub mod slider;
+pub mod spinner;
 pub mod splitter;
 pub mod statictext;
 pub mod statusline;
 pub mod table;
 pub mod tabview;
+pub mod toast;
 pub mod treeview;
 pub mod validate;
 pub mod window;
 
 pub use background::Background;
+pub use breadcrumbs::{Breadcrumbs, BREADCRUMBS_PALETTE};
 pub use button::{bf, Button};
+pub use chart::{Bar, BarChart, Sparkline, CHART_PALETTE};
 pub use cluster::{cf, CheckBoxes, Cluster, ClusterKind, MultiCheckBoxes, RadioButtons};
 pub use cmdpalette::{commands_from_menu, commands_from_status, fuzzy_match, CommandPalette, FuzzyMatch, PaletteCommand};
 pub use colorsel::{
     standard_color_groups, Color256Dialog, Color256Selector, ColorDialog, ColorDisplay, ColorGroup, ColorItem, ColorSel, ColorSelector,
 };
 pub use combo::{cbx, Combo, ComboWindow};
+pub use datepicker::{
+    days_in_month, is_leap_year, month_name, weekday_names, Calendar, CalendarPopup, Date, DateFormat, DatePicker, CALENDAR_PALETTE, CALENDAR_SIZE,
+    DATE_PICKER_PALETTE,
+};
 pub use desktop::Desktop;
 pub use dialog::{Dialog, DialogPalette};
+pub use diffview::{diff_lines, diff_right_x, DiffColors, DiffKind, DiffRow, DiffView, DEFAULT_DIFF_COLORS, DIFF_MAX_CELLS, DIFF_VIEW_PALETTE};
 pub use editor::{ef, EditWindow, Editor, FileEditor, Indicator, LineEnding, Memo, Pos};
 pub use filedlg::{cd, current_drive, fd, root_of, ChDirDialog, DirListBox, DriveDialog, FileDialog, FileEntry, FileInfoPane, FileList};
 pub use filepanel::{
@@ -52,8 +67,9 @@ pub use filepanel::{
 };
 pub use frame::Frame;
 pub use help::{HelpFile, HelpTopic, HelpViewer, HelpWindow};
+pub use hexview::{HexView, HEX_VIEW_PALETTE};
 pub use history::{history_add, history_count, history_str, History, HistoryWindow};
-pub use inputline::InputLine;
+pub use inputline::{Completer, InputLine};
 pub use inputlong::{il, parse_long, InputLong};
 pub use line::{Line, LineStyle};
 pub use listbox::ListBox;
@@ -64,6 +80,8 @@ pub use outline::{Node, Outline};
 pub use progress::{ProgressBar, ProgressStyle, PROGRESS_PALETTE};
 pub use scrollbar::ScrollBar;
 pub use scroller::{Scroller, Terminal};
+pub use slider::{Slider, SLIDER_PALETTE};
+pub use spinner::{Spinner, SpinnerState, SpinnerStyle, SPINNER_PALETTE};
 pub use splitter::{Splitter, DEFAULT_MIN_PANE};
 pub use statictext::{ColoredText, Label, StaticText};
 pub use statusline::{StatusDef, StatusItem, StatusLine};
@@ -71,6 +89,7 @@ pub use table::{
     column_letters, natural_cmp, Align, FnTableModel, SelectionMode, Table, TableColors, TableColumn, TableModel, VecTableModel, DEFAULT_TABLE_COLORS,
 };
 pub use tabview::{TabView, TAB_VIEW_PALETTE};
+pub use toast::{layout_toasts, Toast, ToastLevel, Tooltip, DEFAULT_TOAST_DURATION, DEFAULT_TOOLTIP_COLOR, DEFAULT_TOOLTIP_DELAY, TOAST_MAX_WIDTH};
 pub use treeview::{CheckState, TreeColors, TreeGlyphs, TreeLoader, TreeNode, TreePath, TreeView, DEFAULT_TREE_COLORS};
 pub use validate::{FilterValidator, FnValidator, PictureValidator, RangeValidator, StringLookupValidator, Validator};
 pub use window::{wf, Window};

@@ -37,6 +37,26 @@ pub struct InputLine {
     pub validator: Option<Box<dyn Validator>>,
     /// Номер списка истории ввода (связанный значок [`crate::History`]).
     pub history_id: Option<u16>,
+    /// Режим пароля: вместо символов рисуется этот знак (обычно `•`),
+    /// текст нельзя скопировать или вырезать в буфер обмена, он не
+    /// попадает в историю. См. [`InputLine::password`].
+    pub mask: Option<char>,
+    /// Показать пароль как есть (кнопка «глаз»), не выходя из режима пароля.
+    pub reveal: bool,
+    /// Источник подсказок автодополнения: по введённому тексту возвращает
+    /// варианты. См. [`InputLine::with_suggestions`].
+    completer: Option<Completer>,
+    /// Какой из подходящих вариантов показан (листается ↑ ↓).
+    suggest_idx: usize,
+}
+
+/// Функция подсказок автодополнения: текст → варианты.
+pub type Completer = Box<dyn Fn(&str) -> Vec<String>>;
+
+/// `text` начинается с `prefix` без учёта регистра (по символам).
+fn starts_with_ci(text: &str, prefix: &str) -> bool {
+    let mut t = text.chars().flat_map(char::to_lowercase);
+    prefix.chars().flat_map(char::to_lowercase).all(|p| t.next() == Some(p))
 }
 
 impl InputLine {
@@ -56,6 +76,93 @@ impl InputLine {
             anchor: None,
             validator: None,
             history_id: None,
+            mask: None,
+            reveal: false,
+            completer: None,
+            suggest_idx: 0,
+        }
+    }
+
+    /// Режим пароля: символы скрыты знаком `•`, копирование и история
+    /// отключены. Текст по-прежнему читается через `text()`/`get_data()`.
+    pub fn password(mut self) -> Self {
+        self.mask = Some('\u{2022}');
+        self
+    }
+
+    /// Режим пароля со своим знаком (например, `'*'` для старых терминалов).
+    pub fn password_mask(mut self, mask: char) -> Self {
+        self.mask = Some(mask);
+        self
+    }
+
+    /// Строка в режиме пароля?
+    pub fn is_password(&self) -> bool {
+        self.mask.is_some()
+    }
+
+    /// Как символ выглядит на экране (в режиме пароля — знак маски).
+    fn shown(&self, c: char) -> char {
+        match self.mask {
+            Some(m) if !self.reveal => m,
+            _ => c,
+        }
+    }
+
+    /// Скрыт ли сейчас текст (режим пароля без `reveal`).
+    fn hidden(&self) -> bool {
+        self.mask.is_some() && !self.reveal
+    }
+
+    /// Автодополнение по списку: пока курсор в конце текста, после него
+    /// бледно показывается продолжение первого варианта, который
+    /// начинается с набранного (без учёта регистра). → или End —
+    /// принять, ↑ ↓ — другой вариант.
+    pub fn with_suggestions<S: AsRef<str>>(self, items: &[S]) -> Self {
+        let items: Vec<String> = items.iter().map(|s| s.as_ref().to_string()).collect();
+        self.with_completer(move |text| items.iter().filter(|s| starts_with_ci(s, text)).cloned().collect())
+    }
+
+    /// Автодополнение своей функцией: она получает набранный текст и
+    /// возвращает варианты (например, из базы или по файловой системе).
+    /// Показываются только варианты, начинающиеся с набранного.
+    pub fn with_completer(mut self, f: impl Fn(&str) -> Vec<String> + 'static) -> Self {
+        self.completer = Some(Box::new(f));
+        self
+    }
+
+    /// Подходящие варианты автодополнения для текущего текста.
+    pub fn suggestions(&self) -> Vec<String> {
+        let text = self.text();
+        match &self.completer {
+            Some(f) if !text.is_empty() => f(&text).into_iter().filter(|s| s.chars().count() > self.data.len() && starts_with_ci(s, &text)).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Показанный вариант автодополнения целиком (если он есть сейчас:
+    /// курсор в конце, ничего не выделено).
+    pub fn suggestion(&self) -> Option<String> {
+        if self.completer.is_none() || self.cur_pos != self.data.len() || self.has_selection() {
+            return None;
+        }
+        let all = self.suggestions();
+        if all.is_empty() {
+            return None;
+        }
+        Some(all[self.suggest_idx % all.len()].clone())
+    }
+
+    /// Принять показанный вариант: текст заменяется им целиком.
+    pub fn accept_suggestion(&mut self) -> bool {
+        match self.suggestion() {
+            Some(s) => {
+                self.data = s.chars().take(self.max_len).collect();
+                self.set_cursor_pos(self.data.len());
+                self.suggest_idx = 0;
+                true
+            }
+            None => false,
         }
     }
 
@@ -96,8 +203,18 @@ impl InputLine {
 
     /// Запомнить текст в истории ввода.
     fn record_history(&self) {
+        if self.mask.is_some() {
+            return; // пароли в историю не попадают
+        }
         if let Some(h) = self.history_id {
             crate::widgets::history::history_add(h, &self.text());
+        }
+    }
+
+    /// Скопировать выделенное в буфер обмена (в режиме пароля — нельзя).
+    fn copy_selection(&self, ctx: &mut Ctx) {
+        if self.mask.is_none() {
+            ctx.clipboard.set(&self.selected_text());
         }
     }
 
@@ -160,7 +277,7 @@ impl InputLine {
 
     /// Экранная ширина символов `from..to`.
     fn width_of(&self, from: usize, to: usize) -> usize {
-        self.data[from..to].iter().map(|&c| char_width(c)).sum()
+        self.data[from..to].iter().map(|&c| char_width(self.shown(c))).sum()
     }
 
     /// Прокручивает текст так, чтобы курсор был виден.
@@ -203,7 +320,7 @@ impl InputLine {
         let mut col = 1;
         let mut i = self.first_pos;
         while i < self.data.len() {
-            let w = char_width(self.data[i]) as i32;
+            let w = char_width(self.shown(self.data[i])) as i32;
             if x < col + w.max(1) {
                 break;
             }
@@ -248,8 +365,19 @@ impl View for InputLine {
         let w = self.vs.size.x.max(0) as usize;
         let mut b = DrawBuffer::new(w);
         b.move_char(0, ' ', color, w);
-        let visible: String = self.data[self.first_pos.min(self.data.len())..].iter().collect();
+        let visible: String = self.data[self.first_pos.min(self.data.len())..].iter().map(|&c| self.shown(c)).collect();
         b.move_str_limited(1, &visible, color, w.saturating_sub(2));
+        // Автодополнение: продолжение варианта бледным цветом после текста.
+        if self.vs.is_focused() {
+            if let Some(s) = self.suggestion() {
+                let rest: String = s.chars().skip(self.data.len()).collect();
+                let x = 1 + self.width_of(self.first_pos.min(self.data.len()), self.data.len());
+                let dim = if crate::color::is_fg256(color) { crate::color::with_fg256(color, 245) } else { crate::color::with_fore(color, 8) };
+                if x + 1 < w {
+                    b.move_str_limited(x, &rest, dim, w - 1 - x);
+                }
+            }
+        }
         // Стрелка вправо — есть невидимый текст справа.
         if self.width_of(self.first_pos.min(self.data.len()), self.data.len()) > self.view_width() {
             b.move_char(w - 1, RIGHT_ARROW, dc.color(4), 1);
@@ -341,7 +469,14 @@ impl View for InputLine {
                     || (k.mods.ctrl && matches!(k.key, Key::Char('x') | Key::Char('X') | Key::Char('y') | Key::Char('Y')));
                 let shift = k.mods.shift;
                 let plain = k.mods == Mods::NONE || k.mods == Mods::SHIFT;
+                let has_hint = k.mods == Mods::NONE && self.suggestion().is_some();
                 let handled = match k.key {
+                    Key::Right | Key::End if has_hint => self.accept_suggestion(),
+                    Key::Up | Key::Down if has_hint && self.suggestions().len() > 1 => {
+                        let n = self.suggestions().len();
+                        self.suggest_idx = if k.key == Key::Down { (self.suggest_idx + 1) % n } else { (self.suggest_idx + n - 1) % n };
+                        true
+                    }
                     Key::Left if !k.mods.ctrl && !k.mods.alt => {
                         self.move_cursor(self.cur_pos.saturating_sub(1), shift);
                         true
@@ -351,8 +486,8 @@ impl View for InputLine {
                         true
                     }
                     Key::Left if k.mods.ctrl => {
-                        // Ctrl+← — к началу предыдущего слова.
-                        let mut p = self.cur_pos;
+                        // Ctrl+← — к началу предыдущего слова (в пароле — к началу).
+                        let mut p = if self.hidden() { 0 } else { self.cur_pos };
                         while p > 0 && self.data[p - 1] == ' ' {
                             p -= 1;
                         }
@@ -363,7 +498,7 @@ impl View for InputLine {
                         true
                     }
                     Key::Right if k.mods.ctrl => {
-                        let mut p = self.cur_pos;
+                        let mut p = if self.hidden() { self.data.len() } else { self.cur_pos };
                         let n = self.data.len();
                         while p < n && self.data[p] != ' ' {
                             p += 1;
@@ -406,7 +541,7 @@ impl View for InputLine {
                     Key::Del if shift => {
                         // Shift+Del — вырезать.
                         if self.has_selection() {
-                            ctx.clipboard.set(&self.selected_text());
+                            self.copy_selection(ctx);
                             self.delete_selection();
                             self.adjust_first();
                         }
@@ -414,7 +549,7 @@ impl View for InputLine {
                     }
                     Key::Ins if k.mods.ctrl => {
                         if self.has_selection() {
-                            ctx.clipboard.set(&self.selected_text());
+                            self.copy_selection(ctx);
                         }
                         true
                     }
@@ -431,13 +566,13 @@ impl View for InputLine {
                     Key::Char(c) if k.mods.ctrl && !k.mods.alt => match c.to_ascii_lowercase() {
                         'c' => {
                             if self.has_selection() {
-                                ctx.clipboard.set(&self.selected_text());
+                                self.copy_selection(ctx);
                             }
                             true
                         }
                         'x' => {
                             if self.has_selection() {
-                                ctx.clipboard.set(&self.selected_text());
+                                self.copy_selection(ctx);
                                 self.delete_selection();
                                 self.adjust_first();
                             }
@@ -468,6 +603,7 @@ impl View for InputLine {
                 };
                 if handled {
                     if self.data != saved.0 {
+                        self.suggest_idx = 0;
                         self.check_valid(deleting, &saved);
                     }
                     ev.clear();
@@ -517,5 +653,73 @@ impl View for InputLine {
         if let Value::Str(s) = value {
             self.set_text(s);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::event::KeyEvent;
+
+    fn focused(il: InputLine) -> InputLine {
+        let mut il = il;
+        il.vs.state |= sf::SELECTED | sf::FOCUSED | sf::ACTIVE;
+        il
+    }
+
+    fn key(il: &mut InputLine, ctx: &mut Ctx, k: Key, mods: Mods) {
+        let mut ev = Event::KeyDown(KeyEvent::new(k, mods));
+        il.handle_event(&mut ev, ctx);
+    }
+
+    fn typ(il: &mut InputLine, ctx: &mut Ctx, s: &str) {
+        for c in s.chars() {
+            key(il, ctx, Key::Char(c), Mods::NONE);
+        }
+    }
+
+    #[test]
+    fn password_masks_and_blocks_copy() {
+        let mut ctx = Ctx::new();
+        let mut il = focused(InputLine::new(Rect::new(0, 0, 12, 1), 20).password());
+        typ(&mut il, &mut ctx, "сек рет");
+        assert_eq!(il.text(), "сек рет");
+        assert!(il.is_password());
+        ctx.clipboard.set("было");
+        il.select_all(true);
+        key(&mut il, &mut ctx, Key::Char('c'), Mods::CTRL);
+        assert_eq!(ctx.clipboard.get(), "было", "пароль не копируется");
+        // Ctrl+← в пароле — сразу к началу (не выдаёт пробел).
+        il.set_cursor_pos(7);
+        key(&mut il, &mut ctx, Key::Left, Mods::CTRL);
+        assert_eq!(il.cursor_pos(), 0);
+        assert_eq!(il.shown('x'), '•');
+        il.reveal = true;
+        assert_eq!(il.shown('x'), 'x');
+    }
+
+    #[test]
+    fn suggestions_accept_and_cycle() {
+        let mut ctx = Ctx::new();
+        let mut il = focused(InputLine::new(Rect::new(0, 0, 30, 1), 40).with_suggestions(&["Москва", "Мурманск", "Минск", "Омск"]));
+        typ(&mut il, &mut ctx, "м");
+        assert_eq!(il.suggestions(), vec!["Москва", "Мурманск", "Минск"]);
+        assert_eq!(il.suggestion().as_deref(), Some("Москва"));
+        key(&mut il, &mut ctx, Key::Down, Mods::NONE);
+        assert_eq!(il.suggestion().as_deref(), Some("Мурманск"));
+        key(&mut il, &mut ctx, Key::Up, Mods::NONE);
+        key(&mut il, &mut ctx, Key::Up, Mods::NONE);
+        assert_eq!(il.suggestion().as_deref(), Some("Минск"));
+        // Новая буква — снова первый подходящий вариант.
+        typ(&mut il, &mut ctx, "у");
+        assert_eq!(il.suggestion().as_deref(), Some("Мурманск"));
+        key(&mut il, &mut ctx, Key::Right, Mods::NONE);
+        assert_eq!(il.text(), "Мурманск");
+        assert_eq!(il.cursor_pos(), 8);
+        assert_eq!(il.suggestion(), None, "полное совпадение — без подсказки");
+        // Без подсказки → двигает курсор как обычно.
+        key(&mut il, &mut ctx, Key::Home, Mods::NONE);
+        key(&mut il, &mut ctx, Key::Right, Mods::NONE);
+        assert_eq!(il.cursor_pos(), 1);
     }
 }

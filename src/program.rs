@@ -37,6 +37,8 @@ use crate::widgets::desktop::Desktop;
 use crate::widgets::menu::{Menu, MenuBar, MenuOutcome, MenuSession};
 use crate::widgets::statusline::{StatusDef, StatusLine};
 use crate::widgets::window::wf;
+use crate::widgets::{layout_toasts, Toast, ToastLevel, Tooltip, DEFAULT_TOOLTIP_COLOR, DEFAULT_TOOLTIP_DELAY};
+use std::collections::HashMap;
 
 /// Обработчик событий приложения — то, что в C++ было переопределённым
 /// `TApplication::handleEvent` и `idle`. Получает доступ ко всей программе,
@@ -95,6 +97,16 @@ pub struct Program {
     /// например, показывать справку по F1 или открывать вложенные диалоги
     /// по командам кнопок модального окна.
     pub modal_hook: Option<ModalHook>,
+    /// Показанные уведомления (см. [`Program::notify`]).
+    toasts: Vec<Toast>,
+    /// Подсказки, заданные через [`Program::set_tooltip`].
+    tooltips: HashMap<ViewId, String>,
+    /// Сколько держать мышь неподвижно до показа подсказки.
+    pub tooltip_delay: Duration,
+    /// Цвет подсказок.
+    pub tooltip_color: Attr,
+    /// Где и с какого момента мышь стоит на месте.
+    hover: Option<(Point, Instant)>,
 }
 
 impl Program {
@@ -175,6 +187,11 @@ impl Program {
             reverse_buttons: false,
             event_monitor: None,
             modal_hook: None,
+            toasts: Vec::new(),
+            tooltips: HashMap::new(),
+            tooltip_delay: DEFAULT_TOOLTIP_DELAY,
+            tooltip_color: DEFAULT_TOOLTIP_COLOR,
+            hover: None,
         }
     }
 
@@ -306,6 +323,83 @@ impl Program {
     pub fn focus(&mut self, id: ViewId) {
         self.ctx.focus(id);
         self.process_requests();
+    }
+
+    // ------------------------------------------------------------------
+    // Уведомления и подсказки
+    // ------------------------------------------------------------------
+
+    /// Показать всплывающее уведомление в правом нижнем углу рабочего
+    /// стола на 4 секунды. Оно не забирает фокус и закрывается само (или
+    /// щелчком мыши). Из представления — [`Ctx::notify`].
+    ///
+    /// ```no_run
+    /// # use tvision::*;
+    /// # fn f(app: &mut Program) {
+    /// app.notify(ToastLevel::Success, "Сохранено", "Файл отчёт.txt записан");
+    /// # }
+    /// ```
+    pub fn notify(&mut self, level: ToastLevel, title: &str, text: &str) {
+        self.show_toast(Toast::new(level, title, text));
+    }
+
+    /// Показать готовое уведомление (своё время показа, цвет).
+    pub fn show_toast(&mut self, t: Toast) {
+        let mut t = t;
+        t.shown = Instant::now();
+        self.toasts.push(t);
+        // Не больше восьми: самые старые уходят.
+        if self.toasts.len() > 8 {
+            self.toasts.remove(0);
+        }
+    }
+
+    /// Уведомления на экране (от старых к новым).
+    pub fn toasts(&self) -> &[Toast] {
+        &self.toasts
+    }
+
+    /// Убрать все уведомления.
+    pub fn clear_toasts(&mut self) {
+        self.toasts.clear();
+    }
+
+    /// Прямоугольники уведомлений на экране.
+    fn toast_rects(&self) -> Vec<Option<Rect>> {
+        let di = self.desktop_index();
+        layout_toasts(&self.toasts, self.group.children[di].vs().bounds())
+    }
+
+    /// Убрать уведомления, время которых вышло.
+    fn expire_toasts(&mut self) {
+        let now = Instant::now();
+        self.toasts.retain(|t| !t.expired(now));
+    }
+
+    /// Подсказка для представления `id`: появляется, если задержать над ним
+    /// мышь. Пустой текст убирает подсказку. Работает для любого
+    /// представления, в том числе внутри диалогов.
+    pub fn set_tooltip(&mut self, id: ViewId, text: &str) {
+        if text.is_empty() {
+            self.tooltips.remove(&id);
+        } else {
+            self.tooltips.insert(id, text.to_string());
+        }
+    }
+
+    /// Подсказка, которая показана сейчас (если мышь задержали над
+    /// представлением с подсказкой).
+    pub fn current_tooltip(&self) -> Option<Tooltip> {
+        let (at, since) = self.hover?;
+        if self.menu.is_some() || self.mouse_buttons != 0 || since.elapsed() < self.tooltip_delay {
+            return None;
+        }
+        // Над уведомлением подсказок нет.
+        if self.toast_rects().iter().flatten().any(|r| r.contains(at)) {
+            return None;
+        }
+        let text = tooltip_in(&self.group, at, &self.tooltips)?;
+        Some(Tooltip { text, at })
     }
 
     /// Завершить главный цикл.
@@ -487,11 +581,19 @@ impl Program {
     }
 
     fn next_event(&mut self) -> Event {
+        self.fire_timers();
+        if !self.toasts.is_empty() {
+            self.expire_toasts();
+        }
         if let Some(e) = self.ctx.queue.pop_front() {
             return e;
         }
         // Пока кнопка мыши нажата — короткий тайм-аут для автоповтора.
-        let timeout = if self.mouse_buttons != 0 { Duration::from_millis(60) } else { Duration::from_millis(100) };
+        let mut timeout = if self.mouse_buttons != 0 { Duration::from_millis(60) } else { Duration::from_millis(100) };
+        // Не ждём ввода дольше, чем до ближайшего таймера.
+        if let Some(t) = self.ctx.next_timer_in() {
+            timeout = timeout.min(t);
+        }
         match self.backend.read(timeout) {
             Some(RawEvent::Key(k)) => Event::KeyDown(k),
             Some(RawEvent::Mouse { pos, buttons, mods, wheel }) => self.convert_mouse(pos, buttons, mods, wheel),
@@ -507,6 +609,55 @@ impl Program {
                     Event::Nothing
                 }
             }
+        }
+    }
+
+    /// Доставляет `cm::TIMER` представлениям, чьи таймеры подошли.
+    fn fire_timers(&mut self) {
+        if self.ctx.timers.is_empty() {
+            return;
+        }
+        let now = Instant::now();
+        let mut due = Vec::new();
+        self.ctx.timers.retain_mut(|t| {
+            if t.deadline > now {
+                return true;
+            }
+            due.push((t.id, t.view));
+            match t.period {
+                Some(p) => {
+                    // Пропущенные срабатывания не копятся.
+                    t.deadline += p;
+                    if t.deadline <= now {
+                        t.deadline = now + p;
+                    }
+                    true
+                }
+                None => false,
+            }
+        });
+        for (tid, vid) in due {
+            self.ctx.depth = 0;
+            self.ctx.owner_sizes.clear();
+            let found = self.group.call_on(vid, &mut self.ctx, &mut |v, ctx| {
+                let mut ev = Event::Broadcast(Message::with(cm::TIMER, Info::Int(tid.0 as i64)));
+                v.handle_event(&mut ev, ctx);
+            });
+            if !found {
+                self.ctx.timers.retain(|t| t.view != vid);
+            }
+            self.ctx.outbox.clear();
+            self.ctx.depth = 0;
+            self.process_requests();
+        }
+    }
+
+    /// Сдвигает часы таймеров на `by` вперёд: сработают все, чей срок
+    /// наступит за это время. Для тестов с `HeadlessBackend`, чтобы не
+    /// ждать по-настоящему; после вызова сделайте `pump`.
+    pub fn advance_timers(&mut self, by: Duration) {
+        for t in &mut self.ctx.timers {
+            t.deadline = t.deadline.checked_sub(by).unwrap_or_else(Instant::now);
         }
     }
 
@@ -563,6 +714,21 @@ impl Program {
                 h.idle(self);
             }
             return;
+        }
+
+        match &ev {
+            Event::MouseMove(m) => self.hover = Some((m.pos, Instant::now())),
+            Event::MouseAuto(_) => {}
+            _ => self.hover = None,
+        }
+        // Щелчок по уведомлению закрывает его и дальше не идёт.
+        if let Event::MouseDown(m) = &ev {
+            let hit = self.toast_rects().iter().position(|r| r.is_some_and(|r| r.contains(m.pos)));
+            if let Some(i) = hit {
+                self.toasts.remove(i);
+                self.after_event(&Event::Nothing);
+                return;
+            }
         }
 
         // Открытое меню перехватывает всё.
@@ -865,6 +1031,20 @@ impl Program {
                 s.draw(&mut dc);
             }
         }
+        // Уведомления и подсказка — поверх всего.
+        let rects = if self.toasts.is_empty() { Vec::new() } else { self.toast_rects() };
+        let tip = self.current_tooltip();
+        {
+            let mut dc = DrawCtx::new(&mut self.screen, &self.palette, &self.ctx.commands);
+            for (t, r) in self.toasts.iter().zip(rects) {
+                if let Some(r) = r {
+                    t.draw(&mut dc, r);
+                }
+            }
+            if let Some(t) = tip {
+                t.draw(&mut dc, self.ctx.screen_size, self.tooltip_color);
+            }
+        }
         let size = self.ctx.screen_size;
         let cursor = if self.menu.is_some() { None } else { self.group.cursor_pos(Point::default(), Rect::new(0, 0, size.x, size.y)) };
         let (pos, ins) = match cursor {
@@ -873,4 +1053,29 @@ impl Program {
         };
         self.backend.flush(&self.screen, pos, ins);
     }
+}
+
+/// Подсказка под точкой `p` (координаты группы `g`): ищем самое глубокое
+/// видимое представление под точкой, у которого есть подсказка, — сначала
+/// заданная через `set_tooltip`, затем `View::tooltip_at`. Верхние
+/// представления (в конце списка детей) проверяются первыми.
+fn tooltip_in(g: &Group, p: Point, reg: &HashMap<ViewId, String>) -> Option<String> {
+    for c in g.children.iter().rev() {
+        let vs = c.vs();
+        if !vs.is_visible() || !vs.bounds().contains(p) {
+            continue;
+        }
+        let local = p - vs.origin;
+        if let Some(inner) = c.as_group() {
+            if let Some(t) = tooltip_in(inner, local, reg) {
+                return Some(t);
+            }
+        }
+        if let Some(t) = reg.get(&vs.id) {
+            return Some(t.clone());
+        }
+        // Верхнее представление под точкой закрывает те, что под ним.
+        return c.tooltip_at(local);
+    }
+    None
 }

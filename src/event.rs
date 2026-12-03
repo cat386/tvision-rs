@@ -371,6 +371,20 @@ pub mod cm {
     /// Разделитель ([`crate::Splitter`]): его передвинули (сообщение,
     /// `Info::Id` разделителя).
     pub const SPLITTER_MOVED: u16 = 68;
+    /// Сработал таймер ([`crate::Ctx::start_timer`]): сообщение получает
+    /// только представление, запустившее таймер; `Info::Int` — номер
+    /// таймера ([`crate::TimerId`]`.0`).
+    pub const TIMER: u16 = 69;
+    /// Ползунок ([`crate::Slider`]): изменилось значение (сообщение,
+    /// `Info::Progress { id, value }`: id ползунка и новое значение).
+    pub const SLIDER_CHANGED: u16 = 70;
+    /// Хлебные крошки ([`crate::Breadcrumbs`]): выбран сегмент пути
+    /// (сообщение, `Info::Progress { id, value }`: id крошек и номер сегмента).
+    pub const BREADCRUMB_SELECTED: u16 = 71;
+    /// Календарь или поле даты ([`crate::Calendar`], [`crate::DatePicker`]):
+    /// изменилась дата (сообщение, `Info::Text { id, text }`: id и дата
+    /// `ГГГГ-ММ-ДД`).
+    pub const DATE_CHANGED: u16 = 72;
     /// Открыть палитру команд ([`crate::CommandPalette`]). Программа
     /// обрабатывает эту команду сама, если её не перехватил обработчик
     /// приложения: достаточно пункта меню или клавиши в строке состояния.
