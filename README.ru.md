@@ -57,6 +57,7 @@ cargo run --example three_panes  # окно, разделённое соедин
 cargo run --example tabs         # вкладки TabView: диалог «Параметры», запрещённая вкладка, TAB_CHANGED
 cargo run --example splitter     # разделители Splitter: части окна двигаются мышью и клавишами
 cargo run --example command_palette  # палитра команд: Ctrl+P, нечёткий поиск по меню, своя палитра
+cargo run --example gallery      # ползунок, дата, автодополнение, пароль, графики, крошки, уведомления, подсказки, таймеры, HexView, DiffView
 cargo run --example app_settings # стандартный диалог «Настройки», файл настроек рядом с программой
 cargo run --example markdown -- README.md  # просмотр Markdown (MarkdownViewer), F3 — открыть файл
 cargo run --example tvdemo  # порт tvdemo: калькулятор, календарь, пятнашки, ASCII, просмотр файлов...

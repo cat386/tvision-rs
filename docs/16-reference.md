@@ -75,6 +75,10 @@
 | `TREE_CHECK_CHANGED` | 66 | `Info::Id` дерева: изменились флажки |
 | `TAB_CHANGED` | 67 | `Info::Text { id, text }`: id вкладок `TabView` и заголовок новой вкладки |
 | `SPLITTER_MOVED` | 68 | `Info::Id` разделителя `Splitter` (получают его соседи) |
+| `TIMER` | 69 | `Info::Int` — номер таймера (`TimerId`); получает только запустившее его представление |
+| `SLIDER_CHANGED` | 70 | `Info::Progress { id, value }`: id ползунка `Slider` и новое значение |
+| `BREADCRUMB_SELECTED` | 71 | `Info::Progress { id, value }`: id крошек `Breadcrumbs` и номер сегмента |
+| `DATE_CHANGED` | 72 | `Info::Text { id, text }`: id `Calendar` / `DatePicker` и дата `ГГГГ-ММ-ДД` |
 | `RECORD_HISTORY` | 60 | — или `Info::Id` строки ввода |
 | `GRAB_DEFAULT` | 61 | — |
 | `RELEASE_DEFAULT` | 62 | — |

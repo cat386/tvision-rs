@@ -157,6 +157,10 @@ name = "tabs"
 test = true
 
 [[example]]
+name = "gallery"
+test = true
+
+[[example]]
 name = "splitter"
 test = true
 

@@ -45,6 +45,7 @@ cargo run --example three_panes  # window split by joined Line separators: tree,
 cargo run --example tabs         # TabView: settings dialog with tabs, disabled tab, TAB_CHANGED
 cargo run --example splitter     # Splitter: panes resized with mouse/keys, min sizes, joined lines
 cargo run --example command_palette  # CommandPalette: Ctrl+P fuzzy search over menu commands, custom palette
+cargo run --example gallery      # Slider, DatePicker, autocomplete, password, charts, spinner, breadcrumbs, toasts, tooltips, timers, HexView, DiffView
 cargo run --example app_settings # standard Settings dialog, settings file next to the executable
 cargo run --example markdown -- README.md  # MarkdownViewer: F3 opens a file
 cargo run --example tvdemo  # full tvdemo port: calculator, calendar, puzzle, ASCII, file viewer…

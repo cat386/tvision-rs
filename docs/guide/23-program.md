@@ -111,6 +111,67 @@ fn countdown(app: &mut Program) -> u16 {
 программу в терминале — например, `vim` — и вернуться),
 `program::DOUBLE_CLICK`.
 
+### Таймеры, уведомления и подсказки
+
+**Таймеры.** `ctx.start_timer(id, задержка)` — через `задержка`
+представление `id` получит сообщение `cm::TIMER` (`Info::Int` — номер
+таймера); `ctx.start_repeating_timer(id, период)` — каждые `период`,
+пока не остановят `ctx.stop_timer(номер)`. Сообщение приходит только
+этому представлению; если его удалили, таймер снимается сам. Точность —
+около 10 мс: цикл событий ждёт ввода не дольше, чем до ближайшего таймера.
+
+```rust
+use std::time::Duration;
+use tvision::*;
+
+/// Часы: обновляются раз в секунду.
+struct Clock {
+    vs: ViewState,
+    timer: Option<TimerId>,
+    ticks: u32,
+}
+
+impl View for Clock {
+    tvision::impl_view_basics!();
+    fn draw(&self, dc: &mut DrawCtx) {
+        dc.write_str(0, 0, &format!("{:>5}", self.ticks), dc.color(1));
+    }
+    fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        if self.timer.is_none() {
+            // Первое событие (например, COMMAND_SET_CHANGED при вставке) — запускаем.
+            self.timer = Some(ctx.start_repeating_timer(self.vs.id, Duration::from_secs(1)));
+        }
+        if self.timer.is_some_and(|t| t.matches(ev)) {
+            self.ticks += 1;
+            ev.clear();
+        }
+    }
+}
+```
+
+Таймер можно запустить и из программы: `app.ctx.start_repeating_timer(id,
+…)`. В тестах на `HeadlessBackend` ждать не нужно:
+`app.advance_timers(задержка)` и затем `app.pump(…)`.
+
+**Уведомления.** `app.notify(ToastLevel::Success, "Сохранено", "Файл
+записан")` показывает в правом нижнем углу рабочего стола уведомление на
+4 секунды: поверх окон, не забирая фокус. Новые — внизу, старые
+поднимаются выше; щелчок закрывает. Уровни: `Info` (`ℹ`, синее),
+`Success` (`✔`, зелёное), `Warning` (`⚠`), `Error` (`✖`, красное). Из
+представления — `ctx.notify(уровень, заголовок, текст)`. Своё время
+показа и цвет: `app.show_toast(Toast::new(…).with_duration(d).with_color(a))`
+(`Duration::ZERO` — пока не закроют). Ещё `toasts()`, `clear_toasts()`.
+
+**Подсказки.** `app.set_tooltip(id, "текст")` — подсказка появится, если
+задержать мышь над представлением `id` (в том числе внутри диалога);
+любая клавиша или щелчок прячет её. Своё представление может давать
+разные подсказки для разных мест, переопределив
+`View::tooltip_at(&self, точка) -> Option<String>`. Поля программы
+`tooltip_delay` (по умолчанию 0,7 с) и `tooltip_color`;
+`current_tooltip()` — какая подсказка видна сейчас (для тестов).
+
+Пример: `cargo run --example gallery`.
+
 ### `modal_hook` — команды из открытого диалога
 
 Пока открыт модальный диалог, `AppHandler` **не вызывается**. Если в

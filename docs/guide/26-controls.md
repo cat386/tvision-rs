@@ -20,6 +20,13 @@
 [`TabView`](#tabview--вкладки) ·
 [`Splitter`](#splitter--разделитель) ·
 [`CommandPalette`](#commandpalette--палитра-команд) ·
+[`Slider`](#slider--ползунок) ·
+[`DatePicker` и `Calendar`](#datepicker-и-calendar--дата) ·
+[`Breadcrumbs`](#breadcrumbs--хлебные-крошки) ·
+[`Sparkline` и `BarChart`](#sparkline-и-barchart--графики) ·
+[`Spinner`](#spinner--индикатор-занятости) ·
+[`HexView`](#hexview--шестнадцатеричный-просмотр) ·
+[`DiffView`](#diffview--сравнение-текстов) ·
 [окна сообщений](#окна-сообщений)
 
 ---
@@ -144,6 +151,28 @@ fn read(app: &Program, id: ViewId) -> String {
 **Клавиши:** ←/→, Home/End, Ctrl+←/→ (по словам), Shift+стрелки
 (выделить), Backspace, Del, Ins (вставка/замена), Ctrl+Y (очистить),
 Ctrl+Ins (копировать), Shift+Ins (вставить), Shift+Del (вырезать).
+
+**Пароль и автодополнение.** `.password()` скрывает символы знаком `•`
+(`.password_mask('*')` — своим): текст нельзя скопировать или вырезать,
+он не попадает в историю, Ctrl+←/→ прыгают сразу к краям. Поле
+`reveal = true` показывает пароль как есть (кнопка «Показать»).
+`.with_suggestions(&[…])` включает автодополнение: пока курсор в конце,
+после текста бледно видно продолжение первого подходящего варианта (без
+учёта регистра); → или End — принять, ↑ ↓ — другой вариант.
+`.with_completer(|текст| …)` — то же со своей функцией вариантов.
+
+```rust
+use tvision::*;
+
+fn login(d: &mut Dialog) -> (ViewId, ViewId) {
+    let city = d.add(InputLine::new(Rect::new(12, 2, 40, 3), 40).with_suggestions(&["Москва", "Мурманск", "Казань"]));
+    let pass = d.add(InputLine::new(Rect::new(12, 4, 40, 5), 64).password());
+    (city, pass)
+}
+```
+
+Методы: `is_password()`, `suggestions()` (подходящие варианты),
+`suggestion()` (показанный), `accept_suggestion()`.
 
 ## `InputLong` — поле для числа
 
@@ -694,6 +723,337 @@ fn goto_window(app: &mut Program, windows: &[(ViewId, String)]) {
 стандартная палитра не откроется — так можно показать свою.
 
 Пример: `cargo run --example command_palette`.
+
+---
+
+## `Slider` — ползунок
+
+**Что это.** Выбор числа из диапазона перетаскиванием: громкость,
+яркость, размер шрифта. Видно и значение, и его место в диапазоне.
+В оригинальном Turbo Vision ползунка нет.
+
+```text
+ ━━━━━━━━━━●─────────  42%
+```
+
+```rust
+use tvision::*;
+
+fn volume(d: &mut Dialog) -> ViewId {
+    let s = d.add(Slider::new(Rect::new(14, 2, 46, 3), 0, 100).with_value(50).with_step(1, 10).with_suffix("%"));
+    d.add(Label::new(Rect::new(2, 2, 13, 3), "~Г~ромкость:", Some(s)));
+    s
+}
+
+fn read(app: &Program, id: ViewId) -> i64 {
+    app.find::<Slider>(id).map(|s| s.value()).unwrap_or(0)
+}
+```
+
+**Клавиши и мышь.** ← ↓ / → ↑ — на шаг, PgDn / PgUp — на «страницу»
+(по умолчанию десятая часть диапазона), Home / End — к краям. Щелчок
+по дорожке ставит значение, ползунок можно тащить, колесо мыши — на шаг.
+
+| Метод | Что |
+|-------|-----|
+| `Slider::new(прямоугольник, мин, макс)` | высота — 1; справа — число |
+| `.with_value(v)`, `value()`, `set_value(v)` | значение |
+| `.with_step(шаг, страница)` | шаги клавиш |
+| `.with_suffix("%")`, `.hide_value()` | приписка к числу, без числа |
+| данные для диалога | `Value::Int(значение)` |
+
+**Сообщение.** При каждом изменении владельцу рассылается
+`cm::SLIDER_CHANGED` с `Info::Progress { id, value }`.
+
+**Реже:** `range()`, `change(v, ctx)` (изменить и разослать сообщение),
+поля `step`, `page`, `show_value`, `suffix`; палитра `SLIDER_PALETTE`.
+
+Пример: `cargo run --example gallery` (вкладка «Ввод»).
+
+---
+
+## `DatePicker` и `Calendar` — дата
+
+**Что это.** `DatePicker` — поле даты с кнопкой `▼`: ↓, пробел, F4 или
+щелчок открывают под полем календарь. `Calendar` — сама сетка месяца,
+её можно поставить в окно и без поля. `Date` — дата с календарной
+арифметикой без внешних библиотек.
+
+```text
+ [03.12.2026   ▼]   ‹   Декабрь 2026   ›
+                    Пн Вт Ср Чт Пт Сб Вс
+                        1  2  3  4  5  6
+```
+
+```rust
+use tvision::*;
+
+fn deadline(d: &mut Dialog) -> ViewId {
+    let today = Date::today();
+    let id = d.add(DatePicker::new(Rect::new(12, 2, 27, 3), today.add_days(7)).with_range(today, today.add_years(1)));
+    d.add(Label::new(Rect::new(2, 2, 11, 3), "~С~рок:", Some(id)));
+    id
+}
+
+fn dates() {
+    let d = Date::new(2026, 1, 31).unwrap();
+    assert_eq!(d.add_months(1), Date::new(2026, 2, 28).unwrap()); // конец месяца
+    assert_eq!(d.weekday(), 5); // 0 — понедельник, 5 — суббота
+    assert_eq!(d.format(DateFormat::Dmy), "31.01.2026");
+    assert_eq!(Date::parse("2026-01-31"), Some(d));
+}
+```
+
+**Клавиши.** В поле: ↓ / Alt+↓ / F4 / пробел — календарь, `+` / `-` —
+день, PgUp / PgDn — месяц, `T` — сегодня. В календаре: ← → — день,
+↑ ↓ — неделя, PgUp / PgDn — месяц, Ctrl+PgUp / Ctrl+PgDn — год,
+Home / End — начало и конец месяца, `T` — сегодня; Enter или двойной
+щелчок — выбрать, Esc — отмена. Щелчок по `‹` `›` и колесо мыши листают
+месяцы.
+
+| Тип / метод | Что |
+|-------------|-----|
+| `DatePicker::new(прямоугольник, дата)` | поле даты (высота 1, ширина от 13) |
+| `.with_format(DateFormat::Iso)` | вид даты: `Dmy` (03.12.2026), `Iso`, `Mdy` |
+| `.with_range(мин, макс)` | допустимые даты |
+| `date()`, `set_date(d)` | дата |
+| `Calendar::new(точка, дата)` | сетка 21 × 8 (`CALENDAR_SIZE`) |
+| `Date::new(г, м, д)`, `Date::today()`, `Date::parse(s)` | дата (`None`, если такой нет) |
+| `add_days`, `add_months`, `add_years`, `weekday`, `is_weekend` | арифметика |
+| `first_of_month`, `last_of_month`, `to_days`, `from_days` | ещё арифметика |
+| данные для диалога | `Value::Str("ГГГГ-ММ-ДД")` |
+
+**Сообщение.** При смене даты владельцу рассылается `cm::DATE_CHANGED`
+с `Info::Text { id, text }` — дата в виде `ГГГГ-ММ-ДД`.
+
+**Реже:** `CalendarPopup` — выпадающее окно с календарём; функции
+`days_in_month`, `is_leap_year`, `month_name`, `weekday_names` (на
+языке надписей, см. `locale`); поля `min`, `max`, `today` календаря;
+палитры `CALENDAR_PALETTE`, `DATE_PICKER_PALETTE`. Неделя начинается с
+понедельника.
+
+---
+
+## `Breadcrumbs` — хлебные крошки
+
+**Что это.** Путь из сегментов, по которым щёлкают, чтобы подняться на
+уровень выше: файловый менеджер, справка, вложенные настройки. Если
+путь не помещается, начало сворачивается в `…`.
+
+```text
+ C: › Users › Гость › Документы
+```
+
+```rust
+use tvision::*;
+
+fn path_bar(w: &mut Window) -> ViewId {
+    w.add(Breadcrumbs::from_path(Rect::new(1, 1, 60, 2), "C:/Users/Гость/Документы"))
+}
+
+/// Обработчик своего окна: крошки только сообщают номер сегмента,
+/// а что делать — решает программа.
+fn on_crumb(w: &mut Window, ev: &Event, crumbs: ViewId) {
+    if let Some(Message { command: cm::BREADCRUMB_SELECTED, info: Info::Progress { id, value } }) = ev.broadcast() {
+        if *id == crumbs {
+            if let Some(b) = w.group.find_mut::<Breadcrumbs>(crumbs) {
+                let path = b.path_to(*value as usize); // "C:/Users"
+                b.truncate(*value as usize);
+                let _ = path; // перейти в каталог…
+            }
+        }
+    }
+}
+```
+
+**Клавиши и мышь.** ← → Home End — выбрать сегмент, Enter или пробел —
+перейти к нему; щелчок по сегменту — сразу перейти.
+
+| Метод | Что |
+|-------|-----|
+| `Breadcrumbs::new(прямоугольник, &["C:", "Users"])` | крошки из сегментов |
+| `Breadcrumbs::from_path(прямоугольник, путь)` | из пути (`/` и `\`) |
+| `.with_separator(" / ")` | свой разделитель (по умолчанию ` › `) |
+| `segments()`, `set_segments(v)`, `set_path(p)` | сегменты |
+| `push(s)`, `truncate(i)` | спуститься / подняться |
+| `path_to(i)` | путь до сегмента `i` через `/` |
+
+**Сообщение.** `cm::BREADCRUMB_SELECTED` с `Info::Progress { id, value }`
+— номер сегмента от нуля.
+
+**Реже:** `current()`, `segment_at(x)`; палитра `BREADCRUMBS_PALETTE`.
+
+---
+
+## `Sparkline` и `BarChart` — графики
+
+**Что это.** Маленькие графики из символов блоков с точностью до 1/8
+клетки. `Sparkline` — ряд значений столбиками `▁▂▄█` (одна строка или
+несколько), удобна для «живых» данных: загрузка, скорость сети.
+`BarChart` — горизонтальные столбики с подписями и числами.
+
+```text
+ ▂▆▆▄▄██▇▇█████▆▄▅        Москва   ████████████▌ 12.5
+                          Казань   ██████▏        6.1
+```
+
+```rust
+use tvision::*;
+
+fn charts(w: &mut Window) -> ViewId {
+    let cpu = w.add(Sparkline::new(Rect::new(1, 1, 40, 3)).with_range(0.0, 100.0));
+    w.add(BarChart::new(Rect::new(1, 4, 40, 7)).with_bars(&[("Москва", 12.5), ("Казань", 6.1), ("Самара", 4.8)]).with_format(1, ""));
+    cpu
+}
+
+/// Новое значение — справа, старые сдвигаются влево.
+fn tick(app: &mut Program, cpu: ViewId, value: f64) {
+    if let Some(s) = app.find_mut::<Sparkline>(cpu) {
+        s.push(value);
+    }
+}
+```
+
+| Метод | Что |
+|-------|-----|
+| `Sparkline::new(прямоугольник)` | пустой график; видны последние значения по ширине |
+| `.with_values(&[…])`, `set_values`, `push(v)`, `values()` | значения |
+| `.with_range(мин, макс)` | постоянная шкала (иначе — по наибольшему видимому) |
+| `BarChart::new(прямоугольник)` | строка на столбик |
+| `.with_bars(&[("подпись", значение)])`, `set(подпись, значение)` | столбики |
+| `.with_max(m)`, `.with_format(знаков, приписка)` | шкала и вид чисел |
+| `.with_color(атрибут)` | свой цвет (у `Sparkline` и у отдельного `Bar`) |
+
+**Реже:** `render_text()` (текст графика — для тестов), поля
+`capacity` (сколько значений хранить), `bars`, `show_values`; тип `Bar`;
+палитра `CHART_PALETTE`. Обновлять «живой» график удобно таймером — см.
+[таймеры](23-program.md#таймеры-уведомления-и-подсказки).
+
+---
+
+## `Spinner` — индикатор занятости
+
+**Что это.** Крутящийся значок и надпись — когда длительность работы
+неизвестна: «Подключение…», «Поиск…». Значок меняется по часам, а
+программа перерисовывает экран около десяти раз в секунду, так что
+анимация идёт сама.
+
+```rust
+use tvision::*;
+
+fn busy(d: &mut Dialog) -> ViewId {
+    d.add(Spinner::new(Rect::new(2, 2, 30, 3), "Подключение…").with_style(SpinnerStyle::Dots))
+}
+
+fn done(app: &mut Program, id: ViewId, ok: bool) {
+    if let Some(s) = app.find_mut::<Spinner>(id) {
+        s.finish(ok, if ok { "Подключено" } else { "Нет связи" }); // ✔ или ✖
+    }
+}
+```
+
+Стили `SpinnerStyle`: `Dots` (`⠋⠙⠹`), `Line` (`|/-\`, для любого
+шрифта), `Circle` (`◐◓◑◒`), `Bars` (`▁▃▅▇`). Методы: `start(текст)`,
+`stop()`, `finish(успех, текст)`, `is_running()`, `state()`, `glyph()`.
+
+---
+
+## `HexView` — шестнадцатеричный просмотр
+
+**Что это.** Байты в три колонки: смещение, байты в шестнадцатеричном
+виде и те же байты как текст. Число байт в строке подбирается по
+ширине (32, 16, 8 или 4). С `editable()` байты можно менять: цифрами
+`0-9 A-F` в средней колонке или символами в правой; изменённые
+выделяются цветом.
+
+```text
+00000000  D0 9F D1 80 D0 B8 D0 B2  D0 B5 D1 82 2C 20 54 75  ........,.Tu
+```
+
+```rust
+use tvision::*;
+
+fn hex_window(bytes: Vec<u8>) -> Window {
+    let mut w = Window::new(Rect::new(0, 0, 80, 20), "Байты", 0);
+    let sb = w.standard_scroll_bar(true);
+    let mut h = HexView::new(w.interior(), bytes, Some(sb)).editable();
+    h.vs.grow_mode = gf::GROW_HI_X | gf::GROW_HI_Y;
+    w.add(h);
+    w
+}
+```
+
+**Клавиши:** стрелки, PgUp / PgDn, Home / End (строка), Ctrl+Home /
+Ctrl+End (все данные); щелчок ставит курсор на байт.
+
+| Метод | Что |
+|-------|-----|
+| `HexView::new(прямоугольник, байты, полоса)` | просмотр |
+| `.editable()`, `.with_row(n)` | правка, байтов в строке |
+| `data()`, `set_bytes(v)` | данные |
+| `cursor()`, `goto(смещение)` | курсор |
+| `is_modified()`, `modified()` | что изменено |
+
+**Реже:** `row_len()`, `line_text(строка)`, поле `scroller`; палитра
+`HEX_VIEW_PALETTE`.
+
+---
+
+## `DiffView` — сравнение текстов
+
+**Что это.** Два текста рядом, строка к строке: совпавшие напротив друг
+друга, удалённые (`-`) слева, добавленные (`+`) справа, изменённые
+(`~`) — в обеих половинах. Строки сопоставляются по наибольшей общей
+подпоследовательности (LCS). Обе половины прокручиваются вместе.
+
+```text
+ 1   fn main() {        │ 1   fn main() {
+ 2 ~     a();           │ 2 ~     b();
+                        │ 3 +     c();
+ 3   }                  │ 4   }
+```
+
+```rust
+use tvision::*;
+
+fn compare(old: &str, new: &str) -> Window {
+    let mut w = Window::new(Rect::new(0, 0, 80, 20), "Сравнение", 0);
+    let sb = w.standard_scroll_bar(true);
+    let mut d = DiffView::new(w.interior(), old, new, None, Some(sb));
+    d.vs.grow_mode = gf::GROW_HI_X | gf::GROW_HI_Y;
+    let (added, removed, changed) = d.stats();
+    w.add(d);
+    let _ = (added, removed, changed);
+    w
+}
+
+fn count() {
+    // Сравнение без показа.
+    let rows = diff_lines(&["a", "b", "c"], &["a", "c", "d"]);
+    assert_eq!(rows.iter().filter(|r| r.kind == DiffKind::Added).count(), 1);
+}
+```
+
+**Клавиши:** ↑ ↓ PgUp PgDn — прокрутка, ← → — по горизонтали,
+Ctrl+Home / Ctrl+End — начало и конец, F8 / Shift+F8 (или `n` / `p`) — к
+следующему / предыдущему изменению.
+
+| Метод | Что |
+|-------|-----|
+| `DiffView::new(прямоугольник, старый, новый, гор_полоса, верт_полоса)` | сравнение |
+| `set_texts(старый, новый)` | новые тексты |
+| `stats()` | (добавлено, удалено, изменено) |
+| `hunks()`, `jump(вперёд)` | блоки изменений и переход к ним |
+| `rows()` | строки сравнения (`DiffRow { kind, left, right }`) |
+| `diff_lines(&a, &b)` | сравнение без показа |
+| поле `colors` | `DiffColors { added, removed, changed, filler }` |
+
+**Реже:** `DEFAULT_DIFF_COLORS`, `DIFF_MAX_CELLS` (для очень больших
+текстов совпадения ищутся только в начале и конце), `diff_right_x(w)`,
+палитра `DIFF_VIEW_PALETTE`.
+
+Пример всех виджетов этой страницы ниже `CommandPalette`:
+`cargo run --example gallery`.
 
 ---
 

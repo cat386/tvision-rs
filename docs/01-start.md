@@ -183,6 +183,7 @@ fn ask(app: &mut Program) {
 | `cargo run --example tabs` | вкладки (`TabView`): диалог «Параметры» из нескольких страниц, запрещённая вкладка, сообщение `cm::TAB_CHANGED` |
 | `cargo run --example splitter` | разделители (`Splitter`): части окна двигаются мышью и клавишами, наименьшие размеры, журнал сдвигов |
 | `cargo run --example command_palette` | палитра команд (`CommandPalette`): Ctrl+P — поиск команды меню по названию, своя палитра «перейти к окну» |
+| `cargo run --example gallery` | галерея новых виджетов на вкладках: автодополнение и пароль, `DatePicker`, `Slider`, графики `Sparkline`/`BarChart` на таймере, `Spinner`, `Breadcrumbs`, уведомления и подсказки, `HexView`, `DiffView` |
 | `cargo run --example mvc_contacts` | контакты на каркасе MVC: записи в JSON или в SQLite (`--features sqlite -- файл.db`) |
 | `cargo run --example mvc_todo`, `mvc_books`, `mvc_csv` | MVC: свои команды над моделью, своё окно с поиском и сводкой, своё хранилище в CSV |
 | `cargo run --example sqlite_query --features sqlite` | консоль SQL: запрос сверху, результат в таблице |
