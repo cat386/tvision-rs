@@ -4,8 +4,8 @@
 //! (`unixcon.cpp`, `win32con.cpp`, `ansiwrit.cpp`, `termio.cpp` ...).
 //!
 //! Программа работает с терминалом только через трейт [`Backend`]:
-//! * [`unix::UnixBackend`] — Linux/macOS/BSD: termios + ANSI-последовательности;
-//! * [`windows::WindowsBackend`] — консоль Windows 10+: Console API для ввода,
+//! * `unix::UnixBackend` — Linux/macOS/BSD: termios + ANSI-последовательности;
+//! * `windows::WindowsBackend` — консоль Windows 10+: Console API для ввода,
 //!   VT-последовательности для вывода;
 //! * [`HeadlessBackend`] — «невидимый» терминал для тестов: события задаются
 //!   скриптом, а результат отрисовки можно прочитать как текст.

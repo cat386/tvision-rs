@@ -9,7 +9,7 @@
 //!
 //! Что показывает (урок 12, рецепты 8–9):
 //! * `tvision::sqlite` напрямую, без MVC: `query_rows` с именами
-//!   столбцов, `changes()` для `INSERT`/`UPDATE`/`DELETE`;
+//!   столбцов, `total_changes()`/`changes()` для `INSERT`/`UPDATE`/`DELETE`;
 //! * результат произвольной формы в `Table` через `VecTableModel`;
 //! * окно из двух частей (строка ввода + таблица), Enter в строке —
 //!   выполнить запрос.
@@ -49,9 +49,13 @@ pub enum Outcome {
 
 /// Выполнить один запрос.
 pub fn run_sql(db: &Connection, sql: &str) -> Result<Outcome, String> {
+    let before = db.total_changes();
     let rows = db.query_rows(sql, &[]).map_err(|e| e.to_string())?;
     if rows.columns.is_empty() {
-        Ok(Outcome::Changed(db.changes()))
+        // `changes()` помнит последнюю INSERT/UPDATE/DELETE, даже если
+        // сейчас выполнили CREATE: сверяемся с общим счётчиком.
+        let changed = if db.total_changes() == before { 0 } else { db.changes() };
+        Ok(Outcome::Changed(changed))
     } else {
         Ok(Outcome::Table(rows))
     }
@@ -250,6 +254,8 @@ mod tests {
         assert_eq!(r.columns, ["name"]);
         assert_eq!(r.rows[0], [SqlValue::Text("Россия".into())]);
         assert_eq!(run_sql(&db, "UPDATE cities SET population = 0 WHERE country_id = 1").unwrap(), Outcome::Changed(3));
+        assert_eq!(run_sql(&db, "CREATE INDEX ix ON cities (name)").unwrap(), Outcome::Changed(0), "DDL ничего не меняет");
+        assert!(run_sql(&db, "DELETE FROM cities; DELETE FROM countries").is_err(), "несколько команд — ошибка");
         assert!(run_sql(&db, "SELECT * FROM нет").unwrap_err().contains("no such table"));
     }
 

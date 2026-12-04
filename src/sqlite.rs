@@ -69,6 +69,7 @@ extern "C" {
     fn sqlite3_column_bytes(stmt: *mut Stmt, i: c_int) -> c_int;
     fn sqlite3_column_name(stmt: *mut Stmt, i: c_int) -> *const c_char;
     fn sqlite3_changes(db: *mut Sqlite3) -> c_int;
+    fn sqlite3_total_changes(db: *mut Sqlite3) -> c_int;
     fn sqlite3_last_insert_rowid(db: *mut Sqlite3) -> i64;
 }
 
@@ -213,18 +214,50 @@ impl Connection {
         SqlError { code, msg: self.errmsg() }
     }
 
-    fn prepare(&self, sql: &str, params: &[SqlValue]) -> Result<Statement<'_>, SqlError> {
-        let c = CString::new(sql).map_err(|_| SqlError { code: -1, msg: "нулевой байт в тексте SQL".into() })?;
+    /// Подготовить первую команду из текста `sql` (C-строка с нулём на
+    /// конце). Возвращает команду (`None` — в тексте только пробелы,
+    /// комментарии или пустая `;`) и указатель на остаток текста.
+    ///
+    /// # Safety
+    /// `sql` указывает на C-строку с нулём на конце, живущую дольше
+    /// возвращённого остатка.
+    unsafe fn prepare_raw(&self, sql: *const c_char) -> Result<(Option<Statement<'_>>, *const c_char), SqlError> {
         let mut st = ptr::null_mut();
-        // SAFETY: строка с нулём на конце, n = -1.
-        let rc = unsafe { sqlite3_prepare_v2(self.db, c.as_ptr(), -1, &mut st, ptr::null_mut()) };
+        let mut tail = ptr::null();
+        // SAFETY: по контракту функции sql — C-строка с нулём; n = -1.
+        let rc = unsafe { sqlite3_prepare_v2(self.db, sql, -1, &mut st, &mut tail) };
+        let stmt = if st.is_null() { None } else { Some(Statement { conn: self, st }) };
         if rc != SQLITE_OK {
             return Err(self.err(rc));
         }
-        if st.is_null() {
+        Ok((stmt, tail))
+    }
+
+    /// Подготовить ровно одну команду. Если после неё в тексте есть ещё
+    /// команды — ошибка (иначе они молча не выполнились бы).
+    fn prepare(&self, sql: &str, params: &[SqlValue]) -> Result<Statement<'_>, SqlError> {
+        let c = CString::new(sql).map_err(|_| SqlError { code: -1, msg: "нулевой байт в тексте SQL".into() })?;
+        // SAFETY: c живёт до конца функции, остаток указывает внутрь c.
+        let (stmt, mut tail) = unsafe { self.prepare_raw(c.as_ptr())? };
+        let Some(stmt) = stmt else {
             return Err(SqlError { code: -1, msg: "пустой запрос".into() });
+        };
+        // В остатке допустимы только пробелы, комментарии и пустые `;`.
+        // SAFETY: tail указывает внутрь c (или на её завершающий ноль).
+        while unsafe { *tail } != 0 {
+            // SAFETY: tail — остаток той же C-строки c.
+            let (extra, next) = unsafe { self.prepare_raw(tail)? };
+            if extra.is_some() {
+                return Err(SqlError {
+                    code: -1, msg: "в запросе несколько команд: выполняйте их по одной или через execute_batch".into()
+                });
+            }
+            if next == tail {
+                break;
+            }
+            tail = next;
         }
-        let stmt = Statement { conn: self, st };
+        let st = stmt.st;
         for (i, p) in params.iter().enumerate() {
             let i = (i + 1) as c_int;
             // SAFETY: st подготовлен; текст копируется (SQLITE_TRANSIENT).
@@ -244,20 +277,40 @@ impl Connection {
     }
 
     /// Выполнить команду без результата (`CREATE`, `INSERT`, `UPDATE`,
-    /// `DELETE`…). Возвращает число изменённых строк.
+    /// `DELETE`…). Возвращает число изменённых строк: для команд, которые
+    /// ничего не меняют (`CREATE`, `SELECT`…), — 0.
+    ///
+    /// Текст должен содержать одну команду; несколько команд, разделённых
+    /// `;`, — ошибка (для них есть [`Connection::execute_batch`]).
     pub fn execute(&self, sql: &str, params: &[SqlValue]) -> Result<usize, SqlError> {
         let st = self.prepare(sql, params)?;
+        let before = self.total_changes();
         // Строки результата не нужны — просто доходим до конца.
         while st.step()? {}
         drop(st);
-        // SAFETY: db открыта.
-        Ok(unsafe { sqlite3_changes(self.db) } as usize)
+        // `sqlite3_changes` хранит счёт последней INSERT/UPDATE/DELETE и не
+        // сбрасывается командами вроде CREATE, поэтому сверяемся с общим
+        // счётчиком: не изменился — команда ничего не меняла.
+        Ok(if self.total_changes() == before { 0 } else { self.changes() })
     }
 
     /// Выполнить несколько команд, разделённых `;` (без параметров).
+    /// Текст разбирает сам SQLite, поэтому `;` внутри строк и комментариев
+    /// не мешает. При ошибке следующие команды не выполняются.
     pub fn execute_batch(&self, sql: &str) -> Result<(), SqlError> {
-        for part in split_statements(sql) {
-            self.execute(&part, &[])?;
+        let c = CString::new(sql).map_err(|_| SqlError { code: -1, msg: "нулевой байт в тексте SQL".into() })?;
+        let mut rest = c.as_ptr();
+        // SAFETY: rest указывает внутрь c (или на её завершающий ноль).
+        while unsafe { *rest } != 0 {
+            // SAFETY: rest — остаток C-строки c, которая живёт до конца функции.
+            let (stmt, next) = unsafe { self.prepare_raw(rest)? };
+            if let Some(st) = stmt {
+                while st.step()? {}
+            }
+            if next == rest {
+                break;
+            }
+            rest = next;
         }
         Ok(())
     }
@@ -296,6 +349,13 @@ impl Connection {
     pub fn changes(&self) -> usize {
         // SAFETY: db открыта.
         unsafe { sqlite3_changes(self.db) as usize }
+    }
+
+    /// Сколько строк изменено всеми командами с открытия соединения.
+    /// Разница «до/после» показывает, изменил ли что-то запрос.
+    pub fn total_changes(&self) -> usize {
+        // SAFETY: db открыта.
+        unsafe { sqlite3_total_changes(self.db) as usize }
     }
 
     /// Номер (`rowid`) последней вставленной строки.
@@ -377,33 +437,6 @@ impl Drop for Statement<'_> {
     }
 }
 
-/// Разбить текст на команды по `;` вне строк в кавычках.
-fn split_statements(sql: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut quote: Option<char> = None;
-    for c in sql.chars() {
-        match quote {
-            Some(q) if c == q => quote = None,
-            Some(_) => {}
-            None if c == '\'' || c == '"' => quote = Some(c),
-            None if c == ';' => {
-                if !cur.trim().is_empty() {
-                    out.push(cur.trim().to_string());
-                }
-                cur.clear();
-                continue;
-            }
-            None => {}
-        }
-        cur.push(c);
-    }
-    if !cur.trim().is_empty() {
-        out.push(cur.trim().to_string());
-    }
-    out
-}
-
 /// Экранировать имя таблицы или столбца для текста SQL: `"имя"`.
 pub fn quote_ident(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
@@ -457,8 +490,60 @@ mod tests {
     }
 
     #[test]
-    fn split_and_quote() {
-        assert_eq!(split_statements("a; b ';' c ;; d"), vec!["a", "b ';' c", "d"]);
+    fn quote() {
         assert_eq!(quote_ident("a\"b"), "\"a\"\"b\"");
+    }
+
+    fn count(db: &Connection, table: &str) -> i64 {
+        db.query(&format!("SELECT count(*) FROM {table}"), &[]).unwrap()[0][0].as_i64().unwrap()
+    }
+
+    #[test]
+    fn several_statements_are_rejected_not_dropped() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute("CREATE TABLE t (x INTEGER)", &[]).unwrap();
+        let e = db.execute("INSERT INTO t VALUES (1); INSERT INTO t VALUES (2)", &[]).unwrap_err();
+        assert!(e.msg.contains("несколько команд"), "{}", e);
+        assert_eq!(count(&db, "t"), 0, "ничего не выполнено");
+        assert!(db.query("SELECT 1; SELECT 2", &[]).is_err());
+        // Хвост из пробелов, комментариев и пустых `;` допустим.
+        assert_eq!(db.execute("INSERT INTO t VALUES (1);  -- готово\n /* конец */ ;;", &[]).unwrap(), 1);
+        assert_eq!(db.query("SELECT x FROM t; -- конец", &[]).unwrap().len(), 1);
+        // Только комментарий — пустой запрос.
+        assert!(db.execute("-- ничего", &[]).is_err());
+        // Ошибка в хвосте не пропускается.
+        assert!(db.execute("INSERT INTO t VALUES (3); SELEKT", &[]).is_err());
+    }
+
+    #[test]
+    fn batch_with_comments_and_quotes() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE t (s TEXT); -- don't stop here
+             /* it's ; a comment */ INSERT INTO t VALUES ('a;b');
+             INSERT INTO t VALUES ('it''s');;
+             INSERT INTO t VALUES (\"x\" = \"x\") -- без ; в конце",
+        )
+        .unwrap();
+        let rows = db.query("SELECT s FROM t ORDER BY rowid", &[]).unwrap();
+        let got: Vec<String> = rows.iter().map(|r| r[0].to_text()).collect();
+        assert_eq!(got, vec!["a;b", "it's", "1"]);
+        // Ошибка останавливает батч: команды после неё не выполняются.
+        assert!(db.execute_batch("INSERT INTO t VALUES ('y'); SELEKT; INSERT INTO t VALUES ('z')").is_err());
+        assert_eq!(count(&db, "t"), 4);
+        db.execute_batch("").unwrap();
+        db.execute_batch("  -- только комментарий").unwrap();
+    }
+
+    #[test]
+    fn execute_counts_only_its_own_changes() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute("CREATE TABLE t (x INTEGER)", &[]).unwrap();
+        assert_eq!(db.execute("INSERT INTO t VALUES (1), (2), (3)", &[]).unwrap(), 3);
+        assert_eq!(db.execute("CREATE INDEX i ON t (x)", &[]).unwrap(), 0);
+        assert_eq!(db.execute("SELECT 1", &[]).unwrap(), 0);
+        assert_eq!(db.execute("UPDATE t SET x = 0 WHERE x > 5", &[]).unwrap(), 0);
+        assert_eq!(db.execute("DELETE FROM t WHERE x < 3", &[]).unwrap(), 2);
+        assert_eq!(db.total_changes(), 5);
     }
 }
