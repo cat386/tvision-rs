@@ -1,4 +1,4 @@
-# Сборка и тесты tvision-rs (workspace: tvision, tvcreator, tvtheme).
+# Сборка и тесты tvision-rs (workspace: tvision, tvcreator, tvtheme, tvision-sql).
 # Примеры agent-harness и qwen-agent — отдельные манифесты, в CI не входят.
 
 name: CI
@@ -74,6 +74,9 @@ jobs:
 
       - name: cargo test --all-targets --features sqlite
         run: cargo test --all-targets --features sqlite
+
+      - name: cargo test -p tvision-sql (слой баз данных)
+        run: cargo test -p tvision-sql --all-targets
 
   lint:
     name: fmt & clippy

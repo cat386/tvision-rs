@@ -1,0 +1,32 @@
+[package]
+name = "tvision-sql"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+description = "Слой баз данных для tvision-rs по образцу Qt SQL: соединение, запросы, модели для Table"
+license = "MIT"
+
+# Внешних крейтов нет, как и у самой tvision-rs. Драйвер SQLite — поверх
+# tvision::sqlite (нужна системная libsqlite3); другие СУБД — отдельные
+# крейты с типом, реализующим `Driver`.
+[dependencies]
+tvision-rs = { path = "../.." }
+
+[features]
+default = ["sqlite"]
+# Драйвер SQLite (URL `sqlite:путь` и `sqlite::memory:`).
+sqlite = ["tvision-rs/sqlite"]
+
+[lib]
+name = "tvision_sql"
+path = "src/lib.rs"
+
+[[example]]
+name = "contacts"
+required-features = ["sqlite"]
+test = true
+
+[[example]]
+name = "sql_console"
+required-features = ["sqlite"]
+test = true

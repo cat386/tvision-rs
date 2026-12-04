@@ -13,7 +13,7 @@ license = "MIT"
 # TVCreator (tools/tvcreator) — отдельный пакет в том же рабочем пространстве:
 # cargo run -p tvcreator, cargo test -p tvcreator.
 [workspace]
-members = [".", "tools/tvcreator", "tools/tvtheme"]
+members = [".", "tools/tvcreator", "tools/tvtheme", "crates/tvision-sql"]
 
 [dependencies]
 
