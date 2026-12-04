@@ -1,9 +1,11 @@
 //! Модели для `Table`: SqlQueryModel и SqlTableModel без экрана.
 
+#![cfg(feature = "sqlite")]
+
 use std::rc::Rc;
 
+use tvision::sql::*;
 use tvision::TableModel;
-use tvision_sql::*;
 
 fn contacts_db() -> Rc<Database> {
     let db = Database::open("sqlite::memory:").unwrap();

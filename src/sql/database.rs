@@ -3,17 +3,17 @@
 
 use std::cell::{Cell, RefCell};
 
-use crate::driver::{builtin, Conn, ConnectOptions, Driver, Features, SavepointOp};
-use crate::error::{ErrorKind, Result, SqlError};
-use crate::params;
-use crate::value::{ColumnInfo, ResultSet, Row, SqlValue, ToSql};
+use crate::sql::driver::{builtin, Conn, ConnectOptions, Driver, Features, SavepointOp};
+use crate::sql::error::{ErrorKind, Result, SqlError};
+use crate::sql::params;
+use crate::sql::value::{ColumnInfo, ResultSet, Row, SqlValue, ToSql};
 
 /// Открытая база данных.
 ///
 /// Владеет соединением; закрывает его, когда исчезает. Реестра соединений
 /// по имени, как в Qt, нет: приложение держит `Rc<Database>` и раздаёт
 /// клоны моделям. `Database` не переносится между потоками — фоновый поток
-/// открывает своё соединение по [`Database::options`] (см. [`crate::QueryJob`]).
+/// открывает своё соединение по [`Database::options`] (см. [`crate::sql::QueryJob`]).
 pub struct Database {
     conn: RefCell<Box<dyn Conn>>,
     opts: ConnectOptions,
@@ -142,7 +142,7 @@ fn savepoint_name(level: u32) -> String {
 /// SQL — кавычки в данных ничего не ломают.
 ///
 /// ```
-/// # use tvision_sql::*;
+/// # use tvision::sql::*;
 /// let db = Database::open("sqlite::memory:").unwrap();
 /// db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, email TEXT)", &[]).unwrap();
 /// db.query("INSERT INTO t (name) VALUES (:name)").bind_named("name", "О'Нил").exec().unwrap();

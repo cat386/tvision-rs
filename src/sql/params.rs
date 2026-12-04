@@ -6,8 +6,8 @@
 //! пропускаются: `':x'` в строке — не параметр. `::` (приведение типа в
 //! PostgreSQL) — тоже не параметр.
 
-use crate::error::{Result, SqlError};
-use crate::value::SqlValue;
+use crate::sql::error::{Result, SqlError};
+use crate::sql::value::SqlValue;
 
 #[derive(Debug, PartialEq)]
 enum Piece {

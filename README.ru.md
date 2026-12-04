@@ -48,6 +48,8 @@ cargo run --example mvc_todo        # задачи: свои команды на
 cargo run --example mvc_books       # книги: своё окно со строкой итогов, поиск Ctrl+F, статистика F9
 cargo run --example mvc_csv         # склад в CSV: своё хранилище (трейт Storage)
 cargo run --example sqlite_query --features sqlite  # консоль SQL: запрос сверху, результат в таблице
+cargo run --example sql_contacts --features sqlite  # tvision::sql: поиск, правка ячеек, Ctrl+S — сохранить в транзакции
+cargo run --example sql_console --features sqlite   # tvision::sql: консоль SQL, чтение файловой базы в фоне
 cargo run --example json_settings   # настройки программы в JSON: значения по умолчанию, чужие ключи
 cargo run --example layout_demo     # раскладки как в Qt: HBox, VBox, Grid, Form, пружины — без координат
 cargo run --example themes          # темы из themes/: меню тем, выбор с предпросмотром (F3)
@@ -126,6 +128,12 @@ cargo test                  # тесты на «невидимом» терми�
 * `tvision::sqlite` — база SQLite через системную `libsqlite3`, запросы с
   параметрами, транзакции; включается признаком `sqlite`:
   `tvision-rs = { git = "…", features = ["sqlite"] }`;
+* `tvision::sql` — слой баз данных по образцу Qt SQL (тот же признак
+  `sqlite`): `Database`, `Query` с параметрами `?` и `:имя`, чтение
+  `Row::get` в нужный тип, `Transaction` с точками сохранения, модели
+  `SqlQueryModel` и `SqlTableModel` для `Table`, `QueryJob` для чтения
+  в фоне, подключаемый `Driver` для других СУБД
+  ([справочник](docs/guide/32-data.md#tvisionsql--слой-баз-данных));
 * `tvision::mvc` — модель, окно-таблица и контроллер: по описанию полей
   (`Schema`, `Field`) получаются таблица, диалог правки с проверкой и
   сохранение каждого изменения в JSON или SQLite (`open_storage` выбирает

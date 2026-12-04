@@ -3,7 +3,9 @@
 //! Сейчас прогоняется на SQLite в памяти и в файле. Драйвер другой СУБД
 //! (отдельный крейт) вызывает `contract(opts)` в своих тестах со своим URL.
 
-use tvision_sql::*;
+#![cfg(feature = "sqlite")]
+
+use tvision::sql::*;
 
 fn contract(opts: ConnectOptions) {
     let db = Database::connect(&opts).unwrap();

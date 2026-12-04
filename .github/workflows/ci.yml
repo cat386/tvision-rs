@@ -1,4 +1,4 @@
-# Сборка и тесты tvision-rs (workspace: tvision, tvcreator, tvtheme, tvision-sql).
+# Сборка и тесты tvision-rs (workspace: tvision, tvcreator, tvtheme).
 # Примеры agent-harness и qwen-agent — отдельные манифесты, в CI не входят.
 
 name: CI
@@ -55,7 +55,7 @@ jobs:
 
       # rust-toolchain.toml просит stable — здесь явно берём 1.90.
       - name: cargo +1.90 check
-        run: cargo +1.90 check --workspace --all-targets
+        run: cargo +1.90 check --workspace --all-targets --features sqlite
 
   test-sqlite:
     name: test (sqlite)
@@ -75,9 +75,6 @@ jobs:
       - name: cargo test --all-targets --features sqlite
         run: cargo test --all-targets --features sqlite
 
-      - name: cargo test -p tvision-sql (слой баз данных)
-        run: cargo test -p tvision-sql --all-targets
-
   lint:
     name: fmt & clippy
     runs-on: ubuntu-latest
@@ -96,4 +93,4 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: cargo clippy
-        run: cargo clippy --all-targets --workspace -- -D warnings
+        run: cargo clippy --all-targets --workspace --features sqlite -- -D warnings

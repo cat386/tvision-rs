@@ -8801,6 +8801,91 @@ fn books() {
 «SQLite (1): near "SELEKT": syntax error». `Rows` — результат
 `query_rows`: поля `columns` (имена) и `rows`.
 
+## `tvision::sql` — слой баз данных
+
+**Что это.** Слой баз данных по образцу Qt SQL поверх `Connection`:
+соединение, запросы с параметрами, транзакции и модели, которые
+показывает обычный виджет `Table`. Включается тем же признаком `sqlite`.
+Примеры — `sql_contacts` и `sql_console`.
+
+| Qt                | `tvision::sql`                           |
+|-------------------|------------------------------------------|
+| `QSqlDatabase`    | `Database` — владеет соединением         |
+| `QSqlQuery`       | `Query` → `ResultSet` / `Row`            |
+| `QSqlDriver`      | `Driver` + `Conn`                        |
+| `QSqlQueryModel`  | `SqlQueryModel` — результат запроса      |
+| `QSqlTableModel`  | `SqlTableModel` — правка по ключу        |
+
+```rust
+use std::rc::Rc;
+use tvision::sql::*;
+use tvision::*;
+
+let db = Rc::new(Database::open("sqlite:контакты.db")?);
+
+// Запрос с параметрами: значения отдельно от текста SQL.
+let row = db.query("SELECT name, email FROM contacts WHERE id = :id").bind_named("id", 7).fetch_one()?;
+let name: String = row.get("name")?;
+let email: Option<String> = row.get("email")?; // NULL → None
+
+// Результат запроса — в Table.
+let found = SqlQueryModel::new();
+found.set_query(db.query("SELECT name, phone FROM contacts WHERE name LIKE ?").bind("А%"))?;
+let table = Table::new(bounds, Box::new(found.clone()), Some(v), Some(h));
+
+// Таблица с правкой: изменения — по первичному ключу, в транзакции.
+let contacts = SqlTableModel::new(db.clone(), "contacts")?;
+contacts.select()?;
+let table = Table::new(bounds, Box::new(contacts.clone()), None, None).editable(true);
+// … пользователь правит ячейки …
+contacts.submit_all()?; // ошибка — откат, правки остаются (revert_all — отменить)
+```
+
+URL базы: `sqlite:путь/к/файлу.db` (файл создаётся, если его нет) или
+`sqlite::memory:` (база в памяти). Пустой путь — ошибка.
+
+**Транзакции.** `let tx = db.transaction()?; …; tx.commit()?;` — без
+`commit` (в том числе при выходе по `?`) изменения откатываются.
+Транзакция внутри транзакции — точка сохранения (`SAVEPOINT`). Если
+внешнюю транзакцию закрыть раньше вложенной, откатываются обе.
+
+**Ошибки.** `SqlError { kind, code, message, sql }`; по `kind`
+(`Constraint`, `Busy`, `Conflict`, `NoRows`, `Syntax`, `Type`…) программа
+решает, что сказать пользователю. Это свой тип модуля `sql`, не
+`tvision::sqlite::SqlError`.
+
+**Как обновляется экран.** Модели — «ручки» над общим состоянием
+(`Clone`): одна копия в `Table`, другая у окна. `Table` спрашивает модель
+только о видимых ячейках и об изменениях сама не узнаёт. Модели
+увеличивают `revision()` при каждом изменении данных; окно в
+`AppHandler::idle` сравнивает его с запомненным и вызывает
+`Table::refresh()`. Почему значение ячейки не принято (не число, пустое
+обязательное поле, нарушен `UNIQUE` при `EditStrategy::OnFieldChange`),
+говорит `SqlTableModel::last_error()`.
+
+**Долгие запросы.** Цикл событий однопоточный: запрос в обработчике
+команды останавливает перерисовку и клавиши.
+`QueryJob::spawn(db.options().clone(), sql, params, limit)` выполняет
+чтение в потоке со своим соединением; результат забирается в `idle`
+(`job.poll()`), `job.cancel()` — отменить. База в памяти видна только
+своему соединению — её читают синхронно (`QueryJob` для неё сразу
+возвращает ошибку; проверка — `opts.is_in_memory()`).
+
+**Другие СУБД.** Драйвер — тип с `Driver` (фабрика соединений) и `Conn`
+(соединение): выполнить, прочитать, транзакция и точки сохранения,
+таблицы и столбцы, заполнитель параметра (`?` или `$1`), кавычки имён,
+возможности (`Features`). Драйверы с внешними зависимостями (PostgreSQL)
+— отдельными крейтами: `Database::open_with(&PgDriver,
+ConnectOptions::new("postgres://…"))`. Набор проверок контракта —
+`tests/sql_contract.rs`.
+
+**Ограничения.** Идут от нынешнего `Connection`: результат читается
+целиком (`limit` обрезает уже прочитанное); BLOB читается как текст, а
+передать его параметром нельзя; `QueryJob::cancel` не останавливает
+запрос, а только выбрасывает результат; типы столбцов произвольного
+запроса неизвестны (у таблиц — известны); несохранённые ячейки не
+подсвечиваются.
+
 ---
 
 ## `Schema` — схема

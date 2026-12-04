@@ -1,11 +1,11 @@
-//! Контакты: сквозной пример tvision-sql.
+//! Контакты: сквозной пример `tvision::sql`.
 //!
 //! Открыть базу → параметризованный `SELECT` → результат в `Table` →
 //! правка ячейки → сохранение по первичному ключу в транзакции.
 //!
 //! ```text
-//! cargo run -p tvision-sql --example contacts                 # учебная база в памяти
-//! cargo run -p tvision-sql --example contacts -- контакты.db  # свой файл
+//! cargo run --features sqlite --example sql_contacts                 # учебная база в памяти
+//! cargo run --features sqlite --example sql_contacts -- контакты.db  # свой файл
 //! ```
 //!
 //! Клавиши: строка поиска — начало имени, Enter — найти; Tab — к таблице;
@@ -14,8 +14,8 @@
 
 use std::rc::Rc;
 
+use tvision::sql::{Database, ErrorKind, SqlError, SqlTableModel};
 use tvision::*;
-use tvision_sql::{Database, ErrorKind, SqlError, SqlTableModel};
 
 // Номера меньше 256: такие команды можно выключать (Ctrl+S без правок).
 const CM_FIND: u16 = 200;

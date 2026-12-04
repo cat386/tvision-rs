@@ -187,6 +187,8 @@ fn ask(app: &mut Program) {
 | `cargo run --example mvc_contacts` | контакты на каркасе MVC: записи в JSON или в SQLite (`--features sqlite -- файл.db`) |
 | `cargo run --example mvc_todo`, `mvc_books`, `mvc_csv` | MVC: свои команды над моделью, своё окно с поиском и сводкой, своё хранилище в CSV |
 | `cargo run --example sqlite_query --features sqlite` | консоль SQL: запрос сверху, результат в таблице |
+| `cargo run --example sql_contacts --features sqlite` | `tvision::sql`: поиск контактов, правка ячеек, Ctrl+S — сохранить в транзакции |
+| `cargo run --example sql_console --features sqlite` | `tvision::sql`: консоль SQL, чтение файловой базы в фоновом потоке |
 | `cargo run --example json_settings` | настройки программы в файле JSON без MVC |
 | `cargo run --example layout_demo` | раскладки в духе Qt (`HBox`, `VBox`, `Grid`, `Form`) без координат |
 | `cargo run --example themes` | темы `.tvtheme` из каталога `themes/`: меню тем, выбор с предпросмотром |

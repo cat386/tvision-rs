@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::rc::Rc;
 
-use crate::error::{ErrorKind, SqlError};
+use crate::sql::error::{ErrorKind, SqlError};
 
 /// Значение ячейки или параметра запроса.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,7 +33,7 @@ impl SqlValue {
     }
 
     /// Порядок для сортировки в памяти: `NULL` первым, числа — как числа,
-    /// текст — «по-человечески» ([`tvision::natural_cmp`]).
+    /// текст — «по-человечески» ([`crate::natural_cmp`]).
     pub fn compare(&self, other: &SqlValue) -> Ordering {
         fn num(v: &SqlValue) -> Option<f64> {
             match v {
@@ -51,7 +51,7 @@ impl SqlValue {
                 (Some(a), Some(b)) => a.partial_cmp(&b).unwrap_or(Ordering::Equal),
                 (Some(_), None) => Ordering::Less,
                 (None, Some(_)) => Ordering::Greater,
-                _ => tvision::natural_cmp(&self.to_text(), &other.to_text()),
+                _ => crate::natural_cmp(&self.to_text(), &other.to_text()),
             },
         }
     }

@@ -4,11 +4,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use tvision::TableModel;
+use crate::TableModel;
 
-use crate::database::Query;
-use crate::error::Result;
-use crate::value::{ResultSet, Row, SqlValue};
+use crate::sql::database::Query;
+use crate::sql::error::Result;
+use crate::sql::value::{ResultSet, Row, SqlValue};
 
 struct QueryState {
     rs: ResultSet,

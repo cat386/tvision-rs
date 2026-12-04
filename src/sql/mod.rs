@@ -1,6 +1,13 @@
-//! Слой баз данных для программ на tvision-rs по образцу Qt SQL.
+//! Слой баз данных по образцу Qt SQL: соединение, запросы с параметрами,
+//! транзакции и модели для `Table`.
 //!
-//! | Qt                | tvision-sql                         |
+//! Модуль включается признаком `sqlite` (вместе с [`crate::sqlite`]):
+//!
+//! ```toml
+//! tvision-rs = { git = "https://github.com/cat386/tvision-rs", features = ["sqlite"] }
+//! ```
+//!
+//! | Qt                | `tvision::sql`                      |
 //! |-------------------|-------------------------------------|
 //! | `QSqlDatabase`    | [`Database`] (владеет соединением)  |
 //! | `QSqlQuery`       | [`Query`] → [`ResultSet`] / [`Row`] |
@@ -8,15 +15,15 @@
 //! | `QSqlQueryModel`  | [`SqlQueryModel`] (чтение)          |
 //! | `QSqlTableModel`  | [`SqlTableModel`] (правка по ключу) |
 //!
-//! Модели реализуют [`tvision::TableModel`], поэтому показываются обычным
-//! виджетом `Table`. Первая СУБД — SQLite (признак `sqlite`, включён по
-//! умолчанию; нужна системная libsqlite3). Другие СУБД подключаются
-//! отдельными крейтами через [`Database::open_with`].
+//! Модели реализуют [`crate::TableModel`], поэтому показываются обычным
+//! виджетом `Table`. Встроенный драйвер — SQLite поверх [`crate::sqlite`]
+//! (нужна системная libsqlite3). Другие СУБД подключаются отдельными
+//! крейтами с типом, реализующим [`Driver`], через [`Database::open_with`].
 //!
 //! ```
 //! use std::rc::Rc;
+//! use tvision::sql::*;
 //! use tvision::*;
-//! use tvision_sql::*;
 //!
 //! let db = Rc::new(Database::open("sqlite::memory:").unwrap());
 //! db.exec("CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT)", &[]).unwrap();
@@ -41,7 +48,7 @@
 //! Обновление экрана: `Table` спрашивает модель только о видимых ячейках
 //! и сама об изменениях не узнаёт. Модели увеличивают `revision()` при
 //! каждом изменении данных; окно в `idle` сравнивает его с запомненным и
-//! вызывает `Table::refresh()` (см. пример `contacts`).
+//! вызывает `Table::refresh()` (см. пример `sql_contacts`).
 
 mod database;
 pub mod driver;

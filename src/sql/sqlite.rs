@@ -12,11 +12,11 @@
 //! * типы столбцов результата не известны (`decl_type` пустой); у таблиц
 //!   они есть — из `PRAGMA table_info`.
 
-use tvision::sqlite::{Connection, SqlError as CoreError, SqlValue as CoreValue};
+use crate::sqlite::{Connection, SqlError as CoreError, SqlValue as CoreValue};
 
-use crate::driver::{Conn, ConnectOptions, Driver, Features, SavepointOp};
-use crate::error::{ErrorKind, Result, SqlError};
-use crate::value::{ColumnInfo, ResultSet, SqlValue};
+use crate::sql::driver::{Conn, ConnectOptions, Driver, Features, SavepointOp};
+use crate::sql::error::{ErrorKind, Result, SqlError};
+use crate::sql::value::{ColumnInfo, ResultSet, SqlValue};
 
 /// Драйвер SQLite (схема `sqlite`).
 pub struct SqliteDriver;

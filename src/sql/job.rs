@@ -22,10 +22,10 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-use crate::database::Database;
-use crate::driver::ConnectOptions;
-use crate::error::{ErrorKind, Result, SqlError};
-use crate::value::{ResultParts, ResultSet, SqlValue};
+use crate::sql::database::Database;
+use crate::sql::driver::ConnectOptions;
+use crate::sql::error::{ErrorKind, Result, SqlError};
+use crate::sql::value::{ResultParts, ResultSet, SqlValue};
 
 type Interrupt = Arc<dyn Fn() + Send + Sync>;
 

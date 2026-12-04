@@ -5,12 +5,12 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use tvision::TableModel;
+use crate::TableModel;
 
-use crate::database::Database;
-use crate::error::{ErrorKind, Result, SqlError};
-use crate::query_model::show;
-use crate::value::{Affinity, ColumnInfo, Row, SqlValue, ToSql};
+use crate::sql::database::Database;
+use crate::sql::error::{ErrorKind, Result, SqlError};
+use crate::sql::query_model::show;
+use crate::sql::value::{Affinity, ColumnInfo, Row, SqlValue, ToSql};
 
 /// Когда правки уходят в базу.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,7 +87,7 @@ impl TableState {
 /// Таблица базы как модель `Table`: чтение с фильтром и сортировкой,
 /// правка ячеек, сохранение по первичному ключу в транзакции.
 ///
-/// Как и [`crate::SqlQueryModel`], это «ручка» (`Clone`): клон — в
+/// Как и [`crate::sql::SqlQueryModel`], это «ручка» (`Clone`): клон — в
 /// `Table`, клон — у окна или контроллера.
 #[derive(Clone)]
 pub struct SqlTableModel(Rc<RefCell<TableState>>);

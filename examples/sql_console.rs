@@ -1,11 +1,11 @@
-//! Консоль SQL на tvision-sql: строка запроса сверху, результат — в
+//! Консоль SQL на `tvision::sql`: строка запроса сверху, результат — в
 //! `Table` через `SqlQueryModel`. Тот же сценарий, что `sqlite_query` в
 //! tvision-rs, но через слой баз данных; чтение из файловой базы идёт в
 //! фоновом потоке (`QueryJob`), и интерфейс не замирает.
 //!
 //! ```text
-//! cargo run -p tvision-sql --example sql_console                # учебная база в памяти
-//! cargo run -p tvision-sql --example sql_console -- мои.db      # свой файл (чтение — в фоне)
+//! cargo run --features sqlite --example sql_console                # учебная база в памяти
+//! cargo run --features sqlite --example sql_console -- мои.db      # свой файл (чтение — в фоне)
 //! ```
 //!
 //! Клавиши: Enter (в строке) или F9 — выполнить, Esc — остановить долгий
@@ -13,8 +13,8 @@
 
 use std::rc::Rc;
 
+use tvision::sql::{Database, QueryJob, SqlError, SqlQueryModel};
 use tvision::*;
-use tvision_sql::{Database, QueryJob, SqlError, SqlQueryModel};
 
 const CM_RUN: u16 = 140;
 const CM_TABLES: u16 = 141;

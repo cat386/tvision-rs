@@ -36,6 +36,8 @@ cargo run --example mvc_todo        # tasks: custom model commands (F5 done), su
 cargo run --example mvc_books       # books: custom window, status line, Ctrl+F search, F9 stats
 cargo run --example mvc_csv         # warehouse in CSV: custom Storage impl
 cargo run --example sqlite_query --features sqlite  # SQL console: query on top, table below
+cargo run --example sql_contacts --features sqlite  # tvision::sql: search, cell editing, Ctrl+S saves in a transaction
+cargo run --example sql_console --features sqlite   # tvision::sql: SQL console, file database read in a background thread
 cargo run --example json_settings   # app settings in JSON: defaults, preserve unknown keys
 cargo run --example layout_demo     # Qt-style layouts: HBox, VBox, Grid, Form, stretches — no manual coords
 cargo run --example themes          # themes from themes/: menu, F3 preview picker
@@ -109,6 +111,7 @@ Extensions beyond original Turbo Vision:
 * `tvision::json` — parse/write JSON (line/column errors, parse progress for progress bars);
 * `tvision::sqlite` — SQLite via system `libsqlite3` (feature flag `sqlite`):
   `tvision-rs = { git = "…", features = ["sqlite"] }`;
+* `tvision::sql` — database layer modelled on Qt SQL (same `sqlite` feature): `Database`, `Query` with `?`/`:name` parameters, typed `Row::get`, `Transaction` with savepoints, `SqlQueryModel` / `SqlTableModel` for `Table`, `QueryJob` for background reads, pluggable `Driver`;
 * `tvision::mvc` — model, table window, controller: define `Schema` / `Field`, get table + edit dialog with validation and per-change persistence to JSON or SQLite (`open_storage` picks backend by file extension). Lessons: [11. MVC](docs/guide/11-mvc.md), [12. Recipes](docs/guide/12-data-recipes.md) (Russian).
 
 Still **zero external crates**.

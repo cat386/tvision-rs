@@ -1,16 +1,16 @@
 //! Контракт драйвера СУБД.
 //!
 //! Драйвер — это фабрика соединений ([`Driver`]) и само соединение
-//! ([`Conn`]). Всё, что выше ([`crate::Database`], запросы, транзакции,
+//! ([`Conn`]). Всё, что выше ([`crate::sql::Database`], запросы, транзакции,
 //! модели), написано только через этот контракт. Драйвер SQLite — в
-//! [`crate::sqlite`]; другие СУБД подключаются отдельными крейтами:
+//! [`crate::sql::sqlite`]; другие СУБД подключаются отдельными крейтами:
 //! `Database::open_with(&PgDriver, opts)`.
 
 use std::fmt;
 use std::sync::Arc;
 
-use crate::error::Result;
-use crate::value::{ColumnInfo, ResultSet, SqlValue};
+use crate::sql::error::Result;
+use crate::sql::value::{ColumnInfo, ResultSet, SqlValue};
 
 /// Что умеет соединение.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -61,7 +61,7 @@ impl ConnectOptions {
     }
 
     /// База в памяти (`sqlite::memory:`): видна только своему соединению,
-    /// поэтому в фоновом потоке ([`crate::QueryJob`]) её не прочитать.
+    /// поэтому в фоновом потоке ([`crate::sql::QueryJob`]) её не прочитать.
     pub fn is_in_memory(&self) -> bool {
         self.url.ends_with(":memory:")
     }
@@ -124,7 +124,7 @@ pub trait Conn {
 pub fn builtin(scheme: &str) -> Option<Arc<dyn Driver>> {
     match scheme {
         #[cfg(feature = "sqlite")]
-        "sqlite" => Some(Arc::new(crate::sqlite::SqliteDriver)),
+        "sqlite" => Some(Arc::new(crate::sql::sqlite::SqliteDriver)),
         _ => None,
     }
 }

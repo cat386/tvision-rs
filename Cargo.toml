@@ -13,13 +13,14 @@ license = "MIT"
 # TVCreator (tools/tvcreator) — отдельный пакет в том же рабочем пространстве:
 # cargo run -p tvcreator, cargo test -p tvcreator.
 [workspace]
-members = [".", "tools/tvcreator", "tools/tvtheme", "crates/tvision-sql"]
+members = [".", "tools/tvcreator", "tools/tvtheme"]
 
 [dependencies]
 
 # Необязательные возможности.
 [features]
-# Модуль tvision::sqlite и хранилище SqliteStorage (нужна системная libsqlite3).
+# Модули tvision::sqlite (обёртка libsqlite3) и tvision::sql (слой баз данных
+# по образцу Qt SQL), хранилище SqliteStorage. Нужна системная libsqlite3.
 sqlite = []
 
 [lib]
@@ -133,6 +134,16 @@ test = true
 
 [[example]]
 name = "sqlite_query"
+required-features = ["sqlite"]
+test = true
+
+[[example]]
+name = "sql_contacts"
+required-features = ["sqlite"]
+test = true
+
+[[example]]
+name = "sql_console"
 required-features = ["sqlite"]
 test = true
 
