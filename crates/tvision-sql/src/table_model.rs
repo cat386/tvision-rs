@@ -65,9 +65,22 @@ impl TableState {
         sql
     }
 
-    fn pk_where(&self) -> String {
-        let keys: Vec<String> = self.pk.iter().map(|&i| format!("{} = ?", self.db.quote_ident(&self.cols[i].name))).collect();
-        keys.join(" AND ")
+    /// Условие «эта строка» по первичному ключу и значения для него.
+    /// `NULL` в ключе (SQLite разрешает его в составном ключе без
+    /// `NOT NULL`) сравнивается через `IS NULL`: `= NULL` не находит ничего.
+    fn pk_where(&self, key: &[SqlValue]) -> (String, Vec<SqlValue>) {
+        let mut conds = Vec::new();
+        let mut params = Vec::new();
+        for (&i, v) in self.pk.iter().zip(key) {
+            let name = self.db.quote_ident(&self.cols[i].name);
+            if v.is_null() {
+                conds.push(format!("{name} IS NULL"));
+            } else {
+                conds.push(format!("{name} = ?"));
+                params.push(v.clone());
+            }
+        }
+        (conds.join(" AND "), params)
     }
 }
 
@@ -351,7 +364,7 @@ impl SqlTableModel {
     /// Ошибка — откат, правки остаются (их можно исправить или отменить).
     /// Возвращает число сохранённых строк.
     pub fn submit_all(&self) -> Result<usize> {
-        let (db, updates, reselect) = {
+        let (db, updates) = {
             let s = self.0.borrow();
             if s.dirty.is_empty() {
                 return Ok(0);
@@ -359,15 +372,17 @@ impl SqlTableModel {
             let mut updates = Vec::new();
             for (&row, cells) in &s.dirty {
                 let sets: Vec<String> = cells.keys().map(|&c| format!("{} = ?", s.db.quote_ident(&s.cols[c].name))).collect();
-                let sql = format!("UPDATE {} SET {} WHERE {}", s.db.quote_ident(&s.table), sets.join(", "), s.pk_where());
-                let mut params: Vec<SqlValue> = cells.values().cloned().collect();
                 let key: Vec<SqlValue> = s.pk.iter().map(|&k| s.rows[row][k].clone()).collect();
-                params.extend(key.iter().cloned());
-                updates.push((row, sql, params, key));
+                let (cond, key_params) = s.pk_where(&key);
+                let sql = format!("UPDATE {} SET {} WHERE {}", s.db.quote_ident(&s.table), sets.join(", "), cond);
+                let mut params: Vec<SqlValue> = cells.values().cloned().collect();
+                params.extend(key_params.iter().cloned());
+                // Запрос, которым строка перечитывается после сохранения.
+                let cols: Vec<String> = s.cols.iter().map(|c| s.db.quote_ident(&c.name)).collect();
+                let reselect = format!("SELECT {} FROM {} WHERE {}", cols.join(", "), s.db.quote_ident(&s.table), cond);
+                updates.push((row, sql, params, (reselect, key_params)));
             }
-            let cols: Vec<String> = s.cols.iter().map(|c| s.db.quote_ident(&c.name)).collect();
-            let reselect = format!("SELECT {} FROM {} WHERE {}", cols.join(", "), s.db.quote_ident(&s.table), s.pk_where());
-            (s.db.clone(), updates, reselect)
+            (s.db.clone(), updates)
         };
         let saved: Result<()> = (|| {
             let tx = db.transaction()?;
@@ -392,8 +407,8 @@ impl SqlTableModel {
         }
         // Перечитать сохранённые строки: значения по умолчанию, триггеры.
         let mut fresh = Vec::new();
-        for (row, _, _, key) in &updates {
-            let mut q = db.query(&reselect);
+        for (row, _, _, (reselect, key)) in &updates {
+            let mut q = db.query(reselect);
             for k in key {
                 q = q.bind(k.clone());
             }
@@ -473,7 +488,13 @@ impl TableModel for SqlTableModel {
             s.revision += 1;
             return false;
         }
-        self.set_sort(Some((col, ascending)));
-        self.select().is_ok()
+        // Не вышло прочитать — прежний порядок остаётся, иначе следующий
+        // select() неожиданно применил бы отвергнутую сортировку.
+        let old = self.0.borrow_mut().order.replace((col, ascending));
+        if self.select().is_err() {
+            self.0.borrow_mut().order = old;
+            return false;
+        }
+        true
     }
 }

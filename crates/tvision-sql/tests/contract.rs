@@ -153,3 +153,68 @@ fn query_job_runs_in_background() {
     drop(db);
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn outer_transaction_closed_first_rolls_back_everything() {
+    let db = Database::open("sqlite::memory:").unwrap();
+    db.exec("CREATE TABLE t (x INTEGER)", &[]).unwrap();
+    // Внешнюю удалили раньше вложенной: откатываются обе, база не
+    // остаётся «внутри транзакции».
+    {
+        let outer = db.transaction().unwrap();
+        db.exec("INSERT INTO t VALUES (1)", &[]).unwrap();
+        let inner = db.transaction().unwrap();
+        db.exec("INSERT INTO t VALUES (2)", &[]).unwrap();
+        drop(outer);
+        assert!(!db.in_transaction());
+        // Вложенная уже отменена вместе с внешней.
+        assert_eq!(inner.commit().unwrap_err().kind, ErrorKind::Usage);
+    }
+    assert_eq!(db.query("SELECT count(*) FROM t").fetch_one().unwrap().get::<i64>(0usize).unwrap(), 0);
+
+    // commit внешней при открытой вложенной: ошибка и полный откат.
+    let outer = db.transaction().unwrap();
+    db.exec("INSERT INTO t VALUES (3)", &[]).unwrap();
+    let stale = db.transaction().unwrap();
+    assert_eq!(outer.commit().unwrap_err().kind, ErrorKind::Usage);
+    assert!(!db.in_transaction());
+
+    // «Осиротевшая» вложенная не трогает новую транзакцию того же уровня.
+    let fresh = db.transaction().unwrap();
+    let fresh_inner = db.transaction().unwrap();
+    db.exec("INSERT INTO t VALUES (4)", &[]).unwrap();
+    drop(stale);
+    assert!(db.in_transaction());
+    fresh_inner.commit().unwrap();
+    fresh.commit().unwrap();
+    assert!(!db.in_transaction());
+    let xs: Vec<i64> = db.query("SELECT x FROM t").fetch_all().unwrap().rows.iter().map(|r| r.get(0usize).unwrap()).collect();
+    assert_eq!(xs, vec![4]);
+
+    // Явный rollback внешней откатывает и открытую вложенную.
+    let outer = db.transaction().unwrap();
+    let _inner = db.transaction().unwrap();
+    db.exec("INSERT INTO t VALUES (5)", &[]).unwrap();
+    outer.rollback().unwrap();
+    assert!(!db.in_transaction());
+    assert_eq!(db.query("SELECT count(*) FROM t").fetch_one().unwrap().get::<i64>(0usize).unwrap(), 1);
+}
+
+#[test]
+fn empty_sqlite_path_is_an_error() {
+    for url in ["sqlite:", "sqlite://", "sqlite:  "] {
+        let e = Database::open(url).err().unwrap();
+        assert_eq!(e.kind, ErrorKind::Connect, "{url}: {e}");
+        assert!(e.message.contains("sqlite::memory:"), "{e}");
+    }
+    assert!(Database::open("sqlite::memory:").is_ok());
+}
+
+#[test]
+fn query_job_refuses_in_memory_database() {
+    let opts = ConnectOptions::new("sqlite::memory:");
+    assert!(opts.is_in_memory());
+    let e = QueryJob::spawn(opts, "SELECT 1", vec![], None).wait().unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Usage);
+    assert!(e.message.contains("в памяти"), "{e}");
+}

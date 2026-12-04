@@ -1,7 +1,9 @@
 //! Драйвер SQLite поверх `tvision::sqlite` (системная libsqlite3).
 //!
 //! URL: `sqlite:путь/к/базе.db` (файл создаётся, если его нет) или
-//! `sqlite::memory:` (база в памяти, для тестов).
+//! `sqlite::memory:` (база в памяти, для тестов). Пустой путь (`sqlite:`)
+//! — ошибка: молча открыть базу в памяти значило бы потерять данные при
+//! выходе из-за опечатки в настройках.
 //!
 //! Ограничения нынешнего ядра (`tvision::sqlite`), которые видны здесь:
 //! * результат читается целиком, `limit` обрезает уже прочитанное;
@@ -27,7 +29,10 @@ impl Driver for SqliteDriver {
     fn connect(&self, opts: &ConnectOptions) -> Result<Box<dyn Conn>> {
         let rest = opts.url.strip_prefix("sqlite:").ok_or_else(|| SqlError::usage(format!("{}: ожидается URL вида sqlite:файл.db", opts.url)))?;
         let rest = rest.strip_prefix("//").unwrap_or(rest);
-        let conn = if rest == ":memory:" || rest.is_empty() { Connection::open_in_memory() } else { Connection::open(rest) };
+        if rest.trim().is_empty() {
+            return Err(SqlError::new(ErrorKind::Connect, format!("{}: не указан файл базы (для базы в памяти — sqlite::memory:)", opts.url)));
+        }
+        let conn = if rest == ":memory:" { Connection::open_in_memory() } else { Connection::open(rest) };
         let conn = conn.map_err(|e| SqlError::new(ErrorKind::Connect, format!("{rest}: {}", e.msg)).with_code(e.code.to_string()))?;
         let mut c = SqliteConn { conn, returning: false };
         c.execute(&format!("PRAGMA busy_timeout = {}", opts.busy_timeout_ms), &[])?;

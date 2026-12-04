@@ -136,3 +136,41 @@ fn table_model_on_field_change_and_read_only() {
     assert!(log.last_error().unwrap().message.contains("первичного ключа"));
     assert_eq!(SqlTableModel::new(db, "nope").err().unwrap().kind, ErrorKind::Syntax);
 }
+
+#[test]
+fn failed_sort_keeps_previous_order() {
+    let db = contacts_db();
+    let m = SqlTableModel::new(db.clone(), "contacts").unwrap();
+    m.select().unwrap();
+    assert_eq!(m.cell(0, 1), "Аня");
+    // Таблицу переименовали после чтения схемы: запрос с сортировкой падает.
+    db.exec("ALTER TABLE contacts RENAME TO contacts_old", &[]).unwrap();
+    let mut table_side = m.clone();
+    assert!(!table_side.sort(1, false), "по имени, убывание");
+    assert!(m.last_error().is_some());
+    // Порядок не изменился: следующий select не применяет отвергнутую сортировку.
+    db.exec("ALTER TABLE contacts_old RENAME TO contacts", &[]).unwrap();
+    m.select().unwrap();
+    assert_eq!(m.cell(0, 1), "Аня");
+    assert!(table_side.sort(2, false), "по телефону, убывание");
+    assert_eq!(m.cell(0, 1), "Вера");
+}
+
+#[test]
+fn null_in_composite_key_is_saved() {
+    let db = Database::open("sqlite::memory:").unwrap();
+    // В SQLite составной ключ без NOT NULL допускает NULL.
+    db.exec("CREATE TABLE prices (shop TEXT, item TEXT, price INTEGER, PRIMARY KEY (shop, item))", &[]).unwrap();
+    db.exec("INSERT INTO prices VALUES (NULL, 'хлеб', 40), ('А', 'хлеб', 45)", &[]).unwrap();
+    let db = Rc::new(db);
+    let m = SqlTableModel::new(db.clone(), "prices").unwrap();
+    m.select().unwrap();
+    assert!(m.value(0, 0).is_null(), "строка с NULL в ключе — первая");
+    m.set_value(0, 2, SqlValue::Int(42)).unwrap();
+    assert_eq!(m.submit_all().unwrap(), 1);
+    let p: i64 = db.query("SELECT price FROM prices WHERE shop IS NULL").fetch_one().unwrap().get(0usize).unwrap();
+    assert_eq!(p, 42);
+    assert_eq!(m.value(0, 2), SqlValue::Int(42), "строка перечитана");
+    let other: i64 = db.query("SELECT price FROM prices WHERE shop = 'А'").fetch_one().unwrap().get(0usize).unwrap();
+    assert_eq!(other, 45, "другая строка не задета");
+}

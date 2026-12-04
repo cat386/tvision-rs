@@ -173,7 +173,7 @@ impl App {
         }
         // Чтение из файловой базы — в фоне. База в памяти видна только
         // своему соединению: её читаем здесь же.
-        let in_memory = self.db.options().url.ends_with(":memory:");
+        let in_memory = self.db.options().is_in_memory();
         if is_read(&sql) && !in_memory {
             self.job = Some(QueryJob::spawn(self.db.options().clone(), &sql, Vec::new(), Some(MAX_ROWS)));
             self.win(app).set_title("SQL — выполняется… (Esc — остановить)");

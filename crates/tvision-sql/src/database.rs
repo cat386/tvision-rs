@@ -17,8 +17,11 @@ use crate::value::{ColumnInfo, ResultSet, Row, SqlValue, ToSql};
 pub struct Database {
     conn: RefCell<Box<dyn Conn>>,
     opts: ConnectOptions,
-    /// Глубина открытых транзакций (1 — `BEGIN`, дальше — `SAVEPOINT`).
-    depth: Cell<u32>,
+    /// Открытые транзакции снизу вверх (1-я — `BEGIN`, дальше — `SAVEPOINT`):
+    /// у каждой свой номер, чтобы «осиротевшая» вложенная транзакция не
+    /// откатила чужую, открытую позже на том же уровне.
+    open: RefCell<Vec<u64>>,
+    next_serial: Cell<u64>,
 }
 
 impl Database {
@@ -41,7 +44,7 @@ impl Database {
     /// Открыть своим драйвером (например, из крейта для PostgreSQL).
     pub fn open_with(driver: &dyn Driver, opts: ConnectOptions) -> Result<Database> {
         let conn = driver.connect(&opts)?;
-        Ok(Database { conn: RefCell::new(conn), opts, depth: Cell::new(0) })
+        Ok(Database { conn: RefCell::new(conn), opts, open: RefCell::new(Vec::new()), next_serial: Cell::new(1) })
     }
 
     /// Параметры, по которым открыта база (для фонового потока).
@@ -73,7 +76,7 @@ impl Database {
     /// Начать транзакцию. Внутри другой транзакции — точка сохранения
     /// (`SAVEPOINT`). Без [`Transaction::commit`] изменения откатываются.
     pub fn transaction(&self) -> Result<Transaction<'_>> {
-        let level = self.depth.get() + 1;
+        let level = self.depth() + 1;
         {
             let mut c = self.conn.borrow_mut();
             if level == 1 {
@@ -85,13 +88,20 @@ impl Database {
                 c.savepoint(&savepoint_name(level), SavepointOp::Create)?;
             }
         }
-        self.depth.set(level);
-        Ok(Transaction { db: self, level, done: false })
+        let serial = self.next_serial.get();
+        self.next_serial.set(serial + 1);
+        self.open.borrow_mut().push(serial);
+        Ok(Transaction { db: self, level, serial, done: false })
     }
 
     /// Идёт ли транзакция.
     pub fn in_transaction(&self) -> bool {
-        self.depth.get() > 0
+        self.depth() > 0
+    }
+
+    /// Сколько транзакций открыто (с вложенными).
+    fn depth(&self) -> u32 {
+        self.open.borrow().len() as u32
     }
 
     pub fn tables(&self) -> Result<Vec<String>> {
@@ -209,6 +219,7 @@ impl<'db> Query<'db> {
 pub struct Transaction<'db> {
     db: &'db Database,
     level: u32,
+    serial: u64,
     done: bool,
 }
 
@@ -217,18 +228,32 @@ impl Transaction<'_> {
         self.db
     }
 
+    /// Этот уровень ещё открыт (его не откатили вместе с внешним).
+    fn is_open(&self) -> bool {
+        self.db.open.borrow().get(self.level as usize - 1) == Some(&self.serial)
+    }
+
     fn check_order(&self) -> Result<()> {
-        if self.db.depth.get() != self.level {
+        if !self.is_open() {
+            return Err(SqlError::usage("транзакция уже отменена вместе с внешней"));
+        }
+        if self.db.depth() != self.level {
             return Err(SqlError::usage("сначала завершите вложенную транзакцию"));
         }
         Ok(())
     }
 
     /// Сохранить изменения.
+    ///
+    /// Пока открыта вложенная транзакция, `commit` возвращает ошибку и
+    /// откатывает эту транзакцию вместе с вложенными.
     pub fn commit(mut self) -> Result<()> {
-        self.check_order()?;
+        if let Err(e) = self.check_order() {
+            let _ = self.unwind();
+            return Err(e);
+        }
         self.done = true;
-        self.db.depth.set(self.level - 1);
+        self.db.open.borrow_mut().pop();
         let mut c = self.db.conn.borrow_mut();
         if self.level == 1 {
             if let Err(e) = c.commit() {
@@ -242,30 +267,46 @@ impl Transaction<'_> {
         }
     }
 
-    /// Отменить изменения.
+    /// Отменить изменения. Если вложенные транзакции ещё открыты, они
+    /// тоже откатываются.
     pub fn rollback(mut self) -> Result<()> {
-        self.check_order()?;
-        self.finish_rollback()
+        self.unwind()
     }
 
-    fn finish_rollback(&mut self) -> Result<()> {
+    /// Откатить этот уровень и все вложенные, что ещё открыты. Счётчик
+    /// глубины уменьшается, даже если драйвер вернул ошибку: иначе база
+    /// навсегда осталась бы «внутри транзакции».
+    fn unwind(&mut self) -> Result<()> {
         self.done = true;
-        self.db.depth.set(self.level - 1);
-        let mut c = self.db.conn.borrow_mut();
-        if self.level == 1 {
-            c.rollback()
-        } else {
-            let name = savepoint_name(self.level);
-            c.savepoint(&name, SavepointOp::RollbackTo)?;
-            c.savepoint(&name, SavepointOp::Release)
+        if !self.is_open() {
+            return Ok(());
         }
+        let mut first_err = None;
+        while self.db.depth() >= self.level {
+            let d = self.db.depth();
+            self.db.open.borrow_mut().pop();
+            let mut c = self.db.conn.borrow_mut();
+            let r = if d == 1 {
+                c.rollback()
+            } else {
+                let name = savepoint_name(d);
+                c.savepoint(&name, SavepointOp::RollbackTo).and_then(|_| c.savepoint(&name, SavepointOp::Release))
+            };
+            if let Err(e) = r {
+                first_err.get_or_insert(e);
+            }
+        }
+        first_err.map_or(Ok(()), Err)
     }
 }
 
 impl Drop for Transaction<'_> {
     fn drop(&mut self) {
-        if !self.done && self.db.depth.get() == self.level {
-            let _ = self.finish_rollback();
+        // Уровень ещё открыт (`>=`: вложенные транзакции могли пережить
+        // эту — например, внешнюю удалили первой или её commit не прошёл
+        // проверку порядка). Откатываем всё до этого уровня включительно.
+        if !self.done {
+            let _ = self.unwind();
         }
     }
 }

@@ -12,6 +12,10 @@
 //! (`Features::interrupt`); иначе результат просто будет выброшен —
 //! поток доработает сам. Записывать в фоне не нужно: короткие правки идут
 //! в основном соединении, в его транзакции.
+//!
+//! База в памяти (`sqlite::memory:`) видна только своему соединению:
+//! поток открыл бы новую пустую базу. Поэтому для неё `QueryJob` сразу
+//! возвращает ошибку [`ErrorKind::Usage`] — такие базы читают синхронно.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -45,6 +49,11 @@ impl QueryJob {
             let interrupt = interrupt.clone();
             std::thread::spawn(move || {
                 let run = || -> Result<ResultParts> {
+                    if opts.is_in_memory() {
+                        return Err(SqlError::usage(
+                            "база в памяти видна только своему соединению: фоновый поток открыл бы пустую базу; выполните запрос синхронно",
+                        ));
+                    }
                     let db = Database::connect(&opts)?;
                     *interrupt.lock().unwrap_or_else(|e| e.into_inner()) = db.interrupt_handle();
                     let mut q = db.query(&sql);

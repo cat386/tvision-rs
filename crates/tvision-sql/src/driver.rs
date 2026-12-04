@@ -60,6 +60,12 @@ impl ConnectOptions {
         self
     }
 
+    /// База в памяти (`sqlite::memory:`): видна только своему соединению,
+    /// поэтому в фоновом потоке ([`crate::QueryJob`]) её не прочитать.
+    pub fn is_in_memory(&self) -> bool {
+        self.url.ends_with(":memory:")
+    }
+
     /// Схема URL: всё до первого `:` (`sqlite`, `postgres`).
     pub fn scheme(&self) -> &str {
         self.url.split(':').next().unwrap_or("")
