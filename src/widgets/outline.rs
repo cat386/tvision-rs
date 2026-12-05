@@ -11,6 +11,7 @@ use crate::geometry::Rect;
 use crate::text::str_width;
 use crate::view::{default_handle_event, gf, of, Ctx, DrawCtx, View, ViewId, ViewState};
 use crate::widgets::scroller::Scroller;
+use crate::widgets::scrolling::keep_visible;
 
 /// Флаги отрисовки узла (`ovXXX`).
 pub mod ov {
@@ -219,10 +220,9 @@ impl Outline {
         self.foc = nf as usize;
         let size = self.vs.size;
         let d = self.scroller.delta;
-        if nf < d.y {
-            self.scroller.scroll_to(d.x, nf, size);
-        } else if nf - size.y >= d.y {
-            self.scroller.scroll_to(d.x, nf - size.y + 1, size);
+        let top = keep_visible(d.y, nf, size.y);
+        if top != d.y {
+            self.scroller.scroll_to(d.x, top, size);
         }
     }
 

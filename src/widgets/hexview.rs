@@ -23,6 +23,7 @@ use crate::drawbuf::DrawBuffer;
 use crate::event::{Event, Key, Mods};
 use crate::geometry::{Point, Rect};
 use crate::view::{default_handle_event, of, Ctx, DrawCtx, View, ViewId, ViewState};
+use crate::widgets::scrolling::keep_visible;
 use crate::widgets::Scroller;
 
 /// Палитра (индексы палитры окна): 1 — байты, 2 — курсор, 3 — смещения,
@@ -151,13 +152,7 @@ impl HexView {
     /// Прокрутить так, чтобы строка курсора была видна.
     fn keep_visible(&mut self) {
         let row = (self.cursor / self.row_len()) as i32;
-        let h = self.vs.size.y.max(1);
-        let mut top = self.scroller.delta.y;
-        if row < top {
-            top = row;
-        } else if row >= top + h {
-            top = row - h + 1;
-        }
+        let top = keep_visible(self.scroller.delta.y, row, self.vs.size.y.max(1));
         let size = self.vs.size;
         self.scroller.scroll_to(0, top, size);
     }

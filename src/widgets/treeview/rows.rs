@@ -7,6 +7,7 @@ use crate::color::Attr;
 use crate::event::{cm, Info};
 use crate::text::{char_width, str_width};
 use crate::view::{Ctx, DrawCtx};
+use crate::widgets::scrolling::{changed, keep_visible, set_scroll_bar};
 
 use super::node::{CheckState, TreeNode, TreePath};
 use super::style::{TreeColors, DEFAULT_TREE_COLORS};
@@ -88,11 +89,7 @@ impl TreeView {
 
     pub(super) fn ensure_visible(&mut self) {
         let page = self.page();
-        if self.cursor < self.top {
-            self.top = self.cursor;
-        } else if self.cursor >= self.top + page {
-            self.top = self.cursor + 1 - page;
-        }
+        self.top = keep_visible(self.top, self.cursor, page);
         let max_top = self.rows.len().saturating_sub(page);
         self.top = self.top.min(max_top);
     }
@@ -246,17 +243,10 @@ impl TreeView {
     /// Сообщить полосам прокрутки и владельцу об изменениях.
     pub(super) fn sync(&mut self, ctx: &mut Ctx) {
         let key = (self.cursor, self.rows.len(), self.left, self.max_width, self.vs.size.x, self.vs.size.y);
-        if self.last_sent != Some(key) {
-            self.last_sent = Some(key);
-            if let Some(id) = self.v_scroll {
-                let page = (self.page() as i32 - 1).max(1);
-                let max = self.rows.len().saturating_sub(1) as i32;
-                ctx.message(cm::SCROLL_BAR_SET, Info::Scroll { id, value: self.cursor as i32, min: 0, max, page, arrow: 1 });
-            }
-            if let Some(id) = self.h_scroll {
-                let page = (self.vs.size.x - 1).max(1);
-                ctx.message(cm::SCROLL_BAR_SET, Info::Scroll { id, value: self.left as i32, min: 0, max: self.max_left() as i32, page, arrow: 1 });
-            }
+        if changed(&mut self.last_sent, key) {
+            let page = (self.page() as i32 - 1).max(1);
+            set_scroll_bar(ctx, self.v_scroll, self.cursor as i32, self.rows.len().saturating_sub(1) as i32, page, 1);
+            set_scroll_bar(ctx, self.h_scroll, self.left as i32, self.max_left() as i32, (self.vs.size.x - 1).max(1), 1);
         }
         let id = self.vs.id;
         let mut pending = std::mem::take(&mut self.pending);

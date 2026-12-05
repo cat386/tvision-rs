@@ -51,6 +51,7 @@ use crate::program::Program;
 use crate::text::{str_width, strip_tildes, swap_layout};
 use crate::view::{of, sf, Ctx, DrawCtx, View, ViewState};
 use crate::widgets::menu::{Menu, MenuBar, MenuItem};
+use crate::widgets::scrolling::keep_visible;
 use crate::widgets::statusline::{StatusDef, StatusLine};
 use crate::widgets::Dialog;
 
@@ -362,12 +363,7 @@ impl CommandPalette {
         }
         let i = i.clamp(0, self.shown.len() as isize - 1) as usize;
         self.focused = i;
-        let h = self.list_height().max(1);
-        if i < self.top {
-            self.top = i;
-        } else if i >= self.top + h {
-            self.top = i + 1 - h;
-        }
+        self.top = keep_visible(self.top, i, self.list_height().max(1));
     }
 
     /// Нарисовать один пункт в буфер шириной `w`.

@@ -4,6 +4,7 @@ use std::cmp::max;
 
 use crate::text::char_width;
 use crate::view::sf;
+use crate::widgets::scrolling::keep_visible;
 
 use super::buffer::{Editor, Pos, TAB_SIZE};
 
@@ -127,16 +128,8 @@ impl Editor {
             self.delta.x = max(0, x - size.x / 2).min(max(0, x - size.x + 1).max(self.delta.x.min(x)));
             self.delta.y = max(0, y - size.y / 2);
         }
-        if x < self.delta.x {
-            self.delta.x = x;
-        } else if x >= self.delta.x + size.x {
-            self.delta.x = x - size.x + 1;
-        }
-        if y < self.delta.y {
-            self.delta.y = y;
-        } else if y >= self.delta.y + size.y {
-            self.delta.y = y - size.y + 1;
-        }
+        self.delta.x = keep_visible(self.delta.x, x, size.x);
+        self.delta.y = keep_visible(self.delta.y, y, size.y);
         self.update_cursor();
     }
 

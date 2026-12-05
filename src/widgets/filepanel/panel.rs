@@ -9,6 +9,7 @@ use crate::event::{cm, Event, Info};
 use crate::geometry::Rect;
 use crate::text::{fit_width, str_width};
 use crate::view::{of, Ctx, DrawCtx, ViewState};
+use crate::widgets::scrolling::keep_visible;
 use crate::widgets::Align;
 
 use super::colors::FilePanelColors;
@@ -565,11 +566,7 @@ impl FilePanel {
             return;
         }
         t.cursor = t.cursor.min(n - 1);
-        if t.cursor < t.top {
-            t.top = t.cursor;
-        } else if t.cursor >= t.top + rows {
-            t.top = t.cursor + 1 - rows;
-        }
+        t.top = keep_visible(t.top, t.cursor, rows);
         t.top = t.top.min(n.saturating_sub(rows));
     }
 

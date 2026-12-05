@@ -5,6 +5,7 @@ use crate::event::{cm, Info, Key, KeyEvent, MouseEvent};
 use crate::geometry::Point;
 use crate::text::char_width;
 use crate::view::Ctx;
+use crate::widgets::scrolling::{changed, is_own_bar, set_scroll_bar};
 
 use super::column::SelectionMode;
 use super::grid::{Resize, Table};
@@ -16,21 +17,11 @@ impl Table {
         let nv = self.visible_cols().len();
         let scrollable = nv.saturating_sub(self.frozen_count());
         let key = (self.cur_row, rows, self.left_vis, scrollable, self.vs.size.y);
-        if self.last_sent != Some(key) {
-            self.last_sent = Some(key);
-            if let Some(id) = self.v_scroll {
-                let page = (self.page_rows() as i32 - 1).max(1);
-                ctx.message(
-                    cm::SCROLL_BAR_SET,
-                    Info::Scroll { id, value: self.cur_row as i32, min: 0, max: rows.saturating_sub(1) as i32, page, arrow: 1 },
-                );
-            }
-            if let Some(id) = self.h_scroll {
-                ctx.message(
-                    cm::SCROLL_BAR_SET,
-                    Info::Scroll { id, value: self.left_vis as i32, min: 0, max: scrollable.saturating_sub(1) as i32, page: 1, arrow: 1 },
-                );
-            }
+        if changed(&mut self.last_sent, key) {
+            let page = (self.page_rows() as i32 - 1).max(1);
+            set_scroll_bar(ctx, self.v_scroll, self.cur_row as i32, rows.saturating_sub(1) as i32, page, 1);
+            // По горизонтали полоса листает столбцы по одному.
+            set_scroll_bar(ctx, self.h_scroll, self.left_vis as i32, scrollable.saturating_sub(1) as i32, 1, 1);
         }
         let cur = self.cursor();
         if cur != self.last_cursor {
@@ -294,7 +285,7 @@ impl Table {
                     }
                 }
             }
-            (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+            (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if is_own_bar(*sb, self.v_scroll, self.h_scroll) && !self.vs.is_selected() => {
                 ctx.select(id);
             }
             _ => {}

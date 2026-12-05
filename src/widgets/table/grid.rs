@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use crate::geometry::Rect;
 use crate::text::str_width;
 use crate::view::{of, ViewId, ViewState};
+use crate::widgets::scrolling::keep_visible;
 
 use super::column::{SelectionMode, TableColors, TableColumn};
 use super::model::TableModel;
@@ -367,12 +368,7 @@ impl Table {
 
     /// Прокрутить так, чтобы курсор был виден.
     pub(super) fn track_cursor(&mut self) {
-        let page = self.page_rows();
-        if self.cur_row < self.top_row {
-            self.top_row = self.cur_row;
-        } else if self.cur_row >= self.top_row + page {
-            self.top_row = self.cur_row + 1 - page;
-        }
+        self.top_row = keep_visible(self.top_row, self.cur_row, self.page_rows());
         let nv = self.visible_cols().len();
         let frozen = self.frozen_count();
         let scrollable = nv.saturating_sub(frozen);

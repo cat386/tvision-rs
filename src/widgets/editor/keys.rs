@@ -6,6 +6,7 @@ use std::cmp::max;
 use crate::event::{cm, Event, Info, Key, KeyEvent, Mods};
 use crate::geometry::Point;
 use crate::view::{default_handle_event, Ctx, View};
+use crate::widgets::scrolling::{changed, is_own_bar, set_scroll_bar};
 
 use super::buffer::{ef, tag, Editor, KeyState, Pos};
 use super::commands::ec;
@@ -121,24 +122,13 @@ impl Editor {
         self.delta.y = self.delta.y.clamp(0, max_y);
         self.update_cursor();
         let limit = Point::new(max(self.max_width() as i32 + 1, self.vs.size.x), self.lines.len() as i32);
-        let key = (self.delta, limit, self.cur, self.modified);
-        if self.last_sync == Some(key) {
+        if !changed(&mut self.last_sync, (self.delta, limit, self.cur, self.modified)) {
             return;
         }
-        self.last_sync = Some(key);
         let size = self.vs.size;
-        if let Some(id) = self.v_scroll {
-            ctx.message(
-                cm::SCROLL_BAR_SET,
-                Info::Scroll { id, value: self.delta.y, min: 0, max: max(0, limit.y - size.y), page: max(1, size.y - 1), arrow: 1 },
-            );
-        }
-        if let Some(id) = self.h_scroll {
-            ctx.message(
-                cm::SCROLL_BAR_SET,
-                Info::Scroll { id, value: self.delta.x, min: 0, max: max(0, limit.x - size.x), page: max(1, size.x / 2), arrow: 1 },
-            );
-        }
+        set_scroll_bar(ctx, self.v_scroll, self.delta.y, max(0, limit.y - size.y), max(1, size.y - 1), 1);
+        // По горизонтали страница — половина ширины.
+        set_scroll_bar(ctx, self.h_scroll, self.delta.x, max(0, limit.x - size.x), max(1, size.x / 2), 1);
         if let Some(id) = self.indicator {
             let col = self.col_to_x(self.cur.line, self.cur.col);
             ctx.message(cm::INDICATOR_SET, Info::Indicator { id, line: self.cur.line, col, modified: self.modified });
@@ -246,7 +236,7 @@ impl Editor {
                     self.scroll_to(*value, self.delta.y);
                     self.last_sync = None;
                 }
-                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if is_own_bar(*sb, self.v_scroll, self.h_scroll) && !self.vs.is_selected() => {
                     ctx.select(id);
                 }
                 _ => {}

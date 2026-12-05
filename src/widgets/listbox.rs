@@ -9,6 +9,7 @@ use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::Rect;
 use crate::view::{default_handle_event, of, sf, Ctx, DrawCtx, Value, View, ViewId, ViewState};
+use crate::widgets::scrolling::{changed, is_own_bar, keep_visible, set_scroll_bar};
 
 /// Текст пустого списка (`emptyText`).
 pub const EMPTY_TEXT: &str = "<empty>";
@@ -82,43 +83,25 @@ impl ListBox {
         let item = item.min(self.items.len() - 1);
         self.focused = item;
         let rows = self.vs.size.y.max(1) as usize;
-        if item < self.top_item {
-            if self.num_cols == 1 {
-                self.top_item = item;
-            } else {
-                self.top_item = item - item % rows;
-            }
+        if self.num_cols == 1 {
+            self.top_item = keep_visible(self.top_item, item, rows);
+        } else if item < self.top_item {
+            // Несколько столбцов: окно сдвигается целыми столбцами.
+            self.top_item = item - item % rows;
         } else if item >= self.top_item + self.page() {
-            if self.num_cols == 1 {
-                self.top_item = item + 1 - rows;
-            } else {
-                let t = item - item % rows;
-                self.top_item = t.saturating_sub(rows * (self.num_cols - 1));
-            }
+            let t = item - item % rows;
+            self.top_item = t.saturating_sub(rows * (self.num_cols - 1));
         }
     }
 
     /// Синхронизирует полосу прокрутки (вместо `vScrollBar->setParams`).
     fn sync_scroll(&mut self, ctx: &mut Ctx) {
-        let key = (self.focused, self.items.len());
-        if self.last_sent == Some(key) {
+        if !changed(&mut self.last_sent, (self.focused, self.items.len())) {
             return;
         }
-        self.last_sent = Some(key);
-        if let Some(sb) = self.v_scroll {
-            let page = if self.num_cols == 1 { (self.vs.size.y - 1).max(1) } else { self.vs.size.y.max(1) };
-            ctx.message(
-                cm::SCROLL_BAR_SET,
-                Info::Scroll {
-                    id: sb,
-                    value: self.focused as i32,
-                    min: 0,
-                    max: self.items.len().saturating_sub(1) as i32,
-                    page,
-                    arrow: if self.num_cols == 1 { 1 } else { self.vs.size.y.max(1) },
-                },
-            );
-        }
+        // В несколько столбцов страница и стрелка — целый столбец.
+        let (page, arrow) = if self.num_cols == 1 { ((self.vs.size.y - 1).max(1), 1) } else { (self.vs.size.y.max(1), self.vs.size.y.max(1)) };
+        set_scroll_bar(ctx, self.v_scroll, self.focused as i32, self.items.len().saturating_sub(1) as i32, page, arrow);
     }
 
     /// «Выбрать» элемент (`selectItem`).
@@ -265,7 +248,7 @@ impl View for ListBox {
                 (&cm::SCROLL_BAR_CHANGED, Info::Scroll { id: sb, value, .. }) if Some(*sb) == self.h_scroll => {
                     self.indent = (*value).max(0) as usize;
                 }
-                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if is_own_bar(*sb, self.v_scroll, self.h_scroll) && !self.vs.is_selected() => {
                     ctx.select(id);
                 }
                 _ => {}

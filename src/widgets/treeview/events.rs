@@ -2,6 +2,7 @@
 
 use crate::event::{cm, Info, Key, KeyEvent, Mods, MouseEvent};
 use crate::view::Ctx;
+use crate::widgets::scrolling::is_own_bar;
 
 use super::rows::Hit;
 use super::tree::TreeView;
@@ -187,7 +188,7 @@ impl TreeView {
                 self.left = ((*value).max(0) as usize).min(self.max_left());
                 self.last_sent = None;
             }
-            (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+            (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if is_own_bar(*sb, self.v_scroll, self.h_scroll) && !self.vs.is_selected() => {
                 ctx.select(id);
             }
             _ => {}
