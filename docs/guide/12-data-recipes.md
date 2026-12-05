@@ -1,7 +1,7 @@
 # Урок 12. Рецепты: данные
 
 Урок 11 показал готовый каркас: схема, модель, окно и контроллер. Здесь
-— десять рецептов «как сделать, если нужно чуть больше». Каждый взят из
+— двенадцать рецептов «как сделать, если нужно чуть больше». Каждый взят из
 готовой программы-примера, которую можно запустить и прочитать целиком.
 
 | Пример | Что в нём | Рецепты |
@@ -11,12 +11,14 @@
 | `mvc_csv` | склад в файле CSV | [7](#рецепт-7-своё-хранилище) |
 | `sqlite_query` | консоль SQL: запрос сверху, результат в таблице | [8](#рецепт-8-запросы-sql-без-mvc), [9](#рецепт-9-окно-из-строки-ввода-и-таблицы) |
 | `json_settings` | настройки программы в JSON | [10](#рецепт-10-настройки-в-json) |
+| `sql_contacts`, `sql_console` | слой `tvision::sql`: таблица базы с правкой, чтение в фоне | [11](#рецепт-11-таблица-базы-с-правкой), [12](#рецепт-12-долгий-запрос-в-фоне) |
 
 Запуск: `cargo run --example mvc_todo` (и так далее). Примеры с MVC
 открывают файл во временном каталоге, а с аргументом — ваш:
 `cargo run --example mvc_books -- книги.json`, или базу:
 `cargo run --example mvc_books --features sqlite -- книги.db`.
-`sqlite_query` работает только с признаком `sqlite`.
+`sqlite_query`, `sql_contacts` и `sql_console` работают только с
+признаком `sqlite`.
 
 ---
 
@@ -409,6 +411,110 @@ fn settings_roundtrip() {
 
 Диалог настроек и список недавних файлов — в `examples/json_settings.rs`.
 
+## Рецепт 11. Таблица базы с правкой
+
+**Задача.** Показать таблицу базы данных, дать править ячейки прямо в
+`Table` и сохранять правки по Ctrl+S — все сразу, одной транзакцией.
+
+Модель `SqlTableModel` из модуля `tvision::sql` сама читает столбцы и
+первичный ключ таблицы, копит правки и сохраняет их запросами
+`UPDATE … WHERE ключ = ?`. Фильтр — условие `WHERE` с параметрами
+`:имя`, значения отдельно от текста запроса.
+
+```rust
+use std::rc::Rc;
+use tvision::sql::{Database, ErrorKind, SqlTableModel};
+use tvision::*;
+
+fn edit_contacts() {
+    let db = Rc::new(Database::open("sqlite::memory:").unwrap());
+    db.exec("CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT UNIQUE)", &[]).unwrap();
+    db.exec("INSERT INTO contacts (name, phone) VALUES ('Анна', '111'), ('Антон', '222'), ('Борис', '333')", &[]).unwrap();
+
+    let model = SqlTableModel::new(db.clone(), "contacts").unwrap();
+    model.set_header(1, "Имя");
+    model.set_filter("name LIKE :p || '%'").bind_named("p", "Ан"); // поиск по началу имени
+    assert_eq!(model.select().unwrap(), 2);
+    let mut table = Table::new(Rect::new(0, 0, 40, 10), Box::new(model.clone()), None, None).editable(true);
+
+    // Пользователь правит ячейку: правка копится в модели, база не тронута.
+    assert!(table.model_mut().set_cell(1, 2, "333")); // Антону — телефон Бориса: нарушит UNIQUE
+    assert!(model.is_dirty_any());
+
+    // Ctrl+S: ошибка — откат, правка остаётся, причина — в last_error.
+    let e = model.submit_all().unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Constraint);
+    assert!(table.model_mut().set_cell(1, 2, "444"));
+    assert_eq!(model.submit_all().unwrap(), 1);
+}
+```
+
+`Table` сама не узнаёт, что модель изменилась (перечитали, сохранили,
+отменили). Модель увеличивает `revision()` при каждом изменении; окно
+запоминает показанное число и в `AppHandler::idle` обновляет таблицу:
+
+```rust,ignore
+fn sync(&mut self) {
+    let rev = self.model.revision();
+    if rev == self.seen {
+        return;
+    }
+    self.seen = rev;
+    if let Some(t) = self.win.group.find_mut::<Table>(self.table) {
+        t.refresh();
+    }
+    if let Some(e) = self.model.last_error() {
+        self.set_status(&format!("■ {}", e.message)); // почему ячейку не приняли
+    }
+}
+```
+
+Там же, в `idle`, удобно включать и выключать команды:
+`app.ctx.set_command(CM_SAVE, model.is_dirty_any())`. Целиком — пример
+`sql_contacts` (`cargo run --example sql_contacts --features sqlite`).
+
+> Ячейку первичного ключа править нельзя, а таблица без первичного ключа
+> только читается (`is_read_only()`). Понятный текст ошибки выбирают по
+> `e.kind`: `Constraint` — нарушено ограничение, `Conflict` — запись
+> удалили, пока её правили, `Busy` — база занята.
+
+## Рецепт 12. Долгий запрос в фоне
+
+**Задача.** Запрос к большой базе идёт секунды — интерфейс не должен
+замирать, а Esc должен его останавливать.
+
+Цикл событий однопоточный: пока обработчик команды ждёт базу, экран не
+перерисовывается. `QueryJob` выполняет чтение в отдельном потоке со
+**своим** соединением (по `db.options()`), а результат забирается в
+`idle`:
+
+```rust,ignore
+// F9: начать.
+self.job = Some(QueryJob::spawn(self.db.options().clone(), &sql, Vec::new(), Some(1000)));
+
+// Esc: остановить (результат будет выброшен).
+if let Some(j) = self.job.take() {
+    j.cancel();
+}
+
+// idle: готово?
+fn idle(&mut self, app: &mut Program) {
+    let Some(job) = self.job.as_mut() else { return };
+    let Some(r) = job.poll() else { return };
+    self.job = None;
+    match r {
+        Ok(rs) => self.model.set_result(rs), // SqlQueryModel → Table
+        Err(e) => message_box(app, &e.to_string(), mf::ERROR | mf::OK_BUTTON),
+    }
+}
+```
+
+`Some(1000)` — не больше тысячи строк; было больше — у результата
+`truncated`. База в памяти (`sqlite::memory:`) видна только своему
+соединению, поток открыл бы пустую — для неё `QueryJob` сразу
+возвращает ошибку, такие базы читают обычным `db.query(…)`. Целиком —
+пример `sql_console`.
+
 ---
 
 ## Попробуйте
@@ -422,6 +528,9 @@ fn settings_roundtrip() {
    `CsvStorage` и подключите его в `open_model` по расширению `.tsv`.
 4. В `sqlite_query` сохраняйте историю запросов в JSON-файл через
    рецепт 10 и подставляйте предыдущий запрос по Ctrl+↑.
+5. В `sql_contacts` добавьте команду «Удалить контакт»: `DELETE … WHERE
+   id = ?` через `db.exec`, затем `model.select()` — таблица обновится
+   в `idle` по `revision()`.
 
 Справочник по всем типам — «[Данные: JSON, SQLite, MVC](32-data.md)».
 Следующий урок — [раскладки](13-layouts.md): окна без единой

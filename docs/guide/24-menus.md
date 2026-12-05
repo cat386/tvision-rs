@@ -128,7 +128,9 @@ fn context_menu(app: &mut Program, ev: &mut Event) {
 Служебное: пока меню открыто, им управляет «сеанс меню» `MenuSession`,
 который сообщает итог — `MenuOutcome::Continue` (меню ещё открыто),
 `Closed` (закрыли без выбора) или `Command(cmd)`. Самим вызывать не
-нужно. `menu::draw_menu_box` рисует выпадающее окно меню.
+нужно: сеанс создаёт программа — `MenuSession::from_bar(…)` для строки
+меню и `MenuSession::popup(меню, точка, экран)` для контекстного меню
+(его показывают через `ctx.popup_menu(меню, точка)`). `menu::draw_menu_box` рисует выпадающее окно меню.
 
 ---
 

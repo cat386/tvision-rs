@@ -173,7 +173,8 @@ fn right_click(vs: &ViewState, ev: &Event) -> Option<Point> {
 ## `Message` и `Info` — команда с данными
 
 **`Message`** — что лежит внутри `Command` и `Broadcast`: номер команды
-`command` и данные `info`.
+`command` и данные `info`. Создать: `Message::new(команда)` (без данных)
+или `Message::with(команда, данные)`.
 
 **`Info`** — данные команды. Обычно их нет (`Info::None`), но иногда
 нужно сказать «кто послал» или передать число:

@@ -18,6 +18,7 @@ TrueType (fonts.py), сжатие — qpdf.
 import datetime
 import html
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -281,7 +282,7 @@ def render(html_text, out, footer=True):
         with sync_playwright() as p:
             b = p.chromium.launch()
             page = b.new_page()
-            page.goto("file://" + path)
+            page.goto(pathlib.Path(path).as_uri())  # file:///D:/… и в Windows
             page.evaluate("document.fonts.ready")
             page.pdf(
                 path=out,

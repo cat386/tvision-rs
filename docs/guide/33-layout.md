@@ -261,7 +261,8 @@ impl View for Gauge {
 
 `size_hint` по умолчанию — `None`: тогда желаемым считается размер, с
 которым элемент был создан. `size_policy` по умолчанию —
-`SizePolicy::PREFERRED`.
+`SizePolicy::PREFERRED`. Максимум без ограничения — `layout::MAX_SIZE`
+(«бесконечность»); свой задают `Item::max`, `max_width`, `max_height`.
 
 ## Как считаются размеры
 

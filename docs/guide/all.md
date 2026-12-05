@@ -56,7 +56,7 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 | [9. «Контакты»](09-contacts.md) | всё вместе: таблица, файлы, запрет команд, вопрос при выходе | `guide_contacts` |
 | [10. Тесты](10-tests.md) | проверять интерфейс через `cargo test` | — |
 | [11. MVC: данные в JSON и SQLite](11-mvc.md) | программа из описания полей: модель, окно, контроллер; файл JSON или база SQLite | `mvc_contacts` |
-| [12. Рецепты: данные](12-data-recipes.md) | свои команды над моделью, своё окно, поиск, своё хранилище (CSV), консоль SQL, настройки в JSON | `mvc_todo`, `mvc_books`, `mvc_csv`, `sqlite_query`, `json_settings` |
+| [12. Рецепты: данные](12-data-recipes.md) | свои команды над моделью, своё окно, поиск, своё хранилище (CSV), консоль SQL, настройки в JSON, таблица базы с правкой, запрос в фоне | `mvc_todo`, `mvc_books`, `mvc_csv`, `sqlite_query`, `json_settings`, `sql_contacts`, `sql_console` |
 | [13. Раскладки: без координат](13-layouts.md) | `HBox`, `VBox`, `Grid`, `Form`, пружины — как в Qt: элементы расставляются и растягиваются сами | `layout_demo` |
 | [14. TVCreator: формы мышью](14-tvcreator.md) | дизайнер форм как Qt Designer: палитра, дерево, свойства, файл `.tvui`, генерация кода | `cargo run -p tvcreator` |
 | [15. Темы](15-themes.md) | редактор тем, файл `.tvtheme`, подключение темы в программе, выбор с предпросмотром | `themes`, `cargo run -p tvtheme` |
@@ -77,16 +77,16 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 | [Точки, прямоугольники, цвета, текст](20-basics.md) | `Point`, `Rect`, цвета, палитры, ширина текста |
 | [События, клавиши, команды](21-events.md) | `Event`, `Key`, `KeyEvent`, `MouseEvent`, `cm`, `kb`; куда попадает событие |
 | [Представления](22-views.md) | `View`, `ViewState`, `Ctx`, `DrawCtx`, `Group`, флаги, **координаты подробно** |
-| [Программа, окна, диалоги](23-program.md) | `Program`, `AppHandler`, `Desktop`, `Window`, `Dialog` |
+| [Программа, окна, диалоги](23-program.md) | `Program`, `AppHandler`, `Desktop`, `Window`, `Dialog`; таймеры, уведомления, подсказки |
 | [Меню и строка состояния](24-menus.md) | `Menu`, `MenuBar`, контекстное меню, `StatusLine` |
 | [Проверка ввода](25-validators.md) | маски, диапазоны, фильтры, своя проверка |
-| [Элементы управления](26-controls.md) | кнопки, поля, флажки, списки, история, выпадающий список, полоса выполнения, линии, окна сообщений |
+| [Элементы управления](26-controls.md) | кнопки, поля (пароль, автодополнение), флажки, списки, история, выпадающий список, полоса выполнения, линии, вкладки, разделитель, палитра команд, ползунок, дата и календарь, хлебные крошки, графики, индикатор занятости, шестнадцатеричный просмотр, сравнение текстов, окна сообщений |
 | [Таблица, дерево, прокрутка](27-data-views.md) | `Table`, `TreeView`, `Outline`, `Scroller`, `Terminal`, `MarkdownViewer` |
 | [Текстовый редактор](28-editor.md) | `EditWindow`, `Editor`, `Memo` |
 | [Готовые диалоги](29-std-dialogs.md) | выбор файла, каталога, цветов; справка по F1 |
 | [Файловые панели](30-files.md) | панели как в Norton Commander, копирование в фоне |
 | [Терминал, буфер обмена, время, язык](31-platform.md) | тестовый терминал, буфер обмена, русский язык надписей |
-| [Данные: JSON, SQLite, MVC](32-data.md) | разбор JSON, запросы к SQLite, `Model`, `ModelWindow`, `CrudController` |
+| [Данные: JSON, SQLite, MVC](32-data.md) | разбор JSON, запросы к SQLite, слой баз данных `tvision::sql` (`Database`, `SqlQueryModel`, `SqlTableModel`), `Model`, `ModelWindow`, `CrudController` |
 | [Раскладки](33-layout.md) | `HBox`, `VBox`, `Grid`, `Form`, `Spacer`, политики размера, `set_layout`, `adjust_size` |
 | [Темы](34-themes.md) | `Theme`, файл `.tvtheme`, `load_theme`, `choose_theme`, `find_themes`, цвета текстом |
 | [Настройки](35-settings.md) | `Settings`, файл настроек, `settings_dialog`, места окон, язык |
@@ -96,43 +96,45 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 
 ### Указатель классов
 
-**A** — [`Align`](27-data-views.md#tablecolumn-и-align--столбцы) · [`AnsiWriter`](31-platform.md#ansiwriter-inputparser-parsed) · [`AppHandler`](23-program.md#apphandler--код-приложения) · [`Attr`](20-basics.md#attr--цвет) · [`AttrPair`](20-basics.md#attrpair--пара-цветов) · [`Alignment`](33-layout.md#alignment)
+**A** — [`Align`](27-data-views.md#tablecolumn-и-align--столбцы) · [`AnsiWriter`](31-platform.md#ansiwriter-inputparser-parsed) · [`AppHandler`](23-program.md#apphandler--код-приложения) · [`Attr`](20-basics.md#attr--цвет) · [`AttrPair`](20-basics.md#attrpair--пара-цветов) · [`Alignment`](33-layout.md#alignment) · [`Affinity`](32-data.md#tvisionsql--слой-баз-данных)
 
-**B** — [`Backend`](31-platform.md#backend--терминал) · [`Background`](23-program.md#background--фон) · [`Base`](34-themes.md#base--основа) · [`Button`](26-controls.md#button--кнопка)
+**B** — [`Backend`](31-platform.md#backend--терминал) · [`Background`](23-program.md#background--фон) · [`Base`](34-themes.md#base--основа) · [`Button`](26-controls.md#button--кнопка) · [`Bar`](26-controls.md#sparkline-и-barchart--графики) · [`BarChart`](26-controls.md#sparkline-и-barchart--графики) · [`Breadcrumbs`](26-controls.md#breadcrumbs--хлебные-крошки)
 
-**C** — [`Cell`](20-basics.md#cell--клетка-экрана) · [`ChDirDialog`](29-std-dialogs.md#chdirdialog--смена-каталога) · [`CheckBoxes`](26-controls.md#cluster--флажки-и-переключатели) · [`CheckState`](27-data-views.md#checkstate) · [`Clipboard`](31-platform.md#clipboard--буфер-обмена) · [`ClipboardBackend`](31-platform.md#clipboardbackend--свой-буфер-обмена) · [`Cluster`](26-controls.md#cluster--флажки-и-переключатели) · [`ClusterKind`](26-controls.md#cluster--флажки-и-переключатели) · [`Color256Dialog`](29-std-dialogs.md#color256dialog--выбор-одного-цвета) · [`Color256Selector`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDialog`](29-std-dialogs.md#colordialog--настройка-цветов) · [`ColorDialogText`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDisplay`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColoredText`](26-controls.md#statictext--текст) · [`ColorGroup`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorItem`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorMode`](20-basics.md#colormode--сколько-цветов-у-терминала) · [`ColorSel`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorSelector`](29-std-dialogs.md#части-цветовых-диалогов) · [`Combo`](26-controls.md#combo--выпадающий-список) · [`ComboWindow`](26-controls.md#combo--выпадающий-список) · [`CommandSet`](22-views.md#commandset) · [`Conflict`](30-files.md#conflict) · [`Connection`](32-data.md#connection--база-sqlite) · [`CrossRef`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`CrudController`](32-data.md#crudcontroller--контроллер) · [`Ctx`](22-views.md#ctx) · [`Color`](34-themes.md#цвет-текстом-color-attr_to_text-attr_from_text) · [`ColorChoice`](35-settings.md#перечисления)
+**C** — [`Cell`](20-basics.md#cell--клетка-экрана) · [`ChDirDialog`](29-std-dialogs.md#chdirdialog--смена-каталога) · [`CheckBoxes`](26-controls.md#cluster--флажки-и-переключатели) · [`CheckState`](27-data-views.md#checkstate) · [`Clipboard`](31-platform.md#clipboard--буфер-обмена) · [`ClipboardBackend`](31-platform.md#clipboardbackend--свой-буфер-обмена) · [`Cluster`](26-controls.md#cluster--флажки-и-переключатели) · [`ClusterKind`](26-controls.md#cluster--флажки-и-переключатели) · [`Color256Dialog`](29-std-dialogs.md#color256dialog--выбор-одного-цвета) · [`Color256Selector`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDialog`](29-std-dialogs.md#colordialog--настройка-цветов) · [`ColorDialogText`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorDisplay`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColoredText`](26-controls.md#statictext--текст) · [`ColorGroup`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorItem`](29-std-dialogs.md#colorgroup-и-coloritem) · [`ColorMode`](20-basics.md#colormode--сколько-цветов-у-терминала) · [`ColorSel`](29-std-dialogs.md#части-цветовых-диалогов) · [`ColorSelector`](29-std-dialogs.md#части-цветовых-диалогов) · [`Combo`](26-controls.md#combo--выпадающий-список) · [`ComboWindow`](26-controls.md#combo--выпадающий-список) · [`CommandSet`](22-views.md#commandset) · [`Conflict`](30-files.md#conflict) · [`Connection`](32-data.md#connection--база-sqlite) · [`CrossRef`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`CrudController`](32-data.md#crudcontroller--контроллер) · [`Ctx`](22-views.md#ctx) · [`Color`](34-themes.md#цвет-текстом-color-attr_to_text-attr_from_text) · [`ColorChoice`](35-settings.md#перечисления) · [`Calendar`](26-controls.md#datepicker-и-calendar--дата) · [`CalendarPopup`](26-controls.md#datepicker-и-calendar--дата) · [`ColumnIndex`](32-data.md#tvisionsql--слой-баз-данных) · [`Completer`](26-controls.md#inputline--строка-ввода) · [`ColumnInfo`](32-data.md#tvisionsql--слой-баз-данных) · [`CommandPalette`](26-controls.md#commandpalette--палитра-команд) · [`Conn`](32-data.md#tvisionsql--слой-баз-данных) · [`ConnectOptions`](32-data.md#tvisionsql--слой-баз-данных)
 
-**D** — [`Data`](32-data.md#data--значение-поля) · [`DateTime`](31-platform.md#datetime--местное-время) · [`Desktop`](23-program.md#desktop--рабочий-стол) · [`Dialog`](23-program.md#dialog--диалог) · [`DialogPalette`](23-program.md#dialogpalette) · [`DirListBox`](29-std-dialogs.md#части-файловых-диалогов) · [`DrawBuffer`](20-basics.md#drawbuffer--строка-для-рисования) · [`DrawCtx`](22-views.md#drawctx) · [`DriveDialog`](29-std-dialogs.md#части-файловых-диалогов) · [`DualPanel`](30-files.md#dualpanel--две-панели)
+**D** — [`Data`](32-data.md#data--значение-поля) · [`DateTime`](31-platform.md#datetime--местное-время) · [`Desktop`](23-program.md#desktop--рабочий-стол) · [`Dialog`](23-program.md#dialog--диалог) · [`DialogPalette`](23-program.md#dialogpalette) · [`DirListBox`](29-std-dialogs.md#части-файловых-диалогов) · [`DrawBuffer`](20-basics.md#drawbuffer--строка-для-рисования) · [`DrawCtx`](22-views.md#drawctx) · [`DriveDialog`](29-std-dialogs.md#части-файловых-диалогов) · [`DualPanel`](30-files.md#dualpanel--две-панели) · [`Database`](32-data.md#tvisionsql--слой-баз-данных) · [`Date`](26-controls.md#datepicker-и-calendar--дата) · [`DateFormat`](26-controls.md#datepicker-и-calendar--дата) · [`DatePicker`](26-controls.md#datepicker-и-calendar--дата) · [`DiffColors`](26-controls.md#diffview--сравнение-текстов) · [`DiffKind`](26-controls.md#diffview--сравнение-текстов) · [`DiffRow`](26-controls.md#diffview--сравнение-текстов) · [`DiffView`](26-controls.md#diffview--сравнение-текстов) · [`Driver`](32-data.md#tvisionsql--слой-баз-данных)
 
-**E** — [`Editor`](28-editor.md#editor--редактор) · [`EditWindow`](28-editor.md#editwindow--окно-для-файла) · [`Event`](21-events.md#event--событие)
+**E** — [`Editor`](28-editor.md#editor--редактор) · [`EditWindow`](28-editor.md#editwindow--окно-для-файла) · [`Event`](21-events.md#event--событие) · [`EditStrategy`](32-data.md#tvisionsql--слой-баз-данных) · [`ErrorKind`](32-data.md#tvisionsql--слой-баз-данных)
 
-**F** — [`FileClass`](30-files.md#fileclass) · [`FileDialog`](29-std-dialogs.md#filedialog--выбор-файла) · [`FileDialogText`](29-std-dialogs.md#части-файловых-диалогов) · [`FileEditor`](28-editor.md#fileeditor--редактор-файла) · [`FileEntry`](29-std-dialogs.md#части-файловых-диалогов) · [`FileFilter`](30-files.md#filefilter--что-скрыть) · [`FileInfoPane`](29-std-dialogs.md#части-файловых-диалогов) · [`FileJob`](30-files.md#filejob--копирование-перенос-удаление) · [`FileKind`](30-files.md#filekind) · [`FileList`](29-std-dialogs.md#части-файловых-диалогов) · [`FilePanel`](30-files.md#filepanel--файловая-панель) · [`FilePanelColors`](30-files.md#filepanelcolors) · [`Field`](32-data.md#field--поле) · [`FieldKind`](32-data.md#fieldkind) · [`Form`](33-layout.md#form--форма) · [`FilterValidator`](25-validators.md#filtervalidator--только-разрешённые-символы) · [`FnTableModel`](27-data-views.md#fntablemodel--ячейки-из-функции) · [`FnValidator`](25-validators.md#fnvalidator--своя-проверка-функцией) · [`Frame`](23-program.md#frame-и-frameinfo--рамка) · [`FrameInfo`](23-program.md#frame-и-frameinfo--рамка)
+**F** — [`FileClass`](30-files.md#fileclass) · [`FileDialog`](29-std-dialogs.md#filedialog--выбор-файла) · [`FileDialogText`](29-std-dialogs.md#части-файловых-диалогов) · [`FileEditor`](28-editor.md#fileeditor--редактор-файла) · [`FileEntry`](29-std-dialogs.md#части-файловых-диалогов) · [`FileFilter`](30-files.md#filefilter--что-скрыть) · [`FileInfoPane`](29-std-dialogs.md#части-файловых-диалогов) · [`FileJob`](30-files.md#filejob--копирование-перенос-удаление) · [`FileKind`](30-files.md#filekind) · [`FileList`](29-std-dialogs.md#части-файловых-диалогов) · [`FilePanel`](30-files.md#filepanel--файловая-панель) · [`FilePanelColors`](30-files.md#filepanelcolors) · [`Field`](32-data.md#field--поле) · [`FieldKind`](32-data.md#fieldkind) · [`Form`](33-layout.md#form--форма) · [`FilterValidator`](25-validators.md#filtervalidator--только-разрешённые-символы) · [`FnTableModel`](27-data-views.md#fntablemodel--ячейки-из-функции) · [`FnValidator`](25-validators.md#fnvalidator--своя-проверка-функцией) · [`Frame`](23-program.md#frame-и-frameinfo--рамка) · [`FieldCheck`](32-data.md#field--поле) · [`FrameInfo`](23-program.md#frame-и-frameinfo--рамка) · [`Features`](32-data.md#tvisionsql--слой-баз-данных) · [`FromSql`](32-data.md#tvisionsql--слой-баз-данных) · [`FuzzyMatch`](26-controls.md#commandpalette--палитра-команд)
 
 **G** — [`Grid`](33-layout.md#grid--сетка) · [`Group`](22-views.md#group)
 
-**H** — [`HBox`](33-layout.md#hbox-и-vbox--строка-и-столбец) · [`HeadlessBackend`](31-platform.md#headlessbackend--невидимый-терминал) · [`HelpFile`](29-std-dialogs.md#helpfile--файл-справки) · [`HelpTopic`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`HelpViewer`](29-std-dialogs.md#helpviewer) · [`HelpWindow`](29-std-dialogs.md#helpwindow--окно-справки) · [`HintFn`](24-menus.md#hintfn--подсказка) · [`History`](26-controls.md#history--история-ввода) · [`HistoryWindow`](26-controls.md#history--история-ввода)
+**H** — [`HBox`](33-layout.md#hbox-и-vbox--строка-и-столбец) · [`HeadlessBackend`](31-platform.md#headlessbackend--невидимый-терминал) · [`HelpFile`](29-std-dialogs.md#helpfile--файл-справки) · [`HelpTopic`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`HelpViewer`](29-std-dialogs.md#helpviewer) · [`HelpWindow`](29-std-dialogs.md#helpwindow--окно-справки) · [`HintFn`](24-menus.md#hintfn--подсказка) · [`History`](26-controls.md#history--история-ввода) · [`HistoryWindow`](26-controls.md#history--история-ввода) · [`HexView`](26-controls.md#hexview--шестнадцатеричный-просмотр)
 
 **I** — [`Indicator`](28-editor.md#indicator--строка-и-столбец) · [`Info`](21-events.md#message-и-info--команда-с-данными) · [`InputLine`](26-controls.md#inputline--строка-ввода) · [`InputLong`](26-controls.md#inputlong--поле-для-числа) · [`InputParser`](31-platform.md#ansiwriter-inputparser-parsed) · [`Item`](33-layout.md#item-и-item--уточнения-элемента)
 
-**J** — [`JobKind`](30-files.md#jobkind) · [`JobProgress`](30-files.md#jobprogress) · [`Json`](32-data.md#json--значение-json) · [`JsonError`](32-data.md#jsonerror) · [`JsonStorage`](32-data.md#jsonstorage)
+**J** — [`Joints`](26-controls.md#line--линия) · [`JobKind`](30-files.md#jobkind) · [`JobProgress`](30-files.md#jobprogress) · [`Json`](32-data.md#json--значение-json) · [`JsonError`](32-data.md#jsonerror) · [`JsonStorage`](32-data.md#jsonstorage)
 
 **K** — [`Key`](21-events.md#key--клавиша) · [`KeyEvent`](21-events.md#keyevent--нажатие-клавиши)
 
 **L** — [`Label`](26-controls.md#label--подпись) · [`Language`](31-platform.md#язык-интерфейса-language) · [`Layout`](33-layout.md#layout--раскладка) · [`Line`](26-controls.md#line--линия) · [`LineStyle`](26-controls.md#line--линия) · [`ListBox`](26-controls.md#listbox--список) · [`LanguageChoice`](35-settings.md#перечисления) · [`LineEnding`](28-editor.md#fileeditor--редактор-файла)
 
-**M** — [`Margins`](33-layout.md#margins) · [`MarkdownViewer`](27-data-views.md#markdownviewer--просмотр-markdown) · [`Memo`](28-editor.md#memo--многострочное-поле-в-диалоге) · [`Menu`](24-menus.md#menu--меню) · [`MenuBar`](24-menus.md#menubar--строка-меню) · [`MenuItem`](24-menus.md#menuitem--пункт-меню) · [`MenuOutcome`](24-menus.md#menusession-и-menuoutcome) · [`MenuSession`](24-menus.md#menusession-и-menuoutcome) · [`MemoryStorage`](32-data.md#memorystorage) · [`Message`](21-events.md#message-и-info--команда-с-данными) · [`Model`](32-data.md#model--модель) · [`ModelTableModel`](32-data.md#modeltablemodel-и-model_table) · [`ModelWindow`](32-data.md#modelwindow--окно-с-таблицей) · [`Mods`](21-events.md#mods--shift-ctrl-alt) · [`MouseEvent`](21-events.md#mouseevent--мышь) · [`MsgBoxText`](26-controls.md#окна-сообщений) · [`MultiCheckBoxes`](26-controls.md#cluster--флажки-и-переключатели)
+**M** — [`Margins`](33-layout.md#margins) · [`MarkdownViewer`](27-data-views.md#markdownviewer--просмотр-markdown) · [`Memo`](28-editor.md#memo--многострочное-поле-в-диалоге) · [`Menu`](24-menus.md#menu--меню) · [`MenuBar`](24-menus.md#menubar--строка-меню) · [`MenuItem`](24-menus.md#menuitem--пункт-меню) · [`MenuOutcome`](24-menus.md#menusession-и-menuoutcome) · [`MenuSession`](24-menus.md#menusession-и-menuoutcome) · [`MemoryStorage`](32-data.md#memorystorage) · [`ModalHook`](23-program.md#modal_hook--команды-из-открытого-диалога) · [`ModelRef`](32-data.md#model--модель) · [`Message`](21-events.md#message-и-info--команда-с-данными) · [`Model`](32-data.md#model--модель) · [`ModelTableModel`](32-data.md#modeltablemodel-и-model_table) · [`ModelWindow`](32-data.md#modelwindow--окно-с-таблицей) · [`Mods`](21-events.md#mods--shift-ctrl-alt) · [`MouseEvent`](21-events.md#mouseevent--мышь) · [`MsgBoxText`](26-controls.md#окна-сообщений) · [`MultiCheckBoxes`](26-controls.md#cluster--флажки-и-переключатели)
 
 **N** — [`Node`](27-data-views.md#outline-и-node--дерево-из-оригинала) · [`NoHandler`](23-program.md#nohandler)
 
 **O** — [`Outline`](27-data-views.md#outline-и-node--дерево-из-оригинала)
 
-**P** — [`PanelEntry`](30-files.md#panelentry--файл-в-панели) · [`Paragraph`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`Parsed`](31-platform.md#ansiwriter-inputparser-parsed) · [`Phase`](22-views.md#phase) · [`PicResult`](25-validators.md#picresult) · [`PictureValidator`](25-validators.md#picturevalidator--маска) · [`PlaceFn`](22-views.md#request-и-placefn) · [`Point`](20-basics.md#point--точка) · [`Policy`](33-layout.md#policy-и-sizepolicy) · [`Pos`](28-editor.md#pos--место-в-тексте) · [`Program`](23-program.md#program--программа) · [`ProgressBar`](26-controls.md#progressbar--полоса-выполнения) · [`ProgressStyle`](26-controls.md#progressbar--полоса-выполнения)
+**P** — [`PanelEntry`](30-files.md#panelentry--файл-в-панели) · [`Paragraph`](29-std-dialogs.md#helptopic-paragraph-crossref) · [`ParseHook`](32-data.md#parse_json-и-parse_json_with) · [`Parsed`](31-platform.md#ansiwriter-inputparser-parsed) · [`Phase`](22-views.md#phase) · [`PicResult`](25-validators.md#picresult) · [`PictureValidator`](25-validators.md#picturevalidator--маска) · [`PlaceFn`](22-views.md#request-и-placefn) · [`Point`](20-basics.md#point--точка) · [`Policy`](33-layout.md#policy-и-sizepolicy) · [`Pos`](28-editor.md#pos--место-в-тексте) · [`Program`](23-program.md#program--программа) · [`ProgressBar`](26-controls.md#progressbar--полоса-выполнения) · [`ProgressStyle`](26-controls.md#progressbar--полоса-выполнения) · [`PaletteCommand`](26-controls.md#commandpalette--палитра-команд)
 
-**R** — [`RadioButtons`](26-controls.md#cluster--флажки-и-переключатели) · [`RangeValidator`](25-validators.md#rangevalidator--число-в-диапазоне) · [`RawEvent`](31-platform.md#rawevent) · [`Record`](32-data.md#record--запись) · [`Rect`](20-basics.md#rect--прямоугольник) · [`Request`](22-views.md#request-и-placefn)
+**Q** — [`Query`](32-data.md#tvisionsql--слой-баз-данных) · [`QueryJob`](32-data.md#tvisionsql--слой-баз-данных)
 
-**S** — [`Schema`](32-data.md#schema--схема) · [`ScreenBuffer`](20-basics.md#screenbuffer--весь-экран) · [`ScrollBar`](26-controls.md#scrollbar--полоса-прокрутки) · [`Scroller`](27-data-views.md#scroller--прокрутка-для-своих-представлений) · [`SelectionMode`](27-data-views.md#selectionmode) · [`Settings`](35-settings.md#settings--настройки) · [`SizePolicy`](33-layout.md#policy-и-sizepolicy) · [`SortMode`](30-files.md#sortmode) · [`Spacer`](33-layout.md#spacer--распорка) · [`SqlError`](32-data.md#sqlerror-и-rows) · [`SqliteStorage`](32-data.md#sqlitestorage) · [`SqlValue`](32-data.md#sqlvalue) · [`StaticText`](26-controls.md#statictext--текст) · [`StatusDef`](24-menus.md#statusdef--набор-пунктов) · [`StatusItem`](24-menus.md#statusitem--пункт-строки-состояния) · [`StatusLine`](24-menus.md#statusline--строка-состояния) · [`Storage`](32-data.md#storage--хранилище) · [`StringLookupValidator`](25-validators.md#stringlookupvalidator--значение-из-списка)
+**R** — [`RadioButtons`](26-controls.md#cluster--флажки-и-переключатели) · [`RangeValidator`](25-validators.md#rangevalidator--число-в-диапазоне) · [`RawEvent`](31-platform.md#rawevent) · [`Record`](32-data.md#record--запись) · [`Rect`](20-basics.md#rect--прямоугольник) · [`Request`](22-views.md#request-и-placefn) · [`ResultParts`](32-data.md#tvisionsql--слой-баз-данных) · [`ResultSet`](32-data.md#tvisionsql--слой-баз-данных) · [`Row`](32-data.md#tvisionsql--слой-баз-данных) · [`Rows`](32-data.md#sqlerror-и-rows)
 
-**T** — [`Table`](27-data-views.md#table--таблица) · [`TableColors`](27-data-views.md#tablecolors) · [`TableColumn`](27-data-views.md#tablecolumn-и-align--столбцы) · [`TableModel`](27-data-views.md#tablemodel--откуда-таблица-берёт-данные) · [`Terminal`](27-data-views.md#terminal--окно-журнала) · [`TreeColors`](27-data-views.md#treecolors) · [`TreeGlyphs`](27-data-views.md#treeglyphs) · [`TreeLoader`](27-data-views.md#treepath-и-treeloader) · [`TreeNode`](27-data-views.md#treenode--узел-дерева) · [`TreePath`](27-data-views.md#treepath-и-treeloader) · [`TreeView`](27-data-views.md#treeview--дерево) · [`Theme`](34-themes.md#theme--тема)
+**S** — [`Schema`](32-data.md#schema--схема) · [`ScreenBuffer`](20-basics.md#screenbuffer--весь-экран) · [`ScrollBar`](26-controls.md#scrollbar--полоса-прокрутки) · [`Scroller`](27-data-views.md#scroller--прокрутка-для-своих-представлений) · [`SelectionMode`](27-data-views.md#selectionmode) · [`Settings`](35-settings.md#settings--настройки) · [`SizePolicy`](33-layout.md#policy-и-sizepolicy) · [`SortMode`](30-files.md#sortmode) · [`Spacer`](33-layout.md#spacer--распорка) · [`SqlError`](32-data.md#sqlerror-и-rows) · [`SqliteStorage`](32-data.md#sqlitestorage) · [`SqlValue`](32-data.md#sqlvalue) · [`StaticText`](26-controls.md#statictext--текст) · [`StatusDef`](24-menus.md#statusdef--набор-пунктов) · [`StatusItem`](24-menus.md#statusitem--пункт-строки-состояния) · [`StatusLine`](24-menus.md#statusline--строка-состояния) · [`Storage`](32-data.md#storage--хранилище) · [`StringLookupValidator`](25-validators.md#stringlookupvalidator--значение-из-списка) · [`SavepointOp`](32-data.md#tvisionsql--слой-баз-данных) · [`Segment`](26-controls.md#line--линия) · [`Slider`](26-controls.md#slider--ползунок) · [`Sparkline`](26-controls.md#sparkline-и-barchart--графики) · [`Spinner`](26-controls.md#spinner--индикатор-занятости) · [`SpinnerState`](26-controls.md#spinner--индикатор-занятости) · [`SpinnerStyle`](26-controls.md#spinner--индикатор-занятости) · [`Splitter`](26-controls.md#splitter--разделитель) · [`SqlQueryModel`](32-data.md#tvisionsql--слой-баз-данных) · [`SqlTableModel`](32-data.md#tvisionsql--слой-баз-данных) · [`SqliteConn`](32-data.md#tvisionsql--слой-баз-данных) · [`SqliteDriver`](32-data.md#tvisionsql--слой-баз-данных)
+
+**T** — [`Table`](27-data-views.md#table--таблица) · [`TableColors`](27-data-views.md#tablecolors) · [`TableColumn`](27-data-views.md#tablecolumn-и-align--столбцы) · [`TableModel`](27-data-views.md#tablemodel--откуда-таблица-берёт-данные) · [`Terminal`](27-data-views.md#terminal--окно-журнала) · [`TreeColors`](27-data-views.md#treecolors) · [`TreeGlyphs`](27-data-views.md#treeglyphs) · [`TreeLoader`](27-data-views.md#treepath-и-treeloader) · [`TreeNode`](27-data-views.md#treenode--узел-дерева) · [`TreePath`](27-data-views.md#treepath-и-treeloader) · [`TreeView`](27-data-views.md#treeview--дерево) · [`Theme`](34-themes.md#theme--тема) · [`TabView`](26-controls.md#tabview--вкладки) · [`TimerId`](23-program.md#таймеры-уведомления-и-подсказки) · [`ToSql`](32-data.md#tvisionsql--слой-баз-данных) · [`Toast`](23-program.md#таймеры-уведомления-и-подсказки) · [`ToastLevel`](23-program.md#таймеры-уведомления-и-подсказки) · [`Tooltip`](23-program.md#таймеры-уведомления-и-подсказки) · [`Transaction`](32-data.md#tvisionsql--слой-баз-данных)
 
 **U** — [`UnixBackend`](31-platform.md#unixbackend-и-windowsbackend)
 
@@ -2437,6 +2439,33 @@ for c in &d.win.group.children {
 }
 ```
 
+* **Таймеры, уведомления, подсказки:** ждать по-настоящему не нужно.
+  `app.advance_timers(время)` переводит часы таймеров вперёд, затем
+  `app.pump(…)` доставляет сообщения `cm::TIMER`. Уведомления видны в
+  `app.toasts()` и на экране, подсказка — в `app.current_tooltip()`:
+
+```rust
+use std::time::Duration;
+use tvision::platform::HeadlessBackend;
+use tvision::*;
+
+struct Nop;
+impl AppHandler for Nop {}
+
+fn overlays() {
+    let mut app = Program::new(Box::new(HeadlessBackend::new(80, 25)), None, None);
+    app.ctx.start_timer(app.desktop_id, Duration::from_secs(5));
+    app.advance_timers(Duration::from_secs(5)); // «прошло» пять секунд
+    app.pump(&mut Nop);
+
+    app.notify(ToastLevel::Success, "Сохранено", "Файл записан");
+    app.redraw();
+    assert_eq!(app.toasts().len(), 1);
+    assert!(app.screen_text().contains("✔ Сохранено"));
+    assert!(app.current_tooltip().is_none());
+}
+```
+
 ## Попробуйте
 
 1. Напишите тест для урока 3: F3 три раза — на рабочем столе три окна.
@@ -2757,7 +2786,7 @@ JSON. Подробности обо всех типах — в справочн�
 # Урок 12. Рецепты: данные
 
 Урок 11 показал готовый каркас: схема, модель, окно и контроллер. Здесь
-— десять рецептов «как сделать, если нужно чуть больше». Каждый взят из
+— двенадцать рецептов «как сделать, если нужно чуть больше». Каждый взят из
 готовой программы-примера, которую можно запустить и прочитать целиком.
 
 | Пример | Что в нём | Рецепты |
@@ -2767,12 +2796,14 @@ JSON. Подробности обо всех типах — в справочн�
 | `mvc_csv` | склад в файле CSV | [7](#рецепт-7-своё-хранилище) |
 | `sqlite_query` | консоль SQL: запрос сверху, результат в таблице | [8](#рецепт-8-запросы-sql-без-mvc), [9](#рецепт-9-окно-из-строки-ввода-и-таблицы) |
 | `json_settings` | настройки программы в JSON | [10](#рецепт-10-настройки-в-json) |
+| `sql_contacts`, `sql_console` | слой `tvision::sql`: таблица базы с правкой, чтение в фоне | [11](#рецепт-11-таблица-базы-с-правкой), [12](#рецепт-12-долгий-запрос-в-фоне) |
 
 Запуск: `cargo run --example mvc_todo` (и так далее). Примеры с MVC
 открывают файл во временном каталоге, а с аргументом — ваш:
 `cargo run --example mvc_books -- книги.json`, или базу:
 `cargo run --example mvc_books --features sqlite -- книги.db`.
-`sqlite_query` работает только с признаком `sqlite`.
+`sqlite_query`, `sql_contacts` и `sql_console` работают только с
+признаком `sqlite`.
 
 ---
 
@@ -3165,6 +3196,110 @@ fn settings_roundtrip() {
 
 Диалог настроек и список недавних файлов — в `examples/json_settings.rs`.
 
+## Рецепт 11. Таблица базы с правкой
+
+**Задача.** Показать таблицу базы данных, дать править ячейки прямо в
+`Table` и сохранять правки по Ctrl+S — все сразу, одной транзакцией.
+
+Модель `SqlTableModel` из модуля `tvision::sql` сама читает столбцы и
+первичный ключ таблицы, копит правки и сохраняет их запросами
+`UPDATE … WHERE ключ = ?`. Фильтр — условие `WHERE` с параметрами
+`:имя`, значения отдельно от текста запроса.
+
+```rust
+use std::rc::Rc;
+use tvision::sql::{Database, ErrorKind, SqlTableModel};
+use tvision::*;
+
+fn edit_contacts() {
+    let db = Rc::new(Database::open("sqlite::memory:").unwrap());
+    db.exec("CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT UNIQUE)", &[]).unwrap();
+    db.exec("INSERT INTO contacts (name, phone) VALUES ('Анна', '111'), ('Антон', '222'), ('Борис', '333')", &[]).unwrap();
+
+    let model = SqlTableModel::new(db.clone(), "contacts").unwrap();
+    model.set_header(1, "Имя");
+    model.set_filter("name LIKE :p || '%'").bind_named("p", "Ан"); // поиск по началу имени
+    assert_eq!(model.select().unwrap(), 2);
+    let mut table = Table::new(Rect::new(0, 0, 40, 10), Box::new(model.clone()), None, None).editable(true);
+
+    // Пользователь правит ячейку: правка копится в модели, база не тронута.
+    assert!(table.model_mut().set_cell(1, 2, "333")); // Антону — телефон Бориса: нарушит UNIQUE
+    assert!(model.is_dirty_any());
+
+    // Ctrl+S: ошибка — откат, правка остаётся, причина — в last_error.
+    let e = model.submit_all().unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Constraint);
+    assert!(table.model_mut().set_cell(1, 2, "444"));
+    assert_eq!(model.submit_all().unwrap(), 1);
+}
+```
+
+`Table` сама не узнаёт, что модель изменилась (перечитали, сохранили,
+отменили). Модель увеличивает `revision()` при каждом изменении; окно
+запоминает показанное число и в `AppHandler::idle` обновляет таблицу:
+
+```rust,ignore
+fn sync(&mut self) {
+    let rev = self.model.revision();
+    if rev == self.seen {
+        return;
+    }
+    self.seen = rev;
+    if let Some(t) = self.win.group.find_mut::<Table>(self.table) {
+        t.refresh();
+    }
+    if let Some(e) = self.model.last_error() {
+        self.set_status(&format!("■ {}", e.message)); // почему ячейку не приняли
+    }
+}
+```
+
+Там же, в `idle`, удобно включать и выключать команды:
+`app.ctx.set_command(CM_SAVE, model.is_dirty_any())`. Целиком — пример
+`sql_contacts` (`cargo run --example sql_contacts --features sqlite`).
+
+> Ячейку первичного ключа править нельзя, а таблица без первичного ключа
+> только читается (`is_read_only()`). Понятный текст ошибки выбирают по
+> `e.kind`: `Constraint` — нарушено ограничение, `Conflict` — запись
+> удалили, пока её правили, `Busy` — база занята.
+
+## Рецепт 12. Долгий запрос в фоне
+
+**Задача.** Запрос к большой базе идёт секунды — интерфейс не должен
+замирать, а Esc должен его останавливать.
+
+Цикл событий однопоточный: пока обработчик команды ждёт базу, экран не
+перерисовывается. `QueryJob` выполняет чтение в отдельном потоке со
+**своим** соединением (по `db.options()`), а результат забирается в
+`idle`:
+
+```rust,ignore
+// F9: начать.
+self.job = Some(QueryJob::spawn(self.db.options().clone(), &sql, Vec::new(), Some(1000)));
+
+// Esc: остановить (результат будет выброшен).
+if let Some(j) = self.job.take() {
+    j.cancel();
+}
+
+// idle: готово?
+fn idle(&mut self, app: &mut Program) {
+    let Some(job) = self.job.as_mut() else { return };
+    let Some(r) = job.poll() else { return };
+    self.job = None;
+    match r {
+        Ok(rs) => self.model.set_result(rs), // SqlQueryModel → Table
+        Err(e) => message_box(app, &e.to_string(), mf::ERROR | mf::OK_BUTTON),
+    }
+}
+```
+
+`Some(1000)` — не больше тысячи строк; было больше — у результата
+`truncated`. База в памяти (`sqlite::memory:`) видна только своему
+соединению, поток открыл бы пустую — для неё `QueryJob` сразу
+возвращает ошибку, такие базы читают обычным `db.query(…)`. Целиком —
+пример `sql_console`.
+
 ---
 
 ## Попробуйте
@@ -3178,6 +3313,9 @@ fn settings_roundtrip() {
    `CsvStorage` и подключите его в `open_model` по расширению `.tsv`.
 4. В `sqlite_query` сохраняйте историю запросов в JSON-файл через
    рецепт 10 и подставляйте предыдущий запрос по Ctrl+↑.
+5. В `sql_contacts` добавьте команду «Удалить контакт»: `DELETE … WHERE
+   id = ?` через `db.exec`, затем `model.select()` — таблица обновится
+   в `idle` по `revision()`.
 
 Справочник по всем типам — «[Данные: JSON, SQLite, MVC](32-data.md)».
 Следующий урок — [раскладки](13-layouts.md): окна без единой
@@ -4210,6 +4348,7 @@ fn texts() {
 | `strip_tildes(s)` | убрать тильды |
 | `hotkey(s)` | горячая буква (в верхнем регистре) |
 | `same_hotkey(нажата, горячая)` | совпадает ли буква с учётом раскладки (й↔q, ф↔a) |
+| `swap_layout(c)` | та же клавиша в другой раскладке: `'s'` → `'ы'`, `'Ы'` → `'S'` (поиск «ыщкт» находит «Sort») |
 | `truncate_width(s, макс)` | начало строки не шире `макс` клеток |
 | `wrap_text(s, ширина)` | разбить на строки по словам |
 | `to_upper(c)` | заглавная буква (и кириллица) |
@@ -4392,7 +4531,8 @@ fn right_click(vs: &ViewState, ev: &Event) -> Option<Point> {
 ## `Message` и `Info` — команда с данными
 
 **`Message`** — что лежит внутри `Command` и `Broadcast`: номер команды
-`command` и данные `info`.
+`command` и данные `info`. Создать: `Message::new(команда)` (без данных)
+или `Message::with(команда, данные)`.
 
 **`Info`** — данные команды. Обычно их нет (`Info::None`), но иногда
 нужно сказать «кто послал» или передать число:
@@ -5258,11 +5398,14 @@ fn countdown(app: &mut Program) -> u16 {
 
 ### Таймеры, уведомления и подсказки
 
-**Таймеры.** `ctx.start_timer(id, задержка)` — через `задержка`
+**Таймеры.** `ctx.start_timer(id, задержка)` (возвращает номер таймера
+`TimerId`) — через `задержка`
 представление `id` получит сообщение `cm::TIMER` (`Info::Int` — номер
 таймера); `ctx.start_repeating_timer(id, период)` — каждые `период`,
 пока не остановят `ctx.stop_timer(номер)`. Сообщение приходит только
-этому представлению; если его удалили, таймер снимается сам. Точность —
+этому представлению; если его удалили, таймер снимается сам.
+`ctx.timer_active(номер)` — таймер ещё идёт? `ctx.next_timer_in()` —
+сколько осталось до ближайшего (`None` — таймеров нет). Точность —
 около 10 мс: цикл событий ждёт ввода не дольше, чем до ближайшего таймера.
 
 ```rust
@@ -5313,7 +5456,13 @@ impl View for Clock {
 разные подсказки для разных мест, переопределив
 `View::tooltip_at(&self, точка) -> Option<String>`. Поля программы
 `tooltip_delay` (по умолчанию 0,7 с) и `tooltip_color`;
-`current_tooltip()` — какая подсказка видна сейчас (для тестов).
+`current_tooltip()` — какая подсказка видна сейчас (`Tooltip { text, at }`,
+для тестов). У уведомления: `ToastLevel::default_color()` — цвет уровня,
+`Toast::expired(сейчас)` — пора ли убрать. Постоянные:
+`DEFAULT_TOAST_DURATION` (4 с), `TOAST_MAX_WIDTH` (44 клетки),
+`DEFAULT_TOOLTIP_DELAY` (0,7 с), `DEFAULT_TOOLTIP_COLOR` (чёрный на
+сером); `layout_toasts(уведомления, область)` — где программа их
+рисует (для своей отрисовки).
 
 Пример: `cargo run --example gallery`.
 
@@ -5321,7 +5470,7 @@ impl View for Clock {
 
 Пока открыт модальный диалог, `AppHandler` **не вызывается**. Если в
 диалоге есть кнопка со своей командой (не `OK`/`CANCEL`), её ловят в
-`app.modal_hook`:
+`app.modal_hook` (тип — `ModalHook`):
 
 ```rust
 use tvision::*;
@@ -5696,7 +5845,9 @@ fn context_menu(app: &mut Program, ev: &mut Event) {
 Служебное: пока меню открыто, им управляет «сеанс меню» `MenuSession`,
 который сообщает итог — `MenuOutcome::Continue` (меню ещё открыто),
 `Closed` (закрыли без выбора) или `Command(cmd)`. Самим вызывать не
-нужно. `menu::draw_menu_box` рисует выпадающее окно меню.
+нужно: сеанс создаёт программа — `MenuSession::from_bar(…)` для строки
+меню и `MenuSession::popup(меню, точка, экран)` для контекстного меню
+(его показывают через `ctx.popup_menu(меню, точка)`). `menu::draw_menu_box` рисует выпадающее окно меню.
 
 ---
 
@@ -6159,7 +6310,8 @@ Ctrl+Ins (копировать), Shift+Ins (вставить), Shift+Del (выр
 `.with_suggestions(&[…])` включает автодополнение: пока курсор в конце,
 после текста бледно видно продолжение первого подходящего варианта (без
 учёта регистра); → или End — принять, ↑ ↓ — другой вариант.
-`.with_completer(|текст| …)` — то же со своей функцией вариантов.
+`.with_completer(|текст| …)` — то же со своей функцией вариантов (тип
+функции — `Completer`).
 
 ```rust
 use tvision::*;
@@ -6486,10 +6638,12 @@ d.set_layout(VBox::new().margins(2, 1, 2, 0).add(top).add(line).add(bottom));
 
 **Реже:** поля `vertical`, `style`, `to_frame`; модуль
 `boxdraw` (его же повторяет `widgets::line`): `glyph(соединения)` и
-`joints(символ)` — символ рамки по соединениям `[вверх, вниз, влево,
+`joints(символ)` — символ рамки по соединениям `Joints` = `[вверх, вниз, влево,
 вправо]` (0 — нет, 1 — одинарная, 2 — двойная) и обратно, `Segment` —
 отрезок линии (`start`, `len`, `vertical`, `weight` 1 или 2, `attr`),
 `join_segments` — нарисовать отрезки с соединениями;
+`line::segment_of(линия, dc, цвет)` — отрезок для `Line` с учётом
+«до рамки», `line::join_lines(dc, отрезки)` — нарисовать их;
 `DrawCtx::cell_at(x, y)` — уже нарисованная клетка.
 
 **Своя линия.** Соединяется не только `Line`: любое представление, у
@@ -6645,7 +6799,8 @@ fn two_lists(w: &mut Window) {
 вертикальный в соседи «до» горизонтального — тогда он укорачивается
 вместе с верхней частью и линии продолжают сходиться.
 
-Пример: `cargo run --example splitter`.
+Примеры: `cargo run --example splitter`; `three_panes` — окно из трёх
+частей (дерево, таблица, строка фильтра), разделённых линиями.
 
 ---
 
@@ -6712,7 +6867,7 @@ fn goto_window(app: &mut Program, windows: &[(ViewId, String)]) {
 | `CommandPalette::collect(app)` | команды программы: меню, затем строка состояния, без запрещённых |
 | `PaletteCommand::new(название, команда).category("Раздел").key("F2")` | своя команда |
 | `commands_from_menu(&menu)`, `commands_from_status(&defs)` | команды из меню и строки состояния |
-| `fuzzy_match(запрос, текст)` | нечёткое сравнение: очки и номера совпавших символов |
+| `fuzzy_match(запрос, текст)` | нечёткое сравнение: `Some(FuzzyMatch { score, positions })` — очки и номера совпавших символов, `None` — не подходит |
 
 **Реже:** `CommandPalette::new(прямоугольник, команды)` — само
 представление (строка поиска, линия со счётчиком и список), чтобы
@@ -6955,6 +7110,10 @@ fn done(app: &mut Program, id: ViewId, ok: bool) {
 Стили `SpinnerStyle`: `Dots` (`⠋⠙⠹`), `Line` (`|/-\`, для любого
 шрифта), `Circle` (`◐◓◑◒`), `Bars` (`▁▃▅▇`). Методы: `start(текст)`,
 `stop()`, `finish(успех, текст)`, `is_running()`, `state()`, `glyph()`.
+`state()` возвращает `SpinnerState`: `Running`, `Stopped`, `Done` (`✔`),
+`Failed` (`✖`). `SpinnerStyle::frames()` — кадры стиля и время кадра,
+`Spinner::frame_at(стиль, прошло)` — какой кадр показывать (удобно в
+тестах). Палитра — `SPINNER_PALETTE`: надпись и значок.
 
 ---
 
@@ -8245,6 +8404,8 @@ fn start(app: &mut Program, left: &Path, right: &Path) -> App {
 Тип файла — для цвета: `Normal`, `Dir`, `Exec`, `Link`, `Archive`,
 `Image`, `Audio`, `Video`, `Document`, `Source`, `Data`, `Temp`.
 Определяется по расширению функцией `class_by_name(имя)`.
+`FILE_CLASSES` (12) — сколько классов, это размер таблицы цветов
+`FilePanelColors`.
 
 ## `FileFilter` — что скрыть
 
@@ -8660,7 +8821,7 @@ fn russian() {
 представление — контроллер» для программ, которые показывают и правят
 записи. Уроки — [11. MVC](11-mvc.md) и [12. Рецепты](12-data-recipes.md),
 примеры — `mvc_contacts`, `mvc_todo`, `mvc_books`, `mvc_csv`,
-`sqlite_query`, `json_settings`.
+`sqlite_query`, `sql_contacts`, `sql_console`, `json_settings`.
 
 На этой странице:
 [`Json`](#json--значение-json) ·
@@ -8669,6 +8830,7 @@ fn russian() {
 [`Connection`](#connection--база-sqlite) ·
 [`SqlValue`](#sqlvalue) ·
 [`SqlError`, `Rows`](#sqlerror-и-rows) ·
+[`tvision::sql`](#tvisionsql--слой-баз-данных) ·
 [`Schema`](#schema--схема) ·
 [`Field`](#field--поле) ·
 [`FieldKind`](#fieldkind) ·
@@ -8734,7 +8896,10 @@ fn write_settings() {
 `parse_json_with(текст, Some(&mut ход))` — то же, но функция
 `ход(сделано, всего) -> bool` вызывается по мере разбора (для полосы
 выполнения); вернула `false` — разбор прерывается (`Err(None)`).
-Пример с полосой выполнения — `examples/json_load.rs`.
+Тип такой функции — `ParseHook`.
+Пример с полосой выполнения — `examples/json_load.rs`; проверка,
+форматирование и сжатие JSON в редакторе (курсор встаёт на место
+ошибки) — `examples/json_parse.rs`.
 
 ## `JsonError`
 
@@ -8822,28 +8987,41 @@ use std::rc::Rc;
 use tvision::sql::*;
 use tvision::*;
 
-let db = Rc::new(Database::open("sqlite:контакты.db")?);
+fn main() -> std::result::Result<(), SqlError> {
+    let db = Rc::new(Database::open("sqlite::memory:")?); // файл: "sqlite:контакты.db"
+    db.exec("CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT)", &[])?;
+    db.exec("INSERT INTO contacts (name, phone) VALUES (?, ?)", &[&"Аня", &"111-11-11"])?;
 
-// Запрос с параметрами: значения отдельно от текста SQL.
-let row = db.query("SELECT name, email FROM contacts WHERE id = :id").bind_named("id", 7).fetch_one()?;
-let name: String = row.get("name")?;
-let email: Option<String> = row.get("email")?; // NULL → None
+    // Запрос с параметрами: значения отдельно от текста SQL.
+    let row = db.query("SELECT name, email FROM contacts WHERE id = :id").bind_named("id", 1).fetch_one()?;
+    let name: String = row.get("name")?;
+    let email: Option<String> = row.get("email")?; // NULL → None
+    assert_eq!((name.as_str(), email), ("Аня", None));
 
-// Результат запроса — в Table.
-let found = SqlQueryModel::new();
-found.set_query(db.query("SELECT name, phone FROM contacts WHERE name LIKE ?").bind("А%"))?;
-let table = Table::new(bounds, Box::new(found.clone()), Some(v), Some(h));
+    // Результат запроса — в Table.
+    let found = SqlQueryModel::new();
+    found.set_query(db.query("SELECT name, phone FROM contacts WHERE name LIKE ?").bind("А%"))?;
+    let table = Table::new(Rect::new(0, 0, 40, 10), Box::new(found.clone()), None, None);
+    assert_eq!(table.model().cell(0, 1), "111-11-11");
 
-// Таблица с правкой: изменения — по первичному ключу, в транзакции.
-let contacts = SqlTableModel::new(db.clone(), "contacts")?;
-contacts.select()?;
-let table = Table::new(bounds, Box::new(contacts.clone()), None, None).editable(true);
-// … пользователь правит ячейки …
-contacts.submit_all()?; // ошибка — откат, правки остаются (revert_all — отменить)
+    // Таблица с правкой: изменения — по первичному ключу, в транзакции.
+    let contacts = SqlTableModel::new(db.clone(), "contacts")?;
+    contacts.select()?;
+    let mut table = Table::new(Rect::new(0, 0, 40, 10), Box::new(contacts.clone()), None, None).editable(true);
+    assert!(table.model_mut().set_cell(0, 2, "222-22-22")); // как будто поправили ячейку
+    assert_eq!(contacts.submit_all()?, 1); // ошибка — откат, правки остаются (revert_all — отменить)
+    Ok(())
+}
 ```
 
 URL базы: `sqlite:путь/к/файлу.db` (файл создаётся, если его нет) или
 `sqlite::memory:` (база в памяти). Пустой путь — ошибка.
+
+**Строки и столбцы.** `ResultSet` — `columns()` (`ColumnInfo`: имя,
+тип, `NOT NULL`, место в первичном ключе; `ColumnInfo::named(имя)` —
+только с именем), `rows`, `len()`, `truncated`. `Row::get::<T>(столбец)`
+— по имени или номеру (`0usize`), `value(столбец)` — `SqlValue` как есть,
+`into_values()` — все значения строки.
 
 **Транзакции.** `let tx = db.transaction()?; …; tx.commit()?;` — без
 `commit` (в том числе при выходе по `?`) изменения откатываются.
@@ -8879,6 +9057,100 @@ URL базы: `sqlite:путь/к/файлу.db` (файл создаётся, �
 — отдельными крейтами: `Database::open_with(&PgDriver,
 ConnectOptions::new("postgres://…"))`. Набор проверок контракта —
 `tests/sql_contract.rs`.
+
+**Методы — коротко.**
+
+| `Database` | Что делает |
+|------------|-----------|
+| `Database::open(url)` | открыть по URL (`sqlite:…`, `sqlite::memory:`) |
+| `Database::connect(&opts)`, `open_with(&драйвер, opts)` | по `ConnectOptions`; со своим драйвером |
+| `query(sql)` | начать запрос (`Query`, см. ниже) |
+| `exec(sql, &[&значение, …])` | выполнить одну команду; число изменённых строк |
+| `transaction()` | транзакция (`Transaction`); `in_transaction()` — открыта ли |
+| `tables()`, `columns(таблица)` | список таблиц; столбцы (`ColumnInfo`) |
+| `last_insert_id()` | номер последней вставленной строки |
+| `quote_ident(имя)` | имя в кавычках по правилам СУБД |
+| `options()`, `driver_name()`, `features()` | параметры соединения, имя драйвера, `Features` |
+
+| `Query` | Что делает |
+|---------|-----------|
+| `.bind(значение)` | значение для следующего `?` (или `?N`, `$N` по номеру с 1) |
+| `.bind_named("имя", значение)` | значение для `:имя` (`@имя`, `$имя`) |
+| `.limit(n)` | не больше `n` строк; лишние — `ResultSet::truncated` |
+| `.fetch_all()` | все строки — `ResultSet` (`rows`, `columns()`, `len()`, `truncated`) |
+| `.fetch_one()` | ровно одна строка; нет строк — `ErrorKind::NoRows` |
+| `.fetch_optional()` | первая строка или `None` |
+| `.exec()` | выполнить команду; число изменённых строк |
+
+Текст запроса — одна команда: несколько команд через `;` — ошибка.
+Параметры внутри кавычек и комментариев параметрами не считаются.
+
+**Значения.** `SqlValue`: `Null`, `Int(i64)`, `Real(f64)`, `Text(String)`,
+`Blob(Vec<u8>)`; `to_text()`, `is_null()`, `compare(&другое)` (для
+сортировки), `SqlValue::from_text(…)`, `From<&str>`. Параметром можно
+передать всё, что реализует `ToSql`: `i64`, `i32`, `u32`, `f64`, `bool`,
+`&str`, `String`, `Option<…>` (`None` → `NULL`), `SqlValue`. Прочитать
+из строки — `row.get::<T>(столбец)` для типов с `FromSql`: `i64`, `i32`,
+`f64`, `bool`, `String`, `Vec<u8>`, `Option<…>`, `SqlValue`; не тот тип
+— `ErrorKind::Type`. Столбец задаётся номером или именем (`ColumnIndex`);
+`row.value(столбец)` — значение как есть, `values()`, `columns()`.
+`ColumnInfo`: `name`, `decl_type`, `not_null`, `primary_key` (номер в
+ключе, 0 — не в ключе), `affinity()` (`Affinity::Integer`, `Real`,
+`Numeric`, `Text`, `Blob`).
+
+**`Transaction`.** `commit()`, `rollback()`, `database()`; без `commit`
+откатывается при удалении.
+
+**`SqlQueryModel`** — результат запроса для `Table` (только чтение):
+`set_query(запрос)` (число строк), `set_result(готовый ResultSet)`,
+`clear()`, `set_header(столбец, заголовок)`, `set_null_text(текст)`
+(как показывать `NULL`, по умолчанию «·»), `len()`, `truncated()`,
+`row(i)`, `value(строка, столбец)`, `result()`, `revision()`. Щелчок по
+заголовку сортирует уже прочитанные строки.
+
+**`SqlTableModel`** — таблица базы с правкой:
+
+| Метод | Что делает |
+|-------|-----------|
+| `SqlTableModel::new(db, таблица)` | модель (столбцы и ключ — из базы) |
+| `.strategy(EditStrategy::OnFieldChange)` | сохранять каждую ячейку сразу; по умолчанию `OnManualSubmit` — копить до `submit_all` |
+| `set_filter("age > :min").bind_named("min", 18)` | условие `WHERE` с параметрами; `clear_filter()` |
+| `set_sort(Some((столбец, по_возрастанию)))` | порядок (`None` — по ключу); щелчок по заголовку делает то же через базу (при несохранённых правках — отказ с объяснением в `last_error()`) |
+| `set_limit(Some(n))` | не больше `n` строк |
+| `select()` | перечитать (несохранённые правки отбрасываются) |
+| `set_value(строка, столбец, значение)`, `parse_input(столбец, текст)` | правка из программы; текст → значение по типу столбца |
+| `is_dirty(строка, столбец)`, `is_dirty_any()`, `dirty_rows()` | что не сохранено |
+| `submit_all()` | сохранить всё в одной транзакции; число строк |
+| `revert_all()`, `revert_row(строка)` | отменить правки |
+| `last_error()` | почему последняя правка не принята |
+| `table_name()`, `columns()`, `primary_key()`, `is_read_only()` | описание; без первичного ключа таблица только для чтения |
+| `set_header`, `set_null_text`, `len()`, `row(i)`, `value(…)`, `truncated()`, `revision()` | как у `SqlQueryModel` |
+
+**`QueryJob`** — `spawn(opts, sql, params, limit)`, `poll()` (`None` —
+ещё идёт), `wait()`, `is_running()`, `cancel()`. Между потоками
+результат идёт как `ResultParts { columns, rows, truncated }`
+(`ResultSet::into_parts()`); обратно — `ResultSet::from(части)`.
+
+**`ConnectOptions`** — `ConnectOptions::new(url)`,
+`.busy_timeout(мс)` (сколько ждать, если базу пишет другая программа;
+по умолчанию 2000), `.driver(Arc<драйвер>)`, `is_in_memory()`,
+`scheme()`; поля `url`, `busy_timeout_ms`, `driver`.
+`sql::driver::builtin(схема)` — встроенный драйвер по схеме.
+
+**`SqlError`** — поля `kind`, `code` (код СУБД), `message`, `sql`;
+`SqlError::new(вид, текст)`, `usage(текст)`, `with_code(…)`,
+`with_sql(…)`. Виды `ErrorKind`: `Connect`, `Syntax`, `Constraint`,
+`Busy`, `NoRows`, `Type { column }`, `Conflict` (строку изменили или
+удалили, пока её правили), `Interrupted`, `Usage` (неверный порядок
+вызовов, не задан параметр), `Other`. Тип результата — `sql::Result<T>`.
+
+**Свой драйвер.** Трейты `Driver` (`scheme()`, `connect(&opts)`) и
+`Conn` (`execute`, `query`, `begin`/`commit`/`rollback`,
+`savepoint(имя, SavepointOp::Create | Release | RollbackTo)`, `tables`,
+`columns`, `placeholder(n)`, `quote_ident`, `features`,
+`last_insert_id`, `interrupt_handle`). `Features`: `returning`,
+`savepoints`, `last_insert_id`, `interrupt`. Встроенный — `sql::sqlite::SqliteDriver`
+(соединение — `SqliteConn`).
 
 **Ограничения.** Идут от нынешнего `Connection`: результат читается
 целиком (`limit` обрезает уже прочитанное); BLOB читается как текст, а
@@ -9422,7 +9694,8 @@ impl View for Gauge {
 
 `size_hint` по умолчанию — `None`: тогда желаемым считается размер, с
 которым элемент был создан. `size_policy` по умолчанию —
-`SizePolicy::PREFERRED`.
+`SizePolicy::PREFERRED`. Максимум без ограничения — `layout::MAX_SIZE`
+(«бесконечность»); свой задают `Item::max`, `max_width`, `max_height`.
 
 ## Как считаются размеры
 

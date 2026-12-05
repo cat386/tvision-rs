@@ -98,6 +98,33 @@ for c in &d.win.group.children {
 }
 ```
 
+* **Таймеры, уведомления, подсказки:** ждать по-настоящему не нужно.
+  `app.advance_timers(время)` переводит часы таймеров вперёд, затем
+  `app.pump(…)` доставляет сообщения `cm::TIMER`. Уведомления видны в
+  `app.toasts()` и на экране, подсказка — в `app.current_tooltip()`:
+
+```rust
+use std::time::Duration;
+use tvision::platform::HeadlessBackend;
+use tvision::*;
+
+struct Nop;
+impl AppHandler for Nop {}
+
+fn overlays() {
+    let mut app = Program::new(Box::new(HeadlessBackend::new(80, 25)), None, None);
+    app.ctx.start_timer(app.desktop_id, Duration::from_secs(5));
+    app.advance_timers(Duration::from_secs(5)); // «прошло» пять секунд
+    app.pump(&mut Nop);
+
+    app.notify(ToastLevel::Success, "Сохранено", "Файл записан");
+    app.redraw();
+    assert_eq!(app.toasts().len(), 1);
+    assert!(app.screen_text().contains("✔ Сохранено"));
+    assert!(app.current_tooltip().is_none());
+}
+```
+
 ## Попробуйте
 
 1. Напишите тест для урока 3: F3 три раза — на рабочем столе три окна.

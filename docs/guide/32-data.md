@@ -79,7 +79,10 @@ fn write_settings() {
 `parse_json_with(текст, Some(&mut ход))` — то же, но функция
 `ход(сделано, всего) -> bool` вызывается по мере разбора (для полосы
 выполнения); вернула `false` — разбор прерывается (`Err(None)`).
-Пример с полосой выполнения — `examples/json_load.rs`.
+Тип такой функции — `ParseHook`.
+Пример с полосой выполнения — `examples/json_load.rs`; проверка,
+форматирование и сжатие JSON в редакторе (курсор встаёт на место
+ошибки) — `examples/json_parse.rs`.
 
 ## `JsonError`
 
@@ -167,28 +170,41 @@ use std::rc::Rc;
 use tvision::sql::*;
 use tvision::*;
 
-let db = Rc::new(Database::open("sqlite:контакты.db")?);
+fn main() -> std::result::Result<(), SqlError> {
+    let db = Rc::new(Database::open("sqlite::memory:")?); // файл: "sqlite:контакты.db"
+    db.exec("CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT)", &[])?;
+    db.exec("INSERT INTO contacts (name, phone) VALUES (?, ?)", &[&"Аня", &"111-11-11"])?;
 
-// Запрос с параметрами: значения отдельно от текста SQL.
-let row = db.query("SELECT name, email FROM contacts WHERE id = :id").bind_named("id", 7).fetch_one()?;
-let name: String = row.get("name")?;
-let email: Option<String> = row.get("email")?; // NULL → None
+    // Запрос с параметрами: значения отдельно от текста SQL.
+    let row = db.query("SELECT name, email FROM contacts WHERE id = :id").bind_named("id", 1).fetch_one()?;
+    let name: String = row.get("name")?;
+    let email: Option<String> = row.get("email")?; // NULL → None
+    assert_eq!((name.as_str(), email), ("Аня", None));
 
-// Результат запроса — в Table.
-let found = SqlQueryModel::new();
-found.set_query(db.query("SELECT name, phone FROM contacts WHERE name LIKE ?").bind("А%"))?;
-let table = Table::new(bounds, Box::new(found.clone()), Some(v), Some(h));
+    // Результат запроса — в Table.
+    let found = SqlQueryModel::new();
+    found.set_query(db.query("SELECT name, phone FROM contacts WHERE name LIKE ?").bind("А%"))?;
+    let table = Table::new(Rect::new(0, 0, 40, 10), Box::new(found.clone()), None, None);
+    assert_eq!(table.model().cell(0, 1), "111-11-11");
 
-// Таблица с правкой: изменения — по первичному ключу, в транзакции.
-let contacts = SqlTableModel::new(db.clone(), "contacts")?;
-contacts.select()?;
-let table = Table::new(bounds, Box::new(contacts.clone()), None, None).editable(true);
-// … пользователь правит ячейки …
-contacts.submit_all()?; // ошибка — откат, правки остаются (revert_all — отменить)
+    // Таблица с правкой: изменения — по первичному ключу, в транзакции.
+    let contacts = SqlTableModel::new(db.clone(), "contacts")?;
+    contacts.select()?;
+    let mut table = Table::new(Rect::new(0, 0, 40, 10), Box::new(contacts.clone()), None, None).editable(true);
+    assert!(table.model_mut().set_cell(0, 2, "222-22-22")); // как будто поправили ячейку
+    assert_eq!(contacts.submit_all()?, 1); // ошибка — откат, правки остаются (revert_all — отменить)
+    Ok(())
+}
 ```
 
 URL базы: `sqlite:путь/к/файлу.db` (файл создаётся, если его нет) или
 `sqlite::memory:` (база в памяти). Пустой путь — ошибка.
+
+**Строки и столбцы.** `ResultSet` — `columns()` (`ColumnInfo`: имя,
+тип, `NOT NULL`, место в первичном ключе; `ColumnInfo::named(имя)` —
+только с именем), `rows`, `len()`, `truncated`. `Row::get::<T>(столбец)`
+— по имени или номеру (`0usize`), `value(столбец)` — `SqlValue` как есть,
+`into_values()` — все значения строки.
 
 **Транзакции.** `let tx = db.transaction()?; …; tx.commit()?;` — без
 `commit` (в том числе при выходе по `?`) изменения откатываются.
@@ -224,6 +240,100 @@ URL базы: `sqlite:путь/к/файлу.db` (файл создаётся, �
 — отдельными крейтами: `Database::open_with(&PgDriver,
 ConnectOptions::new("postgres://…"))`. Набор проверок контракта —
 `tests/sql_contract.rs`.
+
+**Методы — коротко.**
+
+| `Database` | Что делает |
+|------------|-----------|
+| `Database::open(url)` | открыть по URL (`sqlite:…`, `sqlite::memory:`) |
+| `Database::connect(&opts)`, `open_with(&драйвер, opts)` | по `ConnectOptions`; со своим драйвером |
+| `query(sql)` | начать запрос (`Query`, см. ниже) |
+| `exec(sql, &[&значение, …])` | выполнить одну команду; число изменённых строк |
+| `transaction()` | транзакция (`Transaction`); `in_transaction()` — открыта ли |
+| `tables()`, `columns(таблица)` | список таблиц; столбцы (`ColumnInfo`) |
+| `last_insert_id()` | номер последней вставленной строки |
+| `quote_ident(имя)` | имя в кавычках по правилам СУБД |
+| `options()`, `driver_name()`, `features()` | параметры соединения, имя драйвера, `Features` |
+
+| `Query` | Что делает |
+|---------|-----------|
+| `.bind(значение)` | значение для следующего `?` (или `?N`, `$N` по номеру с 1) |
+| `.bind_named("имя", значение)` | значение для `:имя` (`@имя`, `$имя`) |
+| `.limit(n)` | не больше `n` строк; лишние — `ResultSet::truncated` |
+| `.fetch_all()` | все строки — `ResultSet` (`rows`, `columns()`, `len()`, `truncated`) |
+| `.fetch_one()` | ровно одна строка; нет строк — `ErrorKind::NoRows` |
+| `.fetch_optional()` | первая строка или `None` |
+| `.exec()` | выполнить команду; число изменённых строк |
+
+Текст запроса — одна команда: несколько команд через `;` — ошибка.
+Параметры внутри кавычек и комментариев параметрами не считаются.
+
+**Значения.** `SqlValue`: `Null`, `Int(i64)`, `Real(f64)`, `Text(String)`,
+`Blob(Vec<u8>)`; `to_text()`, `is_null()`, `compare(&другое)` (для
+сортировки), `SqlValue::from_text(…)`, `From<&str>`. Параметром можно
+передать всё, что реализует `ToSql`: `i64`, `i32`, `u32`, `f64`, `bool`,
+`&str`, `String`, `Option<…>` (`None` → `NULL`), `SqlValue`. Прочитать
+из строки — `row.get::<T>(столбец)` для типов с `FromSql`: `i64`, `i32`,
+`f64`, `bool`, `String`, `Vec<u8>`, `Option<…>`, `SqlValue`; не тот тип
+— `ErrorKind::Type`. Столбец задаётся номером или именем (`ColumnIndex`);
+`row.value(столбец)` — значение как есть, `values()`, `columns()`.
+`ColumnInfo`: `name`, `decl_type`, `not_null`, `primary_key` (номер в
+ключе, 0 — не в ключе), `affinity()` (`Affinity::Integer`, `Real`,
+`Numeric`, `Text`, `Blob`).
+
+**`Transaction`.** `commit()`, `rollback()`, `database()`; без `commit`
+откатывается при удалении.
+
+**`SqlQueryModel`** — результат запроса для `Table` (только чтение):
+`set_query(запрос)` (число строк), `set_result(готовый ResultSet)`,
+`clear()`, `set_header(столбец, заголовок)`, `set_null_text(текст)`
+(как показывать `NULL`, по умолчанию «·»), `len()`, `truncated()`,
+`row(i)`, `value(строка, столбец)`, `result()`, `revision()`. Щелчок по
+заголовку сортирует уже прочитанные строки.
+
+**`SqlTableModel`** — таблица базы с правкой:
+
+| Метод | Что делает |
+|-------|-----------|
+| `SqlTableModel::new(db, таблица)` | модель (столбцы и ключ — из базы) |
+| `.strategy(EditStrategy::OnFieldChange)` | сохранять каждую ячейку сразу; по умолчанию `OnManualSubmit` — копить до `submit_all` |
+| `set_filter("age > :min").bind_named("min", 18)` | условие `WHERE` с параметрами; `clear_filter()` |
+| `set_sort(Some((столбец, по_возрастанию)))` | порядок (`None` — по ключу); щелчок по заголовку делает то же через базу (при несохранённых правках — отказ с объяснением в `last_error()`) |
+| `set_limit(Some(n))` | не больше `n` строк |
+| `select()` | перечитать (несохранённые правки отбрасываются) |
+| `set_value(строка, столбец, значение)`, `parse_input(столбец, текст)` | правка из программы; текст → значение по типу столбца |
+| `is_dirty(строка, столбец)`, `is_dirty_any()`, `dirty_rows()` | что не сохранено |
+| `submit_all()` | сохранить всё в одной транзакции; число строк |
+| `revert_all()`, `revert_row(строка)` | отменить правки |
+| `last_error()` | почему последняя правка не принята |
+| `table_name()`, `columns()`, `primary_key()`, `is_read_only()` | описание; без первичного ключа таблица только для чтения |
+| `set_header`, `set_null_text`, `len()`, `row(i)`, `value(…)`, `truncated()`, `revision()` | как у `SqlQueryModel` |
+
+**`QueryJob`** — `spawn(opts, sql, params, limit)`, `poll()` (`None` —
+ещё идёт), `wait()`, `is_running()`, `cancel()`. Между потоками
+результат идёт как `ResultParts { columns, rows, truncated }`
+(`ResultSet::into_parts()`); обратно — `ResultSet::from(части)`.
+
+**`ConnectOptions`** — `ConnectOptions::new(url)`,
+`.busy_timeout(мс)` (сколько ждать, если базу пишет другая программа;
+по умолчанию 2000), `.driver(Arc<драйвер>)`, `is_in_memory()`,
+`scheme()`; поля `url`, `busy_timeout_ms`, `driver`.
+`sql::driver::builtin(схема)` — встроенный драйвер по схеме.
+
+**`SqlError`** — поля `kind`, `code` (код СУБД), `message`, `sql`;
+`SqlError::new(вид, текст)`, `usage(текст)`, `with_code(…)`,
+`with_sql(…)`. Виды `ErrorKind`: `Connect`, `Syntax`, `Constraint`,
+`Busy`, `NoRows`, `Type { column }`, `Conflict` (строку изменили или
+удалили, пока её правили), `Interrupted`, `Usage` (неверный порядок
+вызовов, не задан параметр), `Other`. Тип результата — `sql::Result<T>`.
+
+**Свой драйвер.** Трейты `Driver` (`scheme()`, `connect(&opts)`) и
+`Conn` (`execute`, `query`, `begin`/`commit`/`rollback`,
+`savepoint(имя, SavepointOp::Create | Release | RollbackTo)`, `tables`,
+`columns`, `placeholder(n)`, `quote_ident`, `features`,
+`last_insert_id`, `interrupt_handle`). `Features`: `returning`,
+`savepoints`, `last_insert_id`, `interrupt`. Встроенный — `sql::sqlite::SqliteDriver`
+(соединение — `SqliteConn`).
 
 **Ограничения.** Идут от нынешнего `Connection`: результат читается
 целиком (`limit` обрезает уже прочитанное); BLOB читается как текст, а

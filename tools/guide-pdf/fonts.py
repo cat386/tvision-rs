@@ -9,12 +9,21 @@ Chromium встраивает вариативные шрифты (Lora) и Open
 
 import glob
 import os
+import pathlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".fonts")
 
-# Где искать исходники (Linux; на других системах — поправьте пути).
-SEARCH = ["/usr/share/fonts", os.path.expanduser("~/.local/share/fonts"), os.path.expanduser("~/Library/Fonts"), "/Library/Fonts"]
+# Где искать исходники: Linux, macOS, Windows (системные шрифты и
+# установленные «для себя»). ~/.local/share/fonts годится везде.
+SEARCH = [
+    "/usr/share/fonts",
+    os.path.expanduser("~/.local/share/fonts"),
+    os.path.expanduser("~/Library/Fonts"),
+    "/Library/Fonts",
+    os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts"),
+]
 
 
 def find(name):
@@ -103,5 +112,5 @@ def font_css():
             else:
                 fn(src, dst, arg)
         rules.append(f'@font-face {{ font-family: "{family}"; font-weight: {weight}; font-style: {style}; '
-                     f'src: url("file://{dst}") format("truetype"); }}')
+                     f'src: url("{pathlib.Path(dst).as_uri()}") format("truetype"); }}')
     return "\n".join(rules)

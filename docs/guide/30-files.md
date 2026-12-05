@@ -148,6 +148,8 @@ fn start(app: &mut Program, left: &Path, right: &Path) -> App {
 Тип файла — для цвета: `Normal`, `Dir`, `Exec`, `Link`, `Archive`,
 `Image`, `Audio`, `Video`, `Document`, `Source`, `Data`, `Temp`.
 Определяется по расширению функцией `class_by_name(имя)`.
+`FILE_CLASSES` (12) — сколько классов, это размер таблицы цветов
+`FilePanelColors`.
 
 ## `FileFilter` — что скрыть
 
