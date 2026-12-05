@@ -1,0 +1,73 @@
+{
+  "tvcreator": 1,
+  "name": "WidgetsWindow",
+  "title": "Все виджеты",
+  "kind": "window",
+  "size": [90, 30],
+  "auto_size": true,
+  "command_base": 100,
+  "layout": {
+    "type": "hbox",
+    "spacing": 2,
+    "margins": [1, 1, 1, 1],
+    "items": [
+      {
+        "type": "vbox",
+        "stretch": 1,
+        "items": [
+          {
+            "type": "form",
+            "items": [
+              {"type": "label", "name": "label_city", "text": "~Г~ород:", "link": "city"},
+              {
+                "type": "hbox",
+                "spacing": 0,
+                "items": [
+                  {"type": "input", "name": "city", "max_len": 30},
+                  {"type": "combo", "name": "cities", "link": "city", "items": ["Москва", "Казань", "Самара"]},
+                  {"type": "history", "name": "city_history", "link": "city", "history_id": 3}
+                ]
+              },
+              {"type": "label", "name": "label_count", "text": "~К~оличество:", "link": "count"},
+              {"type": "inputlong", "name": "count", "text": "Количество", "max_len": 6, "min": 1, "max": 999},
+              {"type": "label", "name": "label_volume", "text": "Гр~о~мкость:", "link": "volume"},
+              {"type": "slider", "name": "volume", "min": 0, "max": 10},
+              {"type": "label", "name": "label_date", "text": "~Д~ата:", "link": "date"},
+              {"type": "datepicker", "name": "date"}
+            ]
+          },
+          {"type": "multicheckboxes", "name": "rights", "items": ["~Ч~тение", "~З~апись", "~У~даление"], "states": " +-"},
+          {"type": "memo", "name": "notes", "stretch": 1, "min_w": 30, "min_h": 4},
+          {"type": "calendar", "name": "calendar", "align_h": "start"}
+        ]
+      },
+      {
+        "type": "vbox",
+        "stretch": 1,
+        "items": [
+          {"type": "breadcrumbs", "name": "path", "text": "дом/документы/отчёты"},
+          {"type": "spinner", "name": "busy", "text": "Загрузка…"},
+          {"type": "sparkline", "name": "load"},
+          {"type": "barchart", "name": "sales", "items": ["Пн", "Вт", "Ср"]},
+          {
+            "type": "hbox",
+            "stretch": 1,
+            "items": [
+              {"type": "tree", "name": "folders", "stretch": 1, "min_w": 16, "min_h": 5},
+              {"type": "outline", "name": "outline", "stretch": 1, "min_w": 16, "min_h": 5}
+            ]
+          },
+          {"type": "markdown", "name": "help", "text": "# Справка\n\nТекст с **выделением**.", "stretch": 1, "min_w": 20, "min_h": 5},
+          {
+            "type": "hbox",
+            "items": [
+              {"type": "stretch", "factor": 1},
+              {"type": "button", "name": "ok", "text": "O~K~", "command": "OK", "default": true},
+              {"type": "button", "name": "cancel", "text": "Отмена", "command": "CANCEL"}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
