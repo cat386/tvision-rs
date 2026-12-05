@@ -170,11 +170,17 @@ mod tests {
         assert!(missing.is_empty(), "нет в forms/*.tvui: {:?}", missing);
     }
 
+    /// Файл с диска с переводами строк `\n`: в Windows git при checkout
+    /// может превратить их в `\r\n` (core.autocrlf), а генератор пишет `\n`.
+    fn read_lf(path: &Path) -> String {
+        std::fs::read_to_string(path).unwrap().replace("\r\n", "\n")
+    }
+
     #[test]
     fn generated_code_is_up_to_date() {
         for name in FORMS {
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/forms").join(format!("{}.rs", name));
-            let on_disk = std::fs::read_to_string(&path).unwrap();
+            let on_disk = read_lf(&path);
             let fresh = codegen::generate(&form(name), &format!("{}.tvui", name));
             assert!(
                 on_disk == fresh,
@@ -196,7 +202,7 @@ mod tests {
     fn include_variant_works() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/forms/keypad_include.rs");
         let fresh = codegen::generate_for_include(&form("keypad"), "keypad.tvui");
-        assert!(std::fs::read_to_string(&path).unwrap() == fresh, "{} устарел", path.display());
+        assert!(read_lf(&path) == fresh, "{} устарел", path.display());
         assert!(!fresh.contains("#!") && !fresh.contains("//!"));
         same("keypad", &included::KeypadDialog::create().0);
     }
