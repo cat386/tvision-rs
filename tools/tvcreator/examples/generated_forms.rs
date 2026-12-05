@@ -5,8 +5,8 @@
 //! `cargo run -p tvcreator -- --gen forms/login.tvui -o examples/forms/login.rs`).
 //!
 //! Запуск: `cargo run -p tvcreator --example generated_forms`
-//! F2 — «Вход», F3 — «Код доступа», F4 — «Свойства» (линии), окно «Почта»
-//! открыто сразу.
+//! F2 — «Вход», F3 — «Код доступа», F4 — «Свойства» (линии), F5 — «Все
+//! виджеты» (все виды виджетов дизайнера), окно «Почта» открыто сразу.
 
 // Сгенерированный код не форматируем — как вывод uic.
 #[rustfmt::skip]
@@ -24,12 +24,17 @@ mod mail;
 #[rustfmt::skip]
 #[path = "forms/props.rs"]
 mod props;
+// Сгенерированный код не форматируем — как вывод uic.
+#[rustfmt::skip]
+#[path = "forms/widgets.rs"]
+mod widgets;
 
 use tvision::*;
 
 const CM_LOGIN: u16 = 200;
 const CM_KEYPAD: u16 = 201;
 const CM_PROPS: u16 = 202;
+const CM_WIDGETS: u16 = 203;
 
 struct App;
 
@@ -53,6 +58,24 @@ impl AppHandler for App {
                     l.set_text("отчёт.txt");
                 }
                 app.exec_dialog(d);
+            }
+            Some(CM_WIDGETS) => {
+                // Данные — в коде: столбики диаграммы, узлы дерева, текст.
+                let (mut w, ui) = widgets::WidgetsWindow::create();
+                if let Some(c) = w.group.find_mut::<BarChart>(ui.sales) {
+                    c.set("Пн", 12.0);
+                    c.set("Вт", 30.0);
+                    c.set("Ср", 21.0);
+                }
+                if let Some(s) = w.group.find_mut::<Sparkline>(ui.load) {
+                    s.set_values(&[1.0, 3.0, 2.0, 5.0, 4.0, 6.0, 3.0, 7.0]);
+                }
+                if let Some(t) = w.group.find_mut::<TreeView>(ui.folders) {
+                    let mut docs = TreeNode::new("Документы");
+                    docs.children = vec![TreeNode::new("Отчёты"), TreeNode::new("Письма")];
+                    t.set_roots(vec![docs, TreeNode::new("Музыка")]);
+                }
+                app.insert_window(w);
             }
             Some(CM_KEYPAD) => {
                 let (d, ui) = keypad::KeypadDialog::create();
@@ -85,6 +108,7 @@ fn status() -> Vec<StatusDef> {
         StatusItem::new("~F2~ Вход", kb::F2, CM_LOGIN),
         StatusItem::new("~F3~ Код доступа", kb::F3, CM_KEYPAD),
         StatusItem::new("~F4~ Свойства", kb::f(4), CM_PROPS),
+        StatusItem::new("~F5~ Все виджеты", kb::f(5), CM_WIDGETS),
         StatusItem::new("~Alt-X~ Выход", kb::ALT_X, cm::QUIT),
     ])]
 }
@@ -103,6 +127,9 @@ mod tests {
     use std::path::Path;
     use tvcreator::{build, codegen, model::FormDoc};
     use tvision::*;
+
+    /// Все формы-примеры (`forms/*.tvui`).
+    const FORMS: [&str; 5] = ["login", "mail", "keypad", "props", "widgets"];
 
     fn form(name: &str) -> FormDoc {
         FormDoc::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("forms").join(format!("{}.tvui", name))).unwrap()
@@ -127,13 +154,33 @@ mod tests {
         same("mail", &super::mail::MailWindow::create().0);
         same("keypad", &super::keypad::KeypadDialog::create().0);
         same("props", &super::props::PropsDialog::create().0);
+        same("widgets", &super::widgets::WidgetsWindow::create().0);
+    }
+
+    /// В примерах форм встречается каждый вид виджета: так сгенерированный
+    /// код для всех видов собирается и сверяется с холстом.
+    #[test]
+    fn forms_cover_every_widget_kind() {
+        use tvcreator::model::WidgetKind;
+        let mut seen: Vec<WidgetKind> = Vec::new();
+        for name in FORMS {
+            seen.extend(form(name).widgets().iter().map(|w| w.kind));
+        }
+        let missing: Vec<_> = WidgetKind::ALL.into_iter().filter(|k| !seen.contains(k)).collect();
+        assert!(missing.is_empty(), "нет в forms/*.tvui: {:?}", missing);
+    }
+
+    /// Файл с диска с переводами строк `\n`: в Windows git при checkout
+    /// может превратить их в `\r\n` (core.autocrlf), а генератор пишет `\n`.
+    fn read_lf(path: &Path) -> String {
+        std::fs::read_to_string(path).unwrap().replace("\r\n", "\n")
     }
 
     #[test]
     fn generated_code_is_up_to_date() {
-        for name in ["login", "mail", "keypad", "props"] {
+        for name in FORMS {
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/forms").join(format!("{}.rs", name));
-            let on_disk = std::fs::read_to_string(&path).unwrap();
+            let on_disk = read_lf(&path);
             let fresh = codegen::generate(&form(name), &format!("{}.tvui", name));
             assert!(
                 on_disk == fresh,
@@ -155,7 +202,7 @@ mod tests {
     fn include_variant_works() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/forms/keypad_include.rs");
         let fresh = codegen::generate_for_include(&form("keypad"), "keypad.tvui");
-        assert!(std::fs::read_to_string(&path).unwrap() == fresh, "{} устарел", path.display());
+        assert!(read_lf(&path) == fresh, "{} устарел", path.display());
         assert!(!fresh.contains("#!") && !fresh.contains("//!"));
         same("keypad", &included::KeypadDialog::create().0);
     }
@@ -177,6 +224,31 @@ mod tests {
         // 1 : 3 по ширине.
         let (fw, lw) = (folders.b.x - folders.a.x, letters.b.x - letters.a.x);
         assert!((lw as f64 / fw as f64 - 3.0).abs() < 0.3, "{} : {}", fw, lw);
+    }
+
+    /// Форма «Все виджеты»: список и история — сразу за строкой ввода,
+    /// у остальных виджетов — свой размер.
+    #[test]
+    fn widgets_form_layout() {
+        let (w, ui) = super::widgets::WidgetsWindow::create();
+        let size = w.group.vs.size;
+        let g = &w.group;
+        let b = |id| g.view(id).unwrap().vs().bounds();
+        assert_eq!(b(ui.cities).a.x, b(ui.city).b.x, "▐↓▌ — за строкой ввода");
+        assert_eq!(b(ui.cities).b.x - b(ui.cities).a.x, 3);
+        assert_eq!(b(ui.city_history).a.x, b(ui.cities).b.x);
+        assert_eq!(b(ui.calendar).b - b(ui.calendar).a, CALENDAR_SIZE);
+        assert!(b(ui.notes).b.y - b(ui.notes).a.y >= 4);
+        let mut app = Program::new(Box::new(tvision::platform::HeadlessBackend::new(size.x + 4, size.y + 2)), None, None);
+        app.insert_window(w);
+        app.redraw();
+        let text = app.screen_text();
+        if std::env::var("SHOW_FORM").is_ok() {
+            println!("{}", text);
+        }
+        for s in ["Город:", "▐↓▌", "Чтение", "документы", "Загрузка…", "Пн", "Справка", "Отмена"] {
+            assert!(text.contains(s), "нет «{}»:\n{}", s, text);
+        }
     }
 
     /// Линии формы «Свойства» соединяются с рамкой и между собой.

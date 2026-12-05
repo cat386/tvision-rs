@@ -65,6 +65,41 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
             l.to_frame = w.to_frame;
             Box::new(l)
         }
+        WidgetKind::Slider => Box::new(Slider::new(r, w.min, w.max)),
+        WidgetKind::InputLong => Box::new(InputLong::new(r, w.max_len, w.min, w.max, 0, &w.text)),
+        WidgetKind::DatePicker => Box::new(DatePicker::new(r, Date::today())),
+        WidgetKind::Calendar => Box::new(Calendar::new(Point::new(0, 0), Date::today())),
+        WidgetKind::Memo => Box::new(Memo::new(r, None, None)),
+        // Своего желаемого размера у Combo нет: ▐↓▌ — 3 × 1 (как в коде).
+        WidgetKind::Combo => Box::new(Combo::new(COMBO_RECT, link.unwrap_or(0), 0, &items)),
+        WidgetKind::History => Box::new(History::new(r, link.unwrap_or(0), w.history_id)),
+        WidgetKind::MultiCheckBoxes => {
+            let n = w.states.chars().count();
+            Box::new(Cluster::multi_check_boxes(r, &items, n.min(255) as u8, state_flags(n), &w.states))
+        }
+        WidgetKind::TreeView => Box::new(TreeView::new(r, Vec::new(), None, None)),
+        WidgetKind::Outline => Box::new(Outline::new(r, None, None, Vec::new())),
+        WidgetKind::Markdown => Box::new(MarkdownViewer::new(r, &w.text, None)),
+        WidgetKind::Sparkline => Box::new(Sparkline::new(r)),
+        WidgetKind::BarChart => {
+            let bars: Vec<(&str, f64)> = items.iter().map(|s| (*s, 0.0)).collect();
+            Box::new(BarChart::new(r).with_bars(&bars))
+        }
+        WidgetKind::Spinner => Box::new(Spinner::new(r, &w.text)),
+        WidgetKind::Breadcrumbs => Box::new(Breadcrumbs::from_path(r, &w.text)),
+    }
+}
+
+/// Начальные границы выпадающего списка: `▐↓▌`.
+pub const COMBO_RECT: Rect = Rect { a: Point { x: 0, y: 0 }, b: Point { x: 3, y: 1 } };
+
+/// Флаги `cf::*` для флажков с `n` состояниями.
+fn state_flags(n: usize) -> u16 {
+    match state_bits(n).1 {
+        "ONE_BIT" => cf::ONE_BIT,
+        "TWO_BITS" => cf::TWO_BITS,
+        "FOUR_BITS" => cf::FOUR_BITS,
+        _ => cf::EIGHT_BITS,
     }
 }
 
@@ -238,12 +273,13 @@ pub fn build(doc: &FormDoc) -> Built {
         let mut ids: Vec<(Vec<usize>, ViewId)> = Vec::new();
         let mut by_name: Vec<(String, ViewId)> = Vec::new();
         let nodes = doc.walk();
-        // Сначала всё, кроме подписей (порядок Tab — порядок дерева),
-        // потом подписи: им нужен id того, что они подписывают.
+        // Сначала всё, кроме связанных виджетов (порядок Tab — порядок
+        // дерева), потом подписи, списки и истории: им нужен id того, с чем
+        // они связаны.
         for pass in 0..2 {
             for (path, n) in &nodes {
                 let Some(wd) = n.as_widget() else { continue };
-                if (wd.kind == WidgetKind::Label) != (pass == 1) {
+                if wd.kind.links() != (pass == 1) {
                     continue;
                 }
                 let link = by_name.iter().find(|(nm, _)| *nm == wd.link).map(|(_, id)| *id);
@@ -291,6 +327,37 @@ mod tests {
             })
             .collect();
         assert_eq!(rows, ["0+1", "2", "3+4"]);
+    }
+
+    /// Что дизайнер думает о виде виджета, совпадает с настоящим виджетом:
+    /// фокус по Tab и участие в обмене данными.
+    #[test]
+    fn kinds_match_real_widgets() {
+        let d = FormDoc::new("T");
+        for k in WidgetKind::ALL {
+            let v = make_widget(&d, &Widget::new(k, "x"), None);
+            assert_eq!(k.selectable(), v.vs().options & of::SELECTABLE != 0, "{:?}: selectable", k);
+            assert_eq!(k.has_data(), v.has_data(), "{:?}: has_data", k);
+        }
+    }
+
+    #[test]
+    fn combo_and_history_link_to_input() {
+        let mut d = FormDoc::new("Test");
+        let row = d.insert(&[], Node::layout(LayoutKind::HBox));
+        let input = d.insert(&row, Node::widget(Widget::new(WidgetKind::InputLine, "city")));
+        let mut c = Widget::new(WidgetKind::Combo, "cities");
+        c.link = "city".into();
+        let combo = d.insert(&input, Node::widget(c));
+        let mut h = Widget::new(WidgetKind::History, "hist");
+        h.link = "city".into();
+        let hist = d.insert(&combo, Node::widget(h));
+        let b = build(&d);
+        let city = b.id_of(&input).unwrap();
+        let g = b.group();
+        assert_eq!(g.view(b.id_of(&combo).unwrap()).unwrap().as_any().downcast_ref::<Combo>().unwrap().link, city);
+        assert_eq!(g.view(b.id_of(&hist).unwrap()).unwrap().as_any().downcast_ref::<History>().unwrap().link, city);
+        assert_eq!(g.view(b.id_of(&combo).unwrap()).unwrap().vs().size, Point::new(3, 1), "▐↓▌");
     }
 
     #[test]

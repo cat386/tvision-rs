@@ -121,13 +121,34 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
             if w.double { ".double()" } else { "" },
             if w.to_frame { ".to_frame()" } else { "" }
         ),
+        WidgetKind::Slider => format!("Slider::new(Rect::default(), {}, {})", w.min, w.max),
+        WidgetKind::InputLong => format!("InputLong::new(Rect::default(), {}, {}, {}, 0, {})", w.max_len, w.min, w.max, lit(&w.text)),
+        WidgetKind::DatePicker => "DatePicker::new(Rect::default(), Date::today())".to_string(),
+        WidgetKind::Calendar => "Calendar::new(Point::new(0, 0), Date::today())".to_string(),
+        WidgetKind::Memo => "Memo::new(Rect::default(), None, None)".to_string(),
+        WidgetKind::Combo => format!("Combo::new(Rect::new(0, 0, 3, 1), {}, 0, &[{}])", link.unwrap_or("0"), items()),
+        WidgetKind::History => format!("History::new(Rect::default(), {}, {})", link.unwrap_or("0"), w.history_id),
+        WidgetKind::MultiCheckBoxes => {
+            let n = w.states.chars().count();
+            format!("Cluster::multi_check_boxes(Rect::default(), &[{}], {}, cf::{}, {})", items(), n.min(255), state_bits(n).1, lit(&w.states))
+        }
+        WidgetKind::TreeView => "TreeView::new(Rect::default(), Vec::new(), None, None)".to_string(),
+        WidgetKind::Outline => "Outline::new(Rect::default(), None, None, Vec::new())".to_string(),
+        WidgetKind::Markdown => format!("MarkdownViewer::new(Rect::default(), {}, None)", lit(&w.text)),
+        WidgetKind::Sparkline => "Sparkline::new(Rect::default())".to_string(),
+        WidgetKind::BarChart => {
+            let bars = w.items.iter().map(|s| format!("({}, 0.0)", lit(s))).collect::<Vec<_>>().join(", ");
+            format!("BarChart::new(Rect::default()).with_bars(&[{}])", bars)
+        }
+        WidgetKind::Spinner => format!("Spinner::new(Rect::default(), {})", lit(&w.text)),
+        WidgetKind::Breadcrumbs => format!("Breadcrumbs::from_path(Rect::default(), {})", lit(&w.text)),
     }
 }
 
 fn widget_doc(w: &Widget) -> String {
     let what = w.kind.title().split(" (").next().unwrap_or("").to_string();
     let text = match w.kind {
-        WidgetKind::Label | WidgetKind::StaticText | WidgetKind::Button => w.text.replace('~', ""),
+        WidgetKind::Label | WidgetKind::StaticText | WidgetKind::Button | WidgetKind::Spinner | WidgetKind::Breadcrumbs => w.text.replace('~', ""),
         _ => String::new(),
     };
     let text = text.lines().next().unwrap_or("").to_string();
@@ -317,11 +338,12 @@ pub fn generate(doc: &FormDoc, source: &str) -> String {
     } else {
         o += &format!("        let mut w = Window::new(Rect::new(0, 0, {}, {}), {}, 0);\n", w, h, lit(&doc.title));
     }
-    // Виджеты: сначала всё, кроме подписей, потом подписи (как build).
+    // Виджеты: сначала всё, кроме связанных, потом подписи, списки и
+    // истории (как build).
     let mut defined: Vec<&str> = Vec::new();
     for pass in 0..2 {
         for wd in &widgets {
-            if (wd.kind == WidgetKind::Label) != (pass == 1) {
+            if wd.kind.links() != (pass == 1) {
                 continue;
             }
             let link = defined.iter().find(|n| **n == wd.link).copied();
