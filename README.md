@@ -14,7 +14,7 @@ A Rust port of the **Turbo Vision** text UI library ([magiblot/tvision](https://
 
 The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: sixteen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, and application settings — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
 
-Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, and `TreeView`. Per-type API reference: `cargo doc --open`.
+Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, `TreeView`, and a [source map](docs/19-sources.md) of every file under `src/`. Per-type API reference: `cargo doc --open`.
 
 ## Running examples
 

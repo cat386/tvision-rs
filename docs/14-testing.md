@@ -197,15 +197,27 @@ cargo test -p tvtheme                       # редактор тем
 TVISION_FUZZ=50 cargo test --lib fuzz
 ```
 
+**Снимки экрана** (`tests/snapshots.rs`) страхуют вид элементов при
+переделках кода: `ListBox`, `Table`, `TreeView`, `Outline`, `HexView`,
+`CommandPalette`, `Editor` и `FilePanel` рисуются после набора клавиш, и
+текст с цветом каждой ячейки сравнивается с эталоном в
+`tests/snapshots/`. Если вид изменился намеренно, эталоны пересоздаются:
+
+```text
+UPDATE_SNAPSHOTS=1 cargo test --test snapshots
+```
+
+Где что лежит в исходниках — в главе [Справочник по исходникам](19-sources.md).
+
 CI (`.github/workflows/ci.yml`) на каждый push в `main`/`master` и на
 pull request запускает:
 
 * `cargo test --all-targets` на Linux, Windows и macOS;
 * `cargo test --all-targets --features sqlite` на Linux;
-* `cargo +1.90 check --workspace --all-targets` — минимальная
-  поддерживаемая версия Rust;
+* `cargo +1.90 check --workspace --all-targets --features sqlite` —
+  минимальная поддерживаемая версия Rust;
 * `cargo fmt --all -- --check` и
-  `cargo clippy --all-targets --workspace -- -D warnings`.
+  `cargo clippy --all-targets --workspace --features sqlite -- -D warnings`.
 
 Версия компилятора для разработки закреплена в `rust-toolchain.toml`
 (stable с `rustfmt` и `clippy`), `Cargo.lock` хранится в репозитории.
