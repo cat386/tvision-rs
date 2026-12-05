@@ -47,7 +47,7 @@ use crate::color::Attr;
 use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key};
 use crate::geometry::{Point, Rect};
-use crate::text::{char_width, str_width};
+use crate::text::{char_width, fit_width, str_width};
 use crate::view::{default_handle_event, of, sf, Ctx, DrawCtx, Value, View, ViewId, ViewState};
 
 // ----------------------------------------------------------------------
@@ -748,37 +748,6 @@ impl Table {
         }
     }
 
-    /// Текст, вписанный ровно в `w` ячеек экрана (с «…» при обрезке).
-    fn fit(s: &str, w: usize, align: Align) -> String {
-        let sw = str_width(s);
-        if sw > w {
-            if w == 0 {
-                return String::new();
-            }
-            let mut out = String::new();
-            let mut used = 0;
-            for c in s.chars() {
-                let cw = char_width(c);
-                if used + cw > w - 1 {
-                    break;
-                }
-                out.push(c);
-                used += cw;
-            }
-            out.push('…');
-            used += 1;
-            out.extend(std::iter::repeat_n(' ', w - used));
-            return out;
-        }
-        let pad = w - sw;
-        let (l, r) = match align {
-            Align::Left => (0, pad),
-            Align::Right => (pad, 0),
-            Align::Center => (pad / 2, pad - pad / 2),
-        };
-        format!("{}{}{}", " ".repeat(l), s, " ".repeat(r))
-    }
-
     /// Сообщить полосам прокрутки текущие значения.
     fn sync_scroll(&mut self, ctx: &mut Ctx) {
         let rows = self.model.row_count();
@@ -1013,7 +982,7 @@ impl View for Table {
                 }
                 let attr = if sorted.is_some() { colors.header_sorted } else { colors.header };
                 let align = if self.columns.get(c).map(|x| x.align) == Some(Align::Right) { Align::Right } else { Align::Center };
-                b.move_str(s.x as usize, &Self::fit(&title, s.w as usize, align), attr);
+                b.move_str(s.x as usize, &fit_width(&title, s.w as usize, align), attr);
                 if sep == 1 && s.x + s.full < w as i32 {
                     b.move_char((s.x + s.full) as usize, '│', colors.header, 1);
                 }
@@ -1076,7 +1045,7 @@ impl View for Table {
             b.move_char(0, ' ', line_attr, w);
             if rn_w > 0 {
                 let n = (row + self.row_number_base).to_string();
-                b.move_str(0, &Self::fit(&n, (rn_w - sep) as usize, Align::Right), colors.row_number);
+                b.move_str(0, &fit_width(&n, (rn_w - sep) as usize, Align::Right), colors.row_number);
                 if sep == 1 {
                     b.move_char((rn_w - 1) as usize, '│', colors.grid, 1);
                 }
@@ -1102,7 +1071,7 @@ impl View for Table {
                     let pad = s.w as usize - str_width(&t);
                     format!("{}{}", t, " ".repeat(pad))
                 } else {
-                    Self::fit(&text, s.w as usize, align)
+                    fit_width(&text, s.w as usize, align)
                 };
                 b.move_str(s.x as usize, &shown, if editing.is_some() { colors.cursor } else { attr });
                 if sep == 1 && s.x + s.full < w as i32 {
@@ -1415,15 +1384,6 @@ mod tests {
         assert_eq!(column_letters(27), "AB");
         assert_eq!(column_letters(701), "ZZ");
         assert_eq!(column_letters(702), "AAA");
-    }
-
-    #[test]
-    fn fit_text() {
-        assert_eq!(Table::fit("abc", 5, Align::Left), "abc  ");
-        assert_eq!(Table::fit("abc", 5, Align::Right), "  abc");
-        assert_eq!(Table::fit("abc", 5, Align::Center), " abc ");
-        assert_eq!(Table::fit("abcdef", 4, Align::Left), "abc…");
-        assert_eq!(str_width(&Table::fit("日本語テキスト", 6, Align::Left)), 6);
     }
 
     #[test]

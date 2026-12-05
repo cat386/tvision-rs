@@ -42,8 +42,9 @@ use crate::event::{cm, Event, Info, Key, KeyEvent, Mods};
 use crate::geometry::Rect;
 use crate::group::Group;
 use crate::locale::tr;
-use crate::text::{char_width, str_width};
+use crate::text::{center_width, fit_path_left, fit_width, str_width};
 use crate::view::{default_handle_event, gf, of, sf, Ctx, DrawCtx, View, ViewId, ViewState};
+use crate::widgets::Align;
 
 // ----------------------------------------------------------------------
 // Записи
@@ -457,53 +458,6 @@ pub fn format_time_full(t: Option<SystemTime>) -> String {
         }
         None => String::new(),
     }
-}
-
-/// Текст ровно в `w` ячеек (обрезка с «…»).
-fn fit(s: &str, w: usize, right: bool) -> String {
-    let sw = str_width(s);
-    if sw > w {
-        if w == 0 {
-            return String::new();
-        }
-        let mut out = String::new();
-        let mut used = 0;
-        for c in s.chars() {
-            let cw = char_width(c);
-            if used + cw > w - 1 {
-                break;
-            }
-            out.push(c);
-            used += cw;
-        }
-        out.push('…');
-        out.extend(std::iter::repeat_n(' ', w - used - 1));
-        return out;
-    }
-    let pad = " ".repeat(w - sw);
-    if right {
-        format!("{}{}", pad, s)
-    } else {
-        format!("{}{}", s, pad)
-    }
-}
-
-/// Путь, обрезанный слева до `w` ячеек: `…/long/path`.
-fn fit_path_left(s: &str, w: usize) -> String {
-    if str_width(s) <= w {
-        return s.to_string();
-    }
-    if w == 0 {
-        return String::new();
-    }
-    let chars: Vec<char> = s.chars().collect();
-    let mut used = 1;
-    let mut start = chars.len();
-    while start > 0 && used + char_width(chars[start - 1]) <= w {
-        start -= 1;
-        used += char_width(chars[start]);
-    }
-    format!("…{}", chars[start..].iter().collect::<String>())
 }
 
 /// Корни для выбора диска/точки монтирования: на Windows — диски `A:\`…`Z:\`,
@@ -1269,7 +1223,7 @@ impl FilePanel {
                 None => t.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| t.path.display().to_string()),
             };
             let label = format!(" {}:{} ", i + 1, name);
-            let label = if str_width(&label) > each { format!("{} ", fit(&label, each - 1, false).trim_end()) } else { label };
+            let label = if str_width(&label) > each { format!("{} ", fit_width(&label, each - 1, Align::Left).trim_end()) } else { label };
             let lw = str_width(&label) as i32;
             if x + lw > w - 1 {
                 break;
@@ -1415,12 +1369,12 @@ impl View for FilePanel {
             b.move_char(0, ' ', c.info, w);
             b.move_char(0, vl, fattr, 1);
             b.move_char(w - 1, vl, fattr, 1);
-            b.move_str(1, &center(tr("Name"), nw), c.header);
+            b.move_str(1, &center_width(tr("Name"), nw), c.header);
             if sw > 0 {
-                b.move_str(2 + nw, &center(tr("Size"), sw), c.header);
+                b.move_str(2 + nw, &center_width(tr("Size"), sw), c.header);
             }
             if dw > 0 {
-                b.move_str(3 + nw + sw, &center(tr("Modified"), dw), c.header);
+                b.move_str(3 + nw + sw, &center_width(tr("Modified"), dw), c.header);
             }
             for &x in &seps {
                 b.move_char(x, '│', fattr, 1);
@@ -1455,7 +1409,7 @@ impl View for FilePanel {
                 };
                 let mark = if marked { '√' } else { mark };
                 let name = format!("{}{}", mark, e.name);
-                b.move_str(1, &fit(&name, nw, false), attr);
+                b.move_str(1, &fit_width(&name, nw, Align::Left), attr);
                 if sw > 0 {
                     let size = match e.kind {
                         FileKind::Parent => tr("<UP>").to_string(),
@@ -1467,11 +1421,11 @@ impl View for FilePanel {
                         _ => format_size_short(e.size),
                     };
                     b.move_char(1 + nw, ' ', attr, 1);
-                    b.move_str(2 + nw, &fit(&size, sw, true), attr);
+                    b.move_str(2 + nw, &fit_width(&size, sw, Align::Right), attr);
                 }
                 if dw > 0 {
                     b.move_char(2 + nw + sw, ' ', attr, 1);
-                    b.move_str(3 + nw + sw, &fit(&format_time_short(e.modified), dw, true), attr);
+                    b.move_str(3 + nw + sw, &fit_width(&format_time_short(e.modified), dw, Align::Right), attr);
                 }
                 if is_cur {
                     // Курсор — во всю ширину, разделители его цветом.
@@ -1512,10 +1466,10 @@ impl View for FilePanel {
             b.move_char(0, ' ', c.info, w);
             b.move_char(0, vl, fattr, 1);
             b.move_char(w - 1, vl, fattr, 1);
-            b.move_str(1, &fit(&self.info_text(), w - 2, false), c.info);
+            b.move_str(1, &fit_width(&self.info_text(), w - 2, Align::Left), c.info);
             if let Some(q) = &self.quick {
                 let s = format!("{} {}", tr("Search:"), q);
-                b.move_str(1, &fit(&s, w - 2, false), c.marked);
+                b.move_str(1, &fit_width(&s, w - 2, Align::Left), c.marked);
             }
             dc.write_line(0, h - 2, w as i32, 1, &b);
         }
@@ -1736,15 +1690,6 @@ impl FilePanel {
     }
 }
 
-fn center(s: &str, w: usize) -> String {
-    let sw = str_width(s);
-    if sw >= w {
-        return fit(s, w, false);
-    }
-    let l = (w - sw) / 2;
-    format!("{}{}{}", " ".repeat(l), s, " ".repeat(w - sw - l))
-}
-
 // ----------------------------------------------------------------------
 // Две панели
 // ----------------------------------------------------------------------
@@ -1956,6 +1901,5 @@ mod tests {
         assert_eq!(class_by_name("main.rs"), FileClass::Source);
         assert_eq!(class_by_name("notes~"), FileClass::Temp);
         assert_eq!(class_by_name(".bashrc"), FileClass::Normal);
-        assert_eq!(fit_path_left("/very/long/path/name", 10), "…path/name");
     }
 }
