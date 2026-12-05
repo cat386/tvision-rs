@@ -212,7 +212,8 @@ UPDATE_SNAPSHOTS=1 cargo test --test snapshots
 CI (`.github/workflows/ci.yml`) на каждый push в `main`/`master` и на
 pull request запускает:
 
-* `cargo test --all-targets` на Linux, Windows и macOS;
+* `cargo test --workspace --all-targets` на Linux, Windows и macOS —
+  библиотека, TVCreator и редактор тем;
 * `cargo test --all-targets --features sqlite` на Linux;
 * `cargo +1.90 check --workspace --all-targets --features sqlite` —
   минимальная поддерживаемая версия Rust;
