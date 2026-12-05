@@ -41,6 +41,7 @@ pub mod table;
 pub mod tabview;
 pub mod toast;
 pub mod treeview;
+pub(crate) mod typeahead;
 pub mod validate;
 pub mod window;
 

@@ -8,6 +8,7 @@ use crate::locale::tr;
 use crate::text::{center_width, fit_path_left, fit_width, str_width};
 use crate::view::{default_handle_event, sf, Ctx, DrawCtx, View};
 use crate::widgets::listnav::{without_shift, HomeEnd, ListKeys, ListMove};
+use crate::widgets::typeahead::find_cyclic;
 use crate::widgets::Align;
 
 use super::entry::{FileKind, PanelEntry};
@@ -249,9 +250,7 @@ impl View for FilePanel {
                     (Key::Char(c), false, true, _) if c.is_alphanumeric() => {
                         let s: String = c.to_lowercase().collect();
                         let t = self.tab();
-                        let start = t.cursor + 1;
-                        let n = t.view.len();
-                        let found = (0..n).map(|i| (start + i) % n.max(1)).find(|&i| t.entries[t.view[i]].name.to_lowercase().starts_with(&s));
+                        let found = find_cyclic(t.view.len(), t.cursor + 1, |i| t.entries[t.view[i]].name.to_lowercase().starts_with(&s));
                         match found {
                             Some(i) => {
                                 self.set_cursor(i);
@@ -363,9 +362,7 @@ impl FilePanel {
                 if !q.is_empty() {
                     let ql = q.to_lowercase();
                     let t = self.tab();
-                    let n = t.view.len();
-                    let start = t.cursor + 1;
-                    if let Some(i) = (0..n).map(|i| (start + i) % n.max(1)).find(|&i| t.entries[t.view[i]].name.to_lowercase().contains(&ql)) {
+                    if let Some(i) = find_cyclic(t.view.len(), t.cursor + 1, |i| t.entries[t.view[i]].name.to_lowercase().contains(&ql)) {
                         self.set_cursor(i);
                     }
                 }

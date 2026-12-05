@@ -1,17 +1,16 @@
 //! Внутреннее устройство: видимые строки, прокрутка, отрисовка строки,
 //! попадание мыши, быстрый поиск, связь с полосами прокрутки.
 
-use std::time::Instant;
-
 use crate::color::Attr;
 use crate::event::{cm, Info};
 use crate::text::{char_width, str_width};
 use crate::view::{Ctx, DrawCtx};
 use crate::widgets::scrolling::{changed, keep_visible, set_scroll_bar};
+use crate::widgets::typeahead::find_cyclic;
 
 use super::node::{CheckState, TreeNode, TreePath};
 use super::style::{TreeColors, DEFAULT_TREE_COLORS};
-use super::tree::{Row, TreeView, SEARCH_TIMEOUT};
+use super::tree::{Row, TreeView};
 
 impl TreeView {
     // ------------------------------------------------------------------
@@ -214,26 +213,16 @@ impl TreeView {
 
     /// Быстрый поиск: перейти к строке, текст которой начинается с набранного.
     pub(super) fn quick_search(&mut self, c: char) -> bool {
-        let now = Instant::now();
-        if self.search_at.map(|t| now.duration_since(t) > SEARCH_TIMEOUT).unwrap_or(true) {
-            self.search.clear();
-        }
-        self.search_at = Some(now);
-        self.search.push(c);
-        let want = self.search.to_lowercase();
-        let n = self.rows.len();
+        let want = self.search.push(c).to_lowercase();
         // С первой буквы ищем со следующей строки (повтор буквы — следующее
         // совпадение), дальше — с текущей.
-        let start = if self.search.chars().count() == 1 { self.cursor + 1 } else { self.cursor };
-        for k in 0..n {
-            let i = (start + k) % n;
-            if let Some(node) = self.node(&self.rows[i].path) {
-                if node.text.to_lowercase().starts_with(&want) {
-                    self.cursor = i;
-                    self.ensure_visible();
-                    return true;
-                }
-            }
+        let start = if self.search.is_first() { self.cursor + 1 } else { self.cursor };
+        let found =
+            find_cyclic(self.rows.len(), start, |i| self.node(&self.rows[i].path).is_some_and(|node| node.text.to_lowercase().starts_with(&want)));
+        if let Some(i) = found {
+            self.cursor = i;
+            self.ensure_visible();
+            return true;
         }
         // Нет совпадения — буква не добавляется.
         self.search.pop();

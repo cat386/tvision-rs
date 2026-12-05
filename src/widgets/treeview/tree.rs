@@ -1,11 +1,12 @@
 //! Структура `TreeView`: настройка, доступ к узлам, курсор, раскрытие,
 //! флажки и правка дерева — всё, что вызывает программа.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::event::cm;
 use crate::geometry::Rect;
 use crate::view::{gf, of, ViewId, ViewState};
+use crate::widgets::typeahead::TypeAhead;
 
 use super::node::{CheckState, TreeLoader, TreeNode, TreePath};
 use super::style::{TreeColors, TreeGlyphs};
@@ -61,8 +62,8 @@ pub struct TreeView {
     pub(super) left: usize,
     /// Ширина самой длинной строки.
     pub(super) max_width: usize,
-    pub(super) search: String,
-    pub(super) search_at: Option<Instant>,
+    /// Быстрый поиск по буквам (с таймаутом).
+    pub(super) search: TypeAhead,
     /// Сообщения, накопленные методами без `Ctx` (раскрытие, флажки).
     pub(super) pending: Vec<u16>,
     pub(super) last_sent: Option<(usize, usize, usize, usize, i32, i32)>,
@@ -92,8 +93,7 @@ impl TreeView {
             top: 0,
             left: 0,
             max_width: 0,
-            search: String::new(),
-            search_at: None,
+            search: TypeAhead::new(Some(SEARCH_TIMEOUT)),
             pending: Vec::new(),
             last_sent: None,
             last_cursor: None,
