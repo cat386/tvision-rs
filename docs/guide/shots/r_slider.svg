@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 468 18" width="468" height="18" font-family="'DejaVu Sans Mono', Consolas, 'Cascadia Mono', 'Liberation Mono', monospace" font-size="15">
+<g shape-rendering="crispEdges">
+<rect x="0" y="0" width="468" height="18" fill="#3a3a3a"/>
+</g>
+<path d="M261 9L265.5 9M265.5 9L270 9M270 9L274.5 9M274.5 9L279 9M279 9L283.5 9M283.5 9L288 9M288 9L292.5 9M292.5 9L297 9M297 9L301.5 9M301.5 9L306 9M306 9L310.5 9M310.5 9L315 9M315 9L319.5 9M319.5 9L324 9M324 9L328.5 9M328.5 9L333 9M333 9L337.5 9M337.5 9L342 9M342 9L346.5 9M346.5 9L351 9M351 9L355.5 9M355.5 9L360 9M360 9L364.5 9M364.5 9L369 9M369 9L373.5 9M373.5 9L378 9" stroke="#bcbcbc" stroke-width="1.2" fill="none" stroke-linecap="square"/>
+<text y="13.5" x="31.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">Г</text>
+<text y="13.5" x="40.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">р</text>
+<text y="13.5" x="49.5 58.5 67.5 76.5 85.5 94.5 103.5 112.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">омкость:</text>
+<text y="13.5" x="130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5 238.5 247.5 256.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">━━━━━━━━━━━━━━●</text>
+<text y="13.5" x="400.5 409.5 418.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">50%</text>
+</svg>

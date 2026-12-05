@@ -8,7 +8,9 @@
 //! * `windows::WindowsBackend` — консоль Windows 10+: Console API для ввода,
 //!   VT-последовательности для вывода;
 //! * [`HeadlessBackend`] — «невидимый» терминал для тестов: события задаются
-//!   скриптом, а результат отрисовки можно прочитать как текст.
+//!   скриптом, а результат отрисовки можно прочитать как текст;
+//! * [`ScriptBackend`] — программа по сценарию из переменной окружения
+//!   `TVISION_SCRIPT`, со снимками экрана в SVG (для документации).
 
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -19,6 +21,7 @@ use crate::geometry::Point;
 
 pub mod ansi;
 pub mod clipboard;
+pub mod script;
 pub mod time;
 #[cfg(unix)]
 pub mod unix;
@@ -118,8 +121,14 @@ pub fn restore_terminal() {
     }
 }
 
-/// Создаёт терминал, подходящий для текущей ОС.
+pub use script::ScriptBackend;
+
+/// Создаёт терминал, подходящий для текущей ОС. Если задана переменная
+/// окружения `TVISION_SCRIPT` — терминал по сценарию ([`ScriptBackend`]).
 pub fn default_backend() -> std::io::Result<Box<dyn Backend>> {
+    if let Some(script) = ScriptBackend::from_env() {
+        return script.map(|b| Box::new(b) as Box<dyn Backend>).map_err(std::io::Error::other);
+    }
     #[cfg(unix)]
     {
         Ok(Box::new(unix::UnixBackend::new()?))

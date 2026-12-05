@@ -60,13 +60,12 @@ strong { font-weight: 700; }
 }
 .cover-sub { font-size: 20pt; font-weight: 300; color: #dbe3f7; }
 .cover-screen {
-  font-family: "DejaVu Sans Mono", Consolas, "Cascadia Mono", "DejaVu Sans", monospace;
-  font-size: 9.6pt; line-height: 1.18;
-  background: #0b2d8f; color: #e8ecf8;
-  border: 0; border-radius: 3px;
-  padding: 4mm 5mm; margin: 0 auto;
-  white-space: pre; box-shadow: 0 0 0 1px #2c4aa8;
+  width: 150mm; margin: 0 auto;
+  border-radius: 2.5mm; overflow: hidden;
+  box-shadow: 0 0 0 0.6mm #2c4aa8, 0 3mm 9mm rgba(0, 0, 0, 0.45);
+  line-height: 0;
 }
+.cover-screen svg { width: 100%; height: auto; display: block; }
 .cover-bottom { font-size: 10pt; color: #c8d2ec; line-height: 1.6; }
 .cover-meta { margin-top: 2mm; font-size: 8.5pt; color: #8496c6; }
 
@@ -158,6 +157,27 @@ pre, .hl pre {
 .hl .nd, .hl .nb, .hl .bp { color: #9a5b00; }
 .hl .o, .hl .p { color: #3b3f46; }
 .hl .lifetime, .hl .nl { color: #b04a00; }
+
+/* ---------- рисунки (снимки экрана) ---------- */
+
+figure.shot {
+  margin: 2mm 0 5mm;
+  break-inside: avoid; page-break-inside: avoid;
+  text-align: center;
+}
+figure.shot .screen {
+  display: inline-block; line-height: 0;
+  border-radius: 1.2mm; overflow: hidden;
+  border: 0.3mm solid #c3c9d4;
+}
+figure.shot svg { width: 100%; height: auto; display: block; }
+figure.shot figcaption {
+  margin-top: 2mm;
+  font-family: "BookSans", "DejaVu Sans", Inter, "Inter_FXH", "Segoe UI", sans-serif;
+  font-size: 8.2pt; color: var(--muted); line-height: 1.4;
+  break-before: avoid;
+}
+figure.shot figcaption b { color: var(--ink); font-weight: 600; }
 
 /* ---------- таблицы ---------- */
 

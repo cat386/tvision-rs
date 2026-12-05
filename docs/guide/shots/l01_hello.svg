@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 450" width="720" height="450" font-family="'DejaVu Sans Mono', Consolas, 'Cascadia Mono', 'Liberation Mono', monospace" font-size="15">
+<g shape-rendering="crispEdges">
+<rect x="0" y="0" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="18" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="36" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="54" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="72" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="90" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="108" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="126" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="144" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="162" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="180" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="198" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="216" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="234" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="252" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="270" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="288" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="306" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="324" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="342" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="360" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="378" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="396" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="414" width="720" height="18" fill="#1c1c1c"/>
+<rect x="0" y="432" width="720" height="18" fill="#3a3a3a"/>
+</g>
+<g shape-rendering="crispEdges" fill="#3a3a3a" fill-opacity="0.25"><rect x="0" y="0" width="720" height="18"/><rect x="0" y="18" width="720" height="18"/><rect x="0" y="36" width="720" height="18"/><rect x="0" y="54" width="720" height="18"/><rect x="0" y="72" width="720" height="18"/><rect x="0" y="90" width="720" height="18"/><rect x="0" y="108" width="720" height="18"/><rect x="0" y="126" width="720" height="18"/><rect x="0" y="144" width="720" height="18"/><rect x="0" y="162" width="720" height="18"/><rect x="0" y="180" width="720" height="18"/><rect x="0" y="198" width="720" height="18"/><rect x="0" y="216" width="720" height="18"/><rect x="0" y="234" width="720" height="18"/><rect x="0" y="252" width="720" height="18"/><rect x="0" y="270" width="720" height="18"/><rect x="0" y="288" width="720" height="18"/><rect x="0" y="306" width="720" height="18"/><rect x="0" y="324" width="720" height="18"/><rect x="0" y="342" width="720" height="18"/><rect x="0" y="360" width="720" height="18"/><rect x="0" y="378" width="720" height="18"/><rect x="0" y="396" width="720" height="18"/><rect x="0" y="414" width="720" height="18"/></g>
+<text y="445.5" x="13.5 22.5 31.5 40.5 49.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">Alt-X</text>
+<text y="445.5" x="67.5 76.5 85.5 94.5 103.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">Выход</text>
+</svg>

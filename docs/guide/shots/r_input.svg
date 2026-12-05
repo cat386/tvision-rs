@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 684 162" width="684" height="162" font-family="'DejaVu Sans Mono', Consolas, 'Cascadia Mono', 'Liberation Mono', monospace" font-size="15">
+<g shape-rendering="crispEdges">
+<rect x="0" y="0" width="126" height="18" fill="#3a3a3a"/>
+<rect x="126" y="0" width="243" height="18" fill="#4e4e4e"/>
+<rect x="369" y="0" width="315" height="18" fill="#3a3a3a"/>
+<rect x="0" y="18" width="684" height="18" fill="#3a3a3a"/>
+<rect x="0" y="36" width="126" height="18" fill="#3a3a3a"/>
+<rect x="126" y="36" width="189" height="18" fill="#4e4e4e"/>
+<rect x="315" y="36" width="18" height="18" fill="#3a3a3a"/>
+<rect x="333" y="36" width="90" height="18" fill="#626262"/>
+<rect x="423" y="36" width="261" height="18" fill="#3a3a3a"/>
+<rect x="0" y="54" width="603" height="18" fill="#3a3a3a"/>
+<rect x="603" y="54" width="18" height="18" fill="#87af87"/>
+<rect x="621" y="54" width="63" height="18" fill="#3a3a3a"/>
+<rect x="0" y="72" width="684" height="18" fill="#3a3a3a"/>
+<rect x="0" y="90" width="126" height="18" fill="#3a3a3a"/>
+<rect x="126" y="90" width="135" height="18" fill="#4e4e4e"/>
+<rect x="261" y="90" width="423" height="18" fill="#3a3a3a"/>
+<rect x="0" y="108" width="684" height="18" fill="#3a3a3a"/>
+<rect x="0" y="126" width="684" height="18" fill="#3a3a3a"/>
+<rect x="0" y="144" width="684" height="18" fill="#3a3a3a"/>
+</g>
+<g shape-rendering="crispEdges" fill="#1c1c1c"><rect x="423" y="45" width="9" height="9"/><rect x="342" y="54" width="90" height="9"/></g>
+<path d="M261 135L265.5 135M265.5 135L270 135M270 135L274.5 135M274.5 135L279 135M279 135L283.5 135M283.5 135L288 135M288 135L292.5 135M292.5 135L297 135M297 135L301.5 135M301.5 135L306 135M306 135L310.5 135M310.5 135L315 135M315 135L319.5 135M319.5 135L324 135M324 135L328.5 135M328.5 135L333 135M333 135L337.5 135M337.5 135L342 135M342 135L346.5 135M346.5 135L351 135M351 135L355.5 135M355.5 135L360 135M360 135L364.5 135M364.5 135L369 135M369 135L373.5 135M373.5 135L378 135" stroke="#bcbcbc" stroke-width="1.2" fill="none" stroke-linecap="square"/>
+<text y="13.5" x="31.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">Г</text>
+<text y="13.5" x="40.5 49.5 58.5 67.5 76.5" fill="#ffaf00" text-anchor="middle" xml:space="preserve">ород:</text>
+<text y="31.5" x="472.5 508.5 517.5 526.5 535.5 544.5 553.5 562.5 580.5 589.5 598.5 607.5 652.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">‹Декабрь2026›</text>
+<text y="49.5" x="31.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">П</text>
+<text y="49.5" x="40.5 49.5 58.5 67.5 76.5 85.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">ароль:</text>
+<text y="49.5" x="346.5 355.5 364.5 373.5 382.5 391.5 400.5 409.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">Показать</text>
+<text y="49.5" x="472.5 481.5 499.5 508.5 526.5 535.5 553.5 562.5 580.5 589.5 607.5 616.5 634.5 643.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">ПнВтСрЧтПтСбВс</text>
+<text y="67.5" x="508.5 535.5 562.5 589.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">1234</text>
+<text y="67.5" x="616.5" fill="#262626" text-anchor="middle" xml:space="preserve">5</text>
+<text y="67.5" x="643.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">6</text>
+<text y="85.5" x="481.5 508.5 535.5 553.5 562.5 580.5 589.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">7891011</text>
+<text y="85.5" x="607.5 616.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">12</text>
+<text y="85.5" x="634.5 643.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">13</text>
+<text y="103.5" x="31.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">Д</text>
+<text y="103.5" x="40.5 49.5 58.5 67.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">ата:</text>
+<text y="103.5" x="139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">05.12.2026</text>
+<text y="103.5" x="256.5" fill="#afaf00" text-anchor="middle" xml:space="preserve">▼</text>
+<text y="103.5" x="472.5 481.5 499.5 508.5 526.5 535.5 553.5 562.5 580.5 589.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">1415161718</text>
+<text y="103.5" x="607.5 616.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">19</text>
+<text y="103.5" x="634.5 643.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">20</text>
+<text y="121.5" x="472.5 481.5 499.5 508.5 526.5 535.5 553.5 562.5 580.5 589.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">2122232425</text>
+<text y="121.5" x="607.5 616.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">26</text>
+<text y="121.5" x="634.5 643.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">27</text>
+<text y="139.5" x="31.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">Г</text>
+<text y="139.5" x="40.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">р</text>
+<text y="139.5" x="49.5 58.5 67.5 76.5 85.5 94.5 103.5 112.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">омкость:</text>
+<text y="139.5" x="130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5 238.5 247.5 256.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">━━━━━━━━━━━━━━●</text>
+<text y="139.5" x="400.5 409.5 418.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">50%</text>
+<text y="139.5" x="472.5 481.5 499.5 508.5 526.5 535.5 553.5 562.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">28293031</text>
+</svg>

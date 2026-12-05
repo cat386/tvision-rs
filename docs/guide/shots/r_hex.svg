@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 684 90" width="684" height="90" font-family="'DejaVu Sans Mono', Consolas, 'Cascadia Mono', 'Liberation Mono', monospace" font-size="15">
+<g shape-rendering="crispEdges">
+<rect x="0" y="0" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="0" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="0" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="18" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="18" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="18" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="36" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="36" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="36" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="54" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="54" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="54" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="72" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="72" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="72" width="18" height="18" fill="#3a3a3a"/>
+</g>
+<g shape-rendering="crispEdges" fill="#626262" fill-opacity="0.5"><rect x="657" y="36" width="9" height="18"/><rect x="657" y="54" width="9" height="18"/></g>
+<text y="13.5" x="22.5 31.5 40.5 49.5 58.5 67.5 76.5 85.5" fill="#767676" text-anchor="middle" xml:space="preserve">00000000</text>
+<text y="13.5" x="112.5 121.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">D0</text>
+<text y="13.5" x="139.5 148.5 166.5 175.5 193.5 202.5 220.5 229.5 247.5 256.5 274.5 283.5 301.5 310.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">9FD180D0B8D0B2</text>
+<text y="13.5" x="337.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">.</text>
+<text y="13.5" x="346.5 355.5 364.5 373.5 382.5 391.5 400.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">.......</text>
+<text y="13.5" x="661.5" fill="#949494" text-anchor="middle" xml:space="preserve">▲</text>
+<text y="31.5" x="22.5 31.5 40.5 49.5 58.5 67.5 76.5 85.5" fill="#767676" text-anchor="middle" xml:space="preserve">00000008</text>
+<text y="31.5" x="112.5 121.5 139.5 148.5 166.5 175.5 193.5 202.5 220.5 229.5 247.5 256.5 274.5 283.5 301.5 310.5 337.5 346.5 355.5 364.5 373.5 391.5 400.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">D0B5D1822C205475....,Tu</text>
+<text y="31.5" x="661.5" fill="#949494" text-anchor="middle" xml:space="preserve">■</text>
+<text y="49.5" x="22.5 31.5 40.5 49.5 58.5 67.5 76.5 85.5" fill="#767676" text-anchor="middle" xml:space="preserve">00000010</text>
+<text y="49.5" x="112.5 121.5 139.5 148.5 166.5 175.5 193.5 202.5 220.5 229.5 247.5 256.5 274.5 283.5 301.5 310.5 337.5 346.5 355.5 373.5 382.5 391.5 400.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">72626F2056697369rboVisi</text>
+<text y="67.5" x="22.5 31.5 40.5 49.5 58.5 67.5 76.5 85.5" fill="#767676" text-anchor="middle" xml:space="preserve">00000018</text>
+<text y="67.5" x="112.5 121.5 139.5 148.5 166.5 175.5 193.5 202.5 220.5 229.5 247.5 256.5 274.5 283.5 301.5 310.5 337.5 346.5 355.5 373.5 382.5 391.5 400.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">6F6E212048656C6Con!Hell</text>
+<text y="85.5" x="22.5 31.5 40.5 49.5 58.5 67.5 76.5 85.5" fill="#767676" text-anchor="middle" xml:space="preserve">00000020</text>
+<text y="85.5" x="112.5 121.5 139.5 148.5 166.5 175.5 193.5 202.5 220.5 229.5 247.5 256.5 274.5 283.5 301.5 310.5 337.5 346.5 364.5 373.5 382.5 391.5 400.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">6F2C20776F726C64o,world</text>
+<text y="85.5" x="661.5" fill="#949494" text-anchor="middle" xml:space="preserve">▼</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 684 126" width="684" height="126" font-family="'DejaVu Sans Mono', Consolas, 'Cascadia Mono', 'Liberation Mono', monospace" font-size="15">
+<g shape-rendering="crispEdges">
+<rect x="0" y="0" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="0" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="0" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="18" width="36" height="18" fill="#3a3a3a"/>
+<rect x="36" y="18" width="297" height="18" fill="#aa5500"/>
+<rect x="333" y="18" width="27" height="18" fill="#3a3a3a"/>
+<rect x="360" y="18" width="297" height="18" fill="#aa5500"/>
+<rect x="657" y="18" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="18" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="36" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="36" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="36" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="54" width="36" height="18" fill="#3a3a3a"/>
+<rect x="36" y="54" width="297" height="18" fill="#000000"/>
+<rect x="333" y="54" width="27" height="18" fill="#3a3a3a"/>
+<rect x="360" y="54" width="297" height="18" fill="#00aa00"/>
+<rect x="657" y="54" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="54" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="72" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="72" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="72" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="90" width="657" height="18" fill="#3a3a3a"/>
+<rect x="657" y="90" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="90" width="18" height="18" fill="#3a3a3a"/>
+<rect x="0" y="108" width="36" height="18" fill="#3a3a3a"/>
+<rect x="36" y="108" width="297" height="18" fill="#aa5500"/>
+<rect x="333" y="108" width="27" height="18" fill="#3a3a3a"/>
+<rect x="360" y="108" width="297" height="18" fill="#aa5500"/>
+<rect x="657" y="108" width="9" height="18" fill="#4e4e4e"/>
+<rect x="666" y="108" width="18" height="18" fill="#3a3a3a"/>
+</g>
+<g shape-rendering="crispEdges" fill="#626262" fill-opacity="0.75"><rect x="657" y="18" width="9" height="18"/><rect x="657" y="36" width="9" height="18"/><rect x="657" y="54" width="9" height="18"/><rect x="657" y="72" width="9" height="18"/><rect x="657" y="90" width="9" height="18"/><rect x="657" y="108" width="9" height="18"/></g>
+<path d="M337.5 0L337.5 9M337.5 9L337.5 18M337.5 18L337.5 27M337.5 27L337.5 36M337.5 36L337.5 45M337.5 45L337.5 54M337.5 54L337.5 63M337.5 63L337.5 72M337.5 72L337.5 81M337.5 81L337.5 90M337.5 90L337.5 99M337.5 99L337.5 108M337.5 108L337.5 117M337.5 117L337.5 126" stroke="#767676" stroke-width="1.2" fill="none" stroke-linecap="square"/>
+<text y="13.5" x="22.5" fill="#767676" text-anchor="middle" xml:space="preserve">1</text>
+<text y="13.5" x="58.5 67.5 85.5 94.5 103.5 112.5 121.5 130.5 148.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">fnmain(){</text>
+<text y="13.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">1</text>
+<text y="13.5" x="382.5 391.5 409.5 418.5 427.5 436.5 445.5 454.5 472.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">fnmain(){</text>
+<text y="13.5" x="661.5" fill="#949494" text-anchor="middle" xml:space="preserve">▲</text>
+<text y="31.5" x="22.5" fill="#767676" text-anchor="middle" xml:space="preserve">2</text>
+<text y="31.5" x="40.5 94.5 103.5 112.5 130.5 139.5 148.5 166.5 184.5 193.5 202.5 211.5 220.5 229.5" fill="#ffffff" text-anchor="middle" xml:space="preserve">~letимя=&quot;мир&quot;;</text>
+<text y="31.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">2</text>
+<text y="31.5" x="364.5 418.5 427.5 436.5 454.5 463.5 472.5 490.5 508.5 517.5 526.5 535.5 544.5 553.5 571.5 580.5 589.5 598.5 607.5 616.5 625.5 634.5" fill="#ffffff" text-anchor="middle" xml:space="preserve">~letимя=&quot;TurboVision&quot;;</text>
+<text y="49.5" x="22.5" fill="#767676" text-anchor="middle" xml:space="preserve">3</text>
+<text y="49.5" x="94.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5 238.5 256.5 265.5 274.5 283.5 292.5 301.5 310.5 319.5 328.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">println!(&quot;Привет,{имя}!&quot;);</text>
+<text y="49.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">3</text>
+<text y="49.5" x="418.5 427.5 436.5 445.5 454.5 463.5 472.5 481.5 490.5 499.5 508.5 517.5 526.5 535.5 544.5 553.5 562.5 580.5 589.5 598.5 607.5 616.5 625.5 634.5 643.5 652.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">println!(&quot;Привет,{имя}!&quot;);</text>
+<text y="67.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">4</text>
+<text y="67.5" x="364.5 418.5 427.5 436.5 445.5 454.5 463.5 472.5 481.5 490.5 499.5 508.5 517.5 526.5 535.5 544.5 553.5 562.5 571.5" fill="#ffffff" text-anchor="middle" xml:space="preserve">+println!(&quot;Пока!&quot;);</text>
+<text y="85.5" x="22.5" fill="#767676" text-anchor="middle" xml:space="preserve">4</text>
+<text y="85.5" x="58.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">}</text>
+<text y="85.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">5</text>
+<text y="85.5" x="382.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">}</text>
+<text y="103.5" x="22.5" fill="#767676" text-anchor="middle" xml:space="preserve">5</text>
+<text y="103.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">6</text>
+<text y="121.5" x="22.5" fill="#767676" text-anchor="middle" xml:space="preserve">6</text>
+<text y="121.5" x="40.5 58.5 67.5 85.5 94.5 103.5 112.5 121.5 139.5 148.5 157.5 166.5 175.5" fill="#ffffff" text-anchor="middle" xml:space="preserve">~//Конецфайла</text>
+<text y="121.5" x="346.5" fill="#767676" text-anchor="middle" xml:space="preserve">7</text>
+<text y="121.5" x="364.5 382.5 391.5 409.5 418.5 427.5 436.5 445.5 463.5 472.5 481.5 490.5 499.5" fill="#ffffff" text-anchor="middle" xml:space="preserve">~//конецфайла</text>
+</svg>

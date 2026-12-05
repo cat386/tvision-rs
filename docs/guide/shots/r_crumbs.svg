@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 666 36" width="666" height="36" font-family="'DejaVu Sans Mono', Consolas, 'Cascadia Mono', 'Liberation Mono', monospace" font-size="15">
+<g shape-rendering="crispEdges">
+<rect x="0" y="0" width="666" height="18" fill="#3a3a3a"/>
+<rect x="0" y="18" width="486" height="18" fill="#3a3a3a"/>
+<rect x="486" y="18" width="54" height="18" fill="#87af87"/>
+<rect x="540" y="18" width="126" height="18" fill="#3a3a3a"/>
+</g>
+<text y="13.5" x="22.5 31.5 40.5 49.5 67.5 76.5 85.5 94.5 103.5 112.5 121.5 139.5 148.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5 247.5 256.5 265.5 283.5 301.5 319.5 337.5 346.5 355.5 364.5 373.5 382.5 391.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">Путь(щелчокпосегментуили←→иEnter):</text>
+<text y="31.5" x="31.5 40.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">C:</text>
+<text y="31.5" x="67.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">›</text>
+<text y="31.5" x="94.5 103.5 112.5 121.5 130.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">Users</text>
+<text y="31.5" x="157.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">›</text>
+<text y="31.5" x="184.5 193.5 202.5 211.5 220.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">Гость</text>
+<text y="31.5" x="247.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">›</text>
+<text y="31.5" x="274.5 283.5 292.5 301.5 310.5 319.5 328.5 337.5 346.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">Документы</text>
+<text y="31.5" x="373.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">›</text>
+<text y="31.5" x="400.5 409.5 418.5 427.5 436.5 445.5" fill="#bcbcbc" text-anchor="middle" xml:space="preserve">Отчёты</text>
+<text y="31.5" x="472.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">›</text>
+<text y="31.5" x="499.5 508.5 517.5 526.5" fill="#262626" text-anchor="middle" xml:space="preserve">2026</text>
+</svg>

@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Сборка руководства пользователя (docs/guide/*.md) в один PDF.
 
-    python3 tools/guide-pdf/build.py [выходной.pdf]
+    python3 tools/guide-pdf/build.py [выходной.pdf] [--no-shots]
 
 Нужны: Python 3 с пакетами markdown, pygments, pypdf, playwright
-(и браузер Chromium для playwright). По умолчанию пишет
-docs/tvision-rs-guide.pdf.
+(и браузер Chromium для playwright), Rust (cargo) — для снимков экрана.
+По умолчанию пишет docs/tvision-rs-guide.pdf.
+
+Сначала пересоздаются снимки экрана docs/guide/shots/*.svg:
+`cargo run --example guide_shots` запускает программы-примеры по
+сценариям (см. examples/guide_shots.rs). `--no-shots` — взять готовые.
 
 Как устроено: Markdown → один HTML (вёрстка для печати в style.css) →
 PDF через Chromium. Номера страниц в оглавлении и указателе ставятся
@@ -13,6 +17,10 @@ PDF через Chromium. Номера страниц в оглавлении и 
 поэтому Chromium создаёт для него именованное назначение, и по нему
 видно, на какой странице заголовок оказался. Шрифты — статические
 TrueType (fonts.py), сжатие — qpdf.
+
+Колонтитулы (часть и глава сверху, номер страницы снизу) Chromium по
+главам менять не умеет, поэтому они рисуются отдельным PDF и
+накладываются на готовые страницы (как и обложка).
 """
 
 import datetime
@@ -55,6 +63,27 @@ def file_id(name):
     return "f-" + name[:-3]
 
 
+SHOTS = os.path.join(GUIDE, "shots")
+SCREEN_COLS = 80  # снимок шириной 80 клеток — во всю ширину текста
+
+
+def figure(m, counter):
+    """<p><img …></p> + <p><em>Рис. N. …</em></p> → рисунок со снимком
+    внутри страницы (SVG остаётся векторным, буквы — текстом) и подписью.
+    Номер рисунка — сквозной по книге (в Markdown он для GitHub)."""
+    src, cap = html.unescape(m.group(1)), m.group(2)
+    with open(os.path.join(GUIDE, src), encoding="utf-8") as f:
+        svg = f.read()
+    w = float(re.search(r'viewBox="0 0 ([\d.]+)', svg).group(1))
+    cols = w / 9
+    width = min(100.0, cols / SCREEN_COLS * 100)
+    svg = re.sub(r'(<svg[^>]*?) width="[^"]*" height="[^"]*"', r'\1', svg, count=1)
+    counter[0] += 1
+    cap = re.sub(r"^Рис\. \d+\.\s*", "", cap)
+    return (f'<figure class="shot"><div class="screen" style="width:{width:.1f}%">{svg}</div>'
+            f'<figcaption><b>Рис. {counter[0]}.</b> {cap}</figcaption></figure>')
+
+
 # ----------------------------------------------------------------------
 # Markdown → HTML одного файла
 # ----------------------------------------------------------------------
@@ -75,7 +104,7 @@ def prepare_md(text):
     return text
 
 
-def convert(name, text, marks):
+def convert(name, text, marks, figs=None):
     """HTML файла: якоря заголовков с префиксом файла, ссылки внутри
     книги; заголовки 1–3 уровня записываются в `marks` (для оглавления,
     закладок и номеров страниц)."""
@@ -92,6 +121,9 @@ def convert(name, text, marks):
         return f'<h{level} id="{anchor}">{inner}</h{level}>'
 
     body = re.sub(r"<h([1-6])>(.*?)</h\1>", head, body)
+    if figs is not None:
+        body = re.sub(r'<p><img alt="[^"]*" src="(shots/[^"]+\.svg)" ?/?></p>\s*<p><em>(.*?)</em></p>',
+                      lambda m: figure(m, figs), body, flags=re.S)
 
     def link(m):
         href = html.unescape(m.group(1))
@@ -117,7 +149,7 @@ def convert(name, text, marks):
     # Короткие блоки кода не разрываем между страницами.
     def pre(m):
         lines = m.group(0).count("\n")
-        cls = "keep" if lines <= 30 else "long"
+        cls = "keep" if lines <= 60 else "long"  # длиннее страницы — пусть рвётся
         return m.group(0).replace('<div class="hl">', f'<div class="hl {cls}">', 1)
 
     body = re.sub(r'<div class="hl">.*?</div>', pre, body, flags=re.S)
@@ -152,17 +184,18 @@ def build_html(pages=None):
     intro, index = split_readme()
     parts = []
 
-    parts.append(f'<section class="chapter intro">{convert("README.md", intro, marks)}</section>')
+    figs = [0]
+    parts.append(f'<section class="chapter intro">{convert("README.md", intro, marks, figs)}</section>')
     parts.append('<section class="part"><div class="part-no">Часть 1</div><div class="part-title">Уроки</div>'
                  '<p>По порядку, от пустой программы до приложения с данными. '
                  'К каждому уроку — готовая программа <code>cargo run --example …</code>.</p></section>')
     for f in LESSONS:
-        parts.append(f'<section class="chapter">{convert(f, read(f), marks)}</section>')
+        parts.append(f'<section class="chapter">{convert(f, read(f), marks, figs)}</section>')
     parts.append('<section class="part"><div class="part-no">Часть 2</div><div class="part-title">Справочник</div>'
                  '<p>Каждый класс библиотеки: что это, когда нужен, как создать, '
                  'что важно знать, главные методы и пример.</p></section>')
     for f in REFERENCE:
-        parts.append(f'<section class="chapter">{convert(f, read(f), marks)}</section>')
+        parts.append(f'<section class="chapter">{convert(f, read(f), marks, figs)}</section>')
     idx = convert("index.md", index, marks)  # якоря f-index…, чтобы не совпасть с введением
     parts.append(f'<section class="chapter index">{idx}</section>')
 
@@ -194,17 +227,7 @@ def build_html(pages=None):
     <h1 class="cover-title">tvision-rs</h1>
     <div class="cover-sub">Руководство пользователя</div>
   </div>
-  <pre class="cover-screen">  Файл  Контакт
-░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-░░╔═[■]═════════ Контакты ═════════════1═[↑]═╗░░░░░░░
-░░║ Имя             │ Телефон          │ ★   ▲░░░░░░░
-░░║─────────────────┼──────────────────┼─────■░░░░░░░
-░░║ Анна Петрова    │ +7 900 111-22-33 │ ★   ▒░░░░░░░
-░░║ Борис Смирнов   │ +7 900 222-33-44 │     ▒░░░░░░░
-░░║ Вера Иванова    │ +7 900 333-44-55 │ ★   ▼░░░░░░░
-░░╚═══════════════════════════════════════════╝░░░░░░░
-░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Ins Добавить  F4 Изменить  Del Удалить  Alt-X Выход  </pre>
+  <div class="cover-screen">{cover_shot()}</div>
   <div class="dest-links">{"".join(f'<a href="#{a}">.</a>' for _, a, _, _ in marks)}</div>
   <div class="cover-bottom">
     <div>Уроки для начинающих · справочник по каждому классу · данные в JSON и SQLite</div>
@@ -222,6 +245,13 @@ def build_html(pages=None):
 {toc}
 {body}
 </body></html>""", marks
+
+
+def cover_shot():
+    """Снимок «Контактов» для обложки (без размеров — растянет CSS)."""
+    with open(os.path.join(SHOTS, "l09_contacts.svg"), encoding="utf-8") as f:
+        svg = f.read()
+    return re.sub(r'(<svg[^>]*?) width="[^"]*" height="[^"]*"', r'\1', svg, count=1)
 
 
 def build_toc(marks, pages):
@@ -254,9 +284,77 @@ def build_toc(marks, pages):
 # PDF
 # ----------------------------------------------------------------------
 
-FOOTER = """<div style="width:100%;font-family:'DejaVu Sans',sans-serif;font-size:7.5pt;color:#8a8f98;
- padding:0 18mm;display:flex;justify-content:space-between;">
- <span>tvision-rs · Руководство пользователя</span><span class="pageNumber"></span></div>"""
+def running_heads(marks, pages, total):
+    """Колонтитулы всех страниц: (часть, глава, номер или None).
+    Обложка и страницы частей — пустые; первая страница главы — только
+    номер; остальные — часть и глава сверху, номер снизу."""
+    first_lesson = file_id(LESSONS[0])
+    first_ref = file_id(REFERENCE[0])
+    starts = sorted((pages[a], a, t) for _, a, lvl, t in marks if lvl == 1 and pages.get(a))
+    part_pages = {pages.get(first_lesson, 0) - 1, pages.get(first_ref, 0) - 1}
+    chapter_first = {p for p, _, _ in starts}
+    out = []
+    for p in range(1, total + 1):
+        if p == 1 or p in part_pages:
+            out.append(None)
+            continue
+        cur = [(a, t) for s, a, t in starts if s <= p]
+        if not cur:
+            out.append(("tvision-rs · Руководство пользователя", "Содержание", p))
+            continue
+        a, t = cur[-1]
+        if a.startswith(("f-0", "f-1")):
+            part = "Часть 1. Уроки"
+        elif a.startswith(("f-2", "f-3")):
+            part = "Часть 2. Справочник"
+        else:
+            part = "tvision-rs · Руководство пользователя"
+        out.append((part, None if p in chapter_first else t, p))
+    return out
+
+
+def stamp_pages(heads, out):
+    """PDF-«калька» с колонтитулами: по странице A4 на каждую страницу книги."""
+    pages = []
+    for h in heads:
+        if h is None:
+            pages.append('<div class="pg"></div>')
+            continue
+        part, chapter, n = h
+        side = "odd" if n % 2 else "even"
+        top = ""
+        if chapter:
+            top = f'<div class="hd {side}"><span>{html.escape(part)}</span><span class="ch">{html.escape(chapter)}</span></div>'
+        pages.append(f'<div class="pg">{top}<div class="ft {side}">{n}</div></div>')
+    doc = f"""<!doctype html><html><head><meta charset="utf-8"><style>{font_css()}
+@page {{ size: A4; margin: 0; }}
+body {{ margin: 0; font-family: "BookSans", "DejaVu Sans", sans-serif; color: #8a8f98; }}
+.pg {{ width: 210mm; height: 297mm; position: relative; page-break-after: always; overflow: hidden; }}
+.hd {{ position: absolute; top: 9mm; left: 20mm; right: 18mm; display: flex; justify-content: space-between;
+      font-size: 7.4pt; letter-spacing: 0.02em; border-bottom: 0.5pt solid #d9dde4; padding-bottom: 1.4mm; }}
+.hd.even {{ flex-direction: row-reverse; }}
+.hd .ch {{ color: #1f3f8f; font-weight: 600; }}
+.ft {{ position: absolute; bottom: 9mm; font-size: 8pt; font-weight: 600; color: #6b7280; }}
+.ft.odd {{ right: 18mm; }} .ft.even {{ left: 20mm; }}
+</style></head><body>{"".join(pages)}</body></html>"""
+    render(doc, out, footer=False)
+
+
+def apply_stamps(pdf, marks, pages):
+    from pypdf import PdfWriter
+
+    total = len(PdfReader(pdf).pages)
+    stamp = pdf + ".heads.pdf"
+    stamp_pages(running_heads(marks, pages, total), stamp)
+    st = PdfReader(stamp)
+    w = PdfWriter(clone_from=pdf)
+    for i, page in enumerate(w.pages):
+        if i < len(st.pages):
+            page.merge_page(st.pages[i])
+            page.compress_content_streams()  # merge_page оставляет поток несжатым
+    with open(pdf, "wb") as f:
+        w.write(f)
+    os.unlink(stamp)
 
 
 def short_ids(html_text):  # → (html, {якорь: короткий})
@@ -272,7 +370,7 @@ def short_ids(html_text):  # → (html, {якорь: короткий})
     return re.sub(r'href="#([^"]+)"', lambda m: f'href="#{ids.get(m.group(1), m.group(1))}"', html_text), ids
 
 
-def render(html_text, out, footer=True):
+def render(html_text, out, footer=False):
     from playwright.sync_api import sync_playwright
 
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
@@ -289,8 +387,6 @@ def render(html_text, out, footer=True):
                 prefer_css_page_size=True,  # поля — из @page в style.css (обложка без полей)
                 print_background=True,
                 display_header_footer=footer,
-                header_template="<span></span>",
-                footer_template=FOOTER,
                 outline=False,  # закладки строим сами (add_outline)
                 tagged=True,
             )
@@ -357,8 +453,18 @@ def compress(pdf):
         os.replace(tmp, pdf)
 
 
+def make_shots():
+    """Снимки экрана из программ-примеров (examples/guide_shots.rs)."""
+    r = subprocess.run(["cargo", "run", "--quiet", "--example", "guide_shots"], cwd=ROOT)
+    if r.returncode != 0:
+        sys.exit("снимки экрана не сделаны (cargo run --example guide_shots)")
+
+
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "tvision-rs-guide.pdf")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--no-shots" not in sys.argv:
+        make_shots()
+    out = args[0] if args else os.path.join(ROOT, "docs", "tvision-rs-guide.pdf")
     tmp = out + ".pass.pdf"
     # Проход 1: где оказались заголовки.
     html1, marks = build_html()
@@ -383,7 +489,7 @@ def main():
     # Обложку — отдельно, без колонтитула, поверх первой страницы.
     cover_html = re.sub(r"<section class=\"toc\">.*</body>", "</body>", html2, flags=re.S)
     cover_pdf = out + ".cover.pdf"
-    render(cover_html, cover_pdf, footer=False)
+    render(cover_html, cover_pdf)
     from pypdf import PdfWriter
 
     w = PdfWriter(clone_from=out)
@@ -391,6 +497,7 @@ def main():
     with open(out, "wb") as f:
         w.write(f)
     os.unlink(cover_pdf)
+    apply_stamps(out, marks2, pages2)
     add_outline(out, marks2, pages2)
     compress(out)
     print(f"{out}: страниц {len(PdfReader(out).pages)}, заголовков {len(marks2)}")

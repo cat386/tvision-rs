@@ -91,6 +91,7 @@ pub mod settings;
 pub mod sql;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
+mod svg;
 pub mod text;
 pub mod theme;
 pub mod view;
