@@ -24,6 +24,7 @@ use crate::widgets::listbox::ListBox;
 use crate::widgets::msgbox::{build_message_box, mf};
 use crate::widgets::scrollbar::ScrollBar;
 use crate::widgets::statictext::Label;
+use crate::widgets::typeahead::TypeAhead;
 use crate::widgets::window::wf;
 
 /// Флаги файлового диалога (`fdXXX`).
@@ -177,15 +178,15 @@ pub fn civil_time(t: SystemTime) -> (i64, u32, u32, u32, u32) {
 pub struct FileList {
     pub lb: ListBox,
     pub entries: Vec<FileEntry>,
-    /// Набранный префикс для поиска (`searchPos`).
-    search: String,
+    /// Набранный префикс для поиска (`searchPos`), без таймаута.
+    search: TypeAhead,
     /// Двойной щелчок по элементу (диалог превращает его в OK).
     pub activated: bool,
 }
 
 impl FileList {
     pub fn new(bounds: Rect, scroll: Option<ViewId>) -> Self {
-        FileList { lb: ListBox::new(bounds, 2, scroll), entries: Vec::new(), search: String::new(), activated: false }
+        FileList { lb: ListBox::new(bounds, 2, scroll), entries: Vec::new(), search: TypeAhead::new(None), activated: false }
     }
 
     pub fn set_entries(&mut self, entries: Vec<FileEntry>) {
@@ -226,8 +227,7 @@ impl View for FileList {
                 // Поиск по первым буквам (`TSortedListBox::handleEvent`).
                 if let Some(c) = k.text_char() {
                     if c != ' ' {
-                        self.search.push(c);
-                        let s = self.search.to_lowercase();
+                        let s = self.search.push(c).to_lowercase();
                         if let Some(i) = self.entries.iter().position(|e| e.name.to_lowercase().starts_with(&s)) {
                             self.lb.focus_item(i);
                         } else {

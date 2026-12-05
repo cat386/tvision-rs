@@ -14,6 +14,7 @@ use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::{Point, Rect};
 use crate::view::{default_handle_event, gf, of, Ctx, DrawCtx, View, ViewId, ViewState};
+use crate::widgets::scrolling::{changed, set_scroll_bar};
 
 /// Движок прокрутки (`TScroller`).
 #[derive(Clone, Debug, Default)]
@@ -95,23 +96,12 @@ impl Scroller {
 
     /// Отправить полосам прокрутки текущие значения (`scrollDraw` + `setParams`).
     pub fn sync(&mut self, size: Point, ctx: &mut Ctx) {
-        let key = (self.delta, self.limit, size);
-        if self.last_sent == Some(key) {
+        if !changed(&mut self.last_sent, (self.delta, self.limit, size)) {
             return;
         }
-        self.last_sent = Some(key);
-        if let Some(id) = self.v_scroll {
-            ctx.message(
-                cm::SCROLL_BAR_SET,
-                Info::Scroll { id, value: self.delta.y, min: 0, max: (self.limit.y - size.y).max(0), page: (size.y - 1).max(1), arrow: 1 },
-            );
-        }
-        if let Some(id) = self.h_scroll {
-            ctx.message(
-                cm::SCROLL_BAR_SET,
-                Info::Scroll { id, value: self.delta.x, min: 0, max: (self.limit.x - size.x).max(0), page: (size.x / 2).max(1), arrow: 1 },
-            );
-        }
+        set_scroll_bar(ctx, self.v_scroll, self.delta.y, (self.limit.y - size.y).max(0), (size.y - 1).max(1), 1);
+        // По горизонтали страница — половина ширины.
+        set_scroll_bar(ctx, self.h_scroll, self.delta.x, (self.limit.x - size.x).max(0), (size.x / 2).max(1), 1);
     }
 }
 

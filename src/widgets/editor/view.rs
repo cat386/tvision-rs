@@ -1,0 +1,92 @@
+//! Отрисовка редактора и `impl View for Editor`.
+
+use crate::drawbuf::DrawBuffer;
+use crate::event::Event;
+use crate::geometry::Rect;
+use crate::text::char_width;
+use crate::view::{Ctx, DrawCtx, View};
+
+use super::buffer::{Editor, Pos, TAB_SIZE};
+
+impl Editor {
+    /// Отрисовка (`TEditor::draw` / `drawLines`).
+    pub(super) fn draw_editor(&self, dc: &mut DrawCtx) {
+        let normal = dc.color(1);
+        let selected = dc.color(2);
+        let w = self.vs.size.x.max(0) as usize;
+        let sel = self.selection();
+        for row in 0..self.vs.size.y {
+            let mut b = DrawBuffer::new(w);
+            b.move_char(0, ' ', normal, w);
+            let li = (self.delta.y + row) as usize;
+            if li < self.lines.len() {
+                let line = &self.lines[li];
+                let mut x = 0usize;
+                let dx = self.delta.x.max(0) as usize;
+                // Цвет хвоста строки: выделение, переходящее на следующую строку.
+                let in_sel = |col: usize| sel.map(|(a, b)| Pos::new(li, col) >= a && Pos::new(li, col) < b).unwrap_or(false);
+                for (ci, &c) in line.iter().enumerate() {
+                    let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { char_width(c).max(1) };
+                    let attr = if in_sel(ci) { selected } else { normal };
+                    // Видимая часть символа на экране: [x, x + cw) ∩ [dx, dx + w).
+                    let vis_a = x.max(dx);
+                    let vis_b = (x + cw).min(dx + w);
+                    if vis_a < vis_b {
+                        if c == '\t' || vis_b - vis_a < cw {
+                            // Табуляция или широкий символ, обрезанный краем, — пробелы.
+                            b.move_char(vis_a - dx, ' ', attr, vis_b - vis_a);
+                        } else {
+                            let mut tmp = [0u8; 4];
+                            b.move_str(x - dx, c.encode_utf8(&mut tmp), attr);
+                        }
+                    }
+                    x += cw;
+                    if x >= dx + w {
+                        break;
+                    }
+                }
+                // Выделенный перевод строки показываем одной клеткой.
+                if let Some((a, bnd)) = sel {
+                    let eol = Pos::new(li, line.len());
+                    if eol >= a && eol < bnd && x >= dx && x - dx < w {
+                        b.move_char(x - dx, ' ', selected, 1);
+                    }
+                }
+            }
+            dc.write_line(0, row, self.vs.size.x, 1, &b);
+        }
+    }
+}
+
+impl View for Editor {
+    fn size_policy(&self) -> crate::layout::SizePolicy {
+        crate::layout::SizePolicy::EXPANDING
+    }
+    crate::impl_view_basics!();
+
+    fn draw(&self, dc: &mut DrawCtx) {
+        self.draw_editor(dc);
+    }
+
+    fn palette(&self) -> &'static [u8] {
+        self.palette
+    }
+
+    fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        self.handle_editor_event(ev, ctx, false);
+    }
+
+    fn exec_result(&mut self, tag: u16, command: u16, view: Box<dyn View>, ctx: &mut Ctx) {
+        self.editor_exec_result(tag, command, view, ctx);
+    }
+
+    fn update_commands(&self, ctx: &mut Ctx) {
+        self.editor_update_commands(ctx);
+    }
+
+    fn change_bounds(&mut self, bounds: Rect) {
+        self.vs.set_bounds(bounds);
+        self.last_sync = None;
+        self.update_cursor();
+    }
+}

@@ -9,9 +9,15 @@ use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::Rect;
 use crate::view::{default_handle_event, of, sf, Ctx, DrawCtx, Value, View, ViewId, ViewState};
+use crate::widgets::listnav::{HomeEnd, ListKeys};
+use crate::widgets::scrolling::{changed, is_own_bar, keep_visible, set_scroll_bar};
 
 /// Текст пустого списка (`emptyText`).
 pub const EMPTY_TEXT: &str = "<empty>";
+
+/// Клавиши движения как у `TListViewer`: Home/End — начало и конец
+/// видимой страницы, Ctrl+Home/End и Ctrl+PgUp/PgDn — весь список.
+const LIST_KEYS: ListKeys = ListKeys { home_end: HomeEnd::Page, ctrl_home_end: true, ctrl_page: true };
 
 pub struct ListBox {
     pub vs: ViewState,
@@ -82,43 +88,25 @@ impl ListBox {
         let item = item.min(self.items.len() - 1);
         self.focused = item;
         let rows = self.vs.size.y.max(1) as usize;
-        if item < self.top_item {
-            if self.num_cols == 1 {
-                self.top_item = item;
-            } else {
-                self.top_item = item - item % rows;
-            }
+        if self.num_cols == 1 {
+            self.top_item = keep_visible(self.top_item, item, rows);
+        } else if item < self.top_item {
+            // Несколько столбцов: окно сдвигается целыми столбцами.
+            self.top_item = item - item % rows;
         } else if item >= self.top_item + self.page() {
-            if self.num_cols == 1 {
-                self.top_item = item + 1 - rows;
-            } else {
-                let t = item - item % rows;
-                self.top_item = t.saturating_sub(rows * (self.num_cols - 1));
-            }
+            let t = item - item % rows;
+            self.top_item = t.saturating_sub(rows * (self.num_cols - 1));
         }
     }
 
     /// Синхронизирует полосу прокрутки (вместо `vScrollBar->setParams`).
     fn sync_scroll(&mut self, ctx: &mut Ctx) {
-        let key = (self.focused, self.items.len());
-        if self.last_sent == Some(key) {
+        if !changed(&mut self.last_sent, (self.focused, self.items.len())) {
             return;
         }
-        self.last_sent = Some(key);
-        if let Some(sb) = self.v_scroll {
-            let page = if self.num_cols == 1 { (self.vs.size.y - 1).max(1) } else { self.vs.size.y.max(1) };
-            ctx.message(
-                cm::SCROLL_BAR_SET,
-                Info::Scroll {
-                    id: sb,
-                    value: self.focused as i32,
-                    min: 0,
-                    max: self.items.len().saturating_sub(1) as i32,
-                    page,
-                    arrow: if self.num_cols == 1 { 1 } else { self.vs.size.y.max(1) },
-                },
-            );
-        }
+        // В несколько столбцов страница и стрелка — целый столбец.
+        let (page, arrow) = if self.num_cols == 1 { ((self.vs.size.y - 1).max(1), 1) } else { (self.vs.size.y.max(1), self.vs.size.y.max(1)) };
+        set_scroll_bar(ctx, self.v_scroll, self.focused as i32, self.items.len().saturating_sub(1) as i32, page, arrow);
     }
 
     /// «Выбрать» элемент (`selectItem`).
@@ -233,24 +221,20 @@ impl View for ListBox {
                 let n = self.items.len();
                 let page = self.page();
                 let new = match (k.key, k.mods) {
-                    (Key::Up, Mods::NONE) => Some(f.saturating_sub(1)),
-                    (Key::Down, Mods::NONE) => Some((f + 1).min(n - 1)),
                     (Key::Left, Mods::NONE) if self.num_cols > 1 => Some(f.saturating_sub(rows)),
                     (Key::Right, Mods::NONE) if self.num_cols > 1 => Some((f + rows).min(n - 1)),
-                    (Key::PgUp, Mods::NONE) => Some(f.saturating_sub(page)),
-                    (Key::PgDn, Mods::NONE) => Some((f + page).min(n - 1)),
-                    (Key::Home, Mods::NONE) => Some(self.top_item),
-                    (Key::End, Mods::NONE) => Some((self.top_item + page - 1).min(n - 1)),
-                    (Key::PgUp, Mods::CTRL) | (Key::Home, Mods::CTRL) => Some(0),
-                    (Key::PgDn, Mods::CTRL) | (Key::End, Mods::CTRL) => Some(n - 1),
                     (Key::Char(' '), Mods::NONE) => {
                         self.select_item(ctx);
                         None
                     }
-                    _ => {
-                        self.sync_scroll(ctx);
-                        return;
-                    }
+                    // ↑ ↓ PgUp PgDn Home End; страница — все видимые столбцы.
+                    _ => match LIST_KEYS.action(k.key, k.mods) {
+                        Some(mv) => Some(mv.target(f, n, self.top_item, page, page)),
+                        None => {
+                            self.sync_scroll(ctx);
+                            return;
+                        }
+                    },
                 };
                 if let Some(i) = new {
                     self.focus_item(i);
@@ -265,7 +249,7 @@ impl View for ListBox {
                 (&cm::SCROLL_BAR_CHANGED, Info::Scroll { id: sb, value, .. }) if Some(*sb) == self.h_scroll => {
                     self.indent = (*value).max(0) as usize;
                 }
-                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if (Some(*sb) == self.v_scroll || Some(*sb) == self.h_scroll) && !self.vs.is_selected() => {
+                (&cm::SCROLL_BAR_CLICKED, Info::Id(sb)) if is_own_bar(*sb, self.v_scroll, self.h_scroll) && !self.vs.is_selected() => {
                     ctx.select(id);
                 }
                 _ => {}

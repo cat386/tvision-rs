@@ -50,7 +50,9 @@ use crate::locale::tr;
 use crate::program::Program;
 use crate::text::{str_width, strip_tildes, swap_layout};
 use crate::view::{of, sf, Ctx, DrawCtx, View, ViewState};
+use crate::widgets::listnav::{HomeEnd, ListKeys};
 use crate::widgets::menu::{Menu, MenuBar, MenuItem};
+use crate::widgets::scrolling::keep_visible;
 use crate::widgets::statusline::{StatusDef, StatusLine};
 use crate::widgets::Dialog;
 
@@ -362,12 +364,7 @@ impl CommandPalette {
         }
         let i = i.clamp(0, self.shown.len() as isize - 1) as usize;
         self.focused = i;
-        let h = self.list_height().max(1);
-        if i < self.top {
-            self.top = i;
-        } else if i >= self.top + h {
-            self.top = i + 1 - h;
-        }
+        self.top = keep_visible(self.top, i, self.list_height().max(1));
     }
 
     /// Нарисовать один пункт в буфер шириной `w`.
@@ -406,6 +403,10 @@ impl CommandPalette {
         }
     }
 }
+
+/// Клавиши движения: в строке поиска нет курсора, поэтому Home/End
+/// (с любыми модификаторами) листают список к первой и последней команде.
+const PALETTE_KEYS: ListKeys = ListKeys { home_end: HomeEnd::List, ctrl_home_end: true, ctrl_page: false };
 
 impl View for CommandPalette {
     crate::impl_view_basics!();
@@ -464,16 +465,7 @@ impl View for CommandPalette {
         crate::view::default_handle_event(&self.vs, ev, ctx);
         match ev {
             Event::KeyDown(k) => {
-                let h = self.list_height().max(1) as isize;
-                let f = self.focused as isize;
                 match (k.key, k.mods) {
-                    (Key::Up, Mods::NONE) => self.focus_item(f - 1),
-                    (Key::Down, Mods::NONE) => self.focus_item(f + 1),
-                    (Key::PgUp, Mods::NONE) => self.focus_item(f - h),
-                    (Key::PgDn, Mods::NONE) => self.focus_item(f + h),
-                    // В строке поиска нет курсора — Home/End листают список.
-                    (Key::Home, _) => self.focus_item(0),
-                    (Key::End, _) => self.focus_item(isize::MAX / 2),
                     (Key::Backspace, m) => {
                         if m.ctrl {
                             self.query.clear();
@@ -488,12 +480,16 @@ impl View for CommandPalette {
                             ctx.post_command(cm::OK, Info::None);
                         }
                     }
-                    _ => match k.text_char() {
-                        Some(c) => {
+                    _ => match (PALETTE_KEYS.action(k.key, k.mods), k.text_char()) {
+                        (Some(mv), _) => {
+                            let h = self.list_height().max(1);
+                            self.focus_item(mv.target(self.focused, self.shown.len(), self.top, h, h) as isize);
+                        }
+                        (None, Some(c)) => {
                             self.query.push(c);
                             self.refilter();
                         }
-                        None => return,
+                        (None, None) => return,
                     },
                 }
                 ev.clear();

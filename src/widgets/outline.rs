@@ -10,7 +10,9 @@ use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::Rect;
 use crate::text::str_width;
 use crate::view::{default_handle_event, gf, of, Ctx, DrawCtx, View, ViewId, ViewState};
+use crate::widgets::listnav::{HomeEnd, ListKeys};
 use crate::widgets::scroller::Scroller;
+use crate::widgets::scrolling::keep_visible;
 
 /// Флаги отрисовки узла (`ovXXX`).
 pub mod ov {
@@ -219,10 +221,9 @@ impl Outline {
         self.foc = nf as usize;
         let size = self.vs.size;
         let d = self.scroller.delta;
-        if nf < d.y {
-            self.scroller.scroll_to(d.x, nf, size);
-        } else if nf - size.y >= d.y {
-            self.scroller.scroll_to(d.x, nf - size.y + 1, size);
+        let top = keep_visible(d.y, nf, size.y);
+        if top != d.y {
+            self.scroller.scroll_to(d.x, top, size);
         }
     }
 
@@ -231,6 +232,10 @@ impl Outline {
         ctx.message(cm::LIST_ITEM_SELECTED, Info::Id(self.vs.id));
     }
 }
+
+/// Клавиши движения как у `TOutlineViewer`: Home/End — начало и конец
+/// видимой страницы, Ctrl+PgUp/PgDn — первый и последний узел.
+const OUTLINE_KEYS: ListKeys = ListKeys { home_end: HomeEnd::Page, ctrl_home_end: false, ctrl_page: true };
 
 impl View for Outline {
     fn size_policy(&self) -> crate::layout::SizePolicy {
@@ -350,22 +355,23 @@ impl View for Outline {
                 let mut nf = self.foc as i32;
                 let page = (size.y - 1).max(1);
                 match (k.key, k.mods) {
-                    (Key::Up | Key::Left, Mods::NONE) => nf -= 1,
-                    (Key::Down | Key::Right, Mods::NONE) => nf += 1,
-                    (Key::PgDn, Mods::NONE) => nf += page,
-                    (Key::PgUp, Mods::NONE) => nf -= page,
-                    (Key::Home, Mods::NONE) => nf = self.scroller.delta.y,
-                    (Key::End, Mods::NONE) => nf = self.scroller.delta.y + size.y - 1,
-                    (Key::PgUp, Mods::CTRL) => nf = 0,
-                    (Key::PgDn, Mods::CTRL) => nf = self.rows.len() as i32 - 1,
+                    (Key::Left, Mods::NONE) => nf -= 1,
+                    (Key::Right, Mods::NONE) => nf += 1,
                     (Key::Enter, _) => self.selected(ctx),
                     (Key::Char('+'), _) => self.set_expanded(self.foc, true),
                     (Key::Char('-'), _) => self.set_expanded(self.foc, false),
                     (Key::Char('*'), _) => self.expand_all(self.foc),
-                    _ => {
-                        self.scroller.sync(size, ctx);
-                        return;
-                    }
+                    // ↑ ↓ PgUp PgDn Home End, Ctrl+PgUp/PgDn.
+                    _ => match OUTLINE_KEYS.action(k.key, k.mods) {
+                        Some(mv) => {
+                            let top = self.scroller.delta.y.max(0) as usize;
+                            nf = mv.target(self.foc, self.rows.len(), top, size.y.max(0) as usize, page as usize) as i32;
+                        }
+                        None => {
+                            self.scroller.sync(size, ctx);
+                            return;
+                        }
+                    },
                 }
                 self.adjust_focus(nf);
                 ev.clear();

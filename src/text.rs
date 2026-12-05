@@ -455,6 +455,67 @@ pub fn wrap_text(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
+// ----------------------------------------------------------------------
+// Поля фиксированной ширины (общие для таблицы и файловой панели)
+// ----------------------------------------------------------------------
+
+/// Текст ровно в `w` ячеек экрана: короткий дополняется пробелами по
+/// правилу `align`, длинный обрезается с «…» в конце (и, если обрезка
+/// пришлась на половину широкого символа, добивается пробелом).
+pub(crate) fn fit_width(s: &str, w: usize, align: crate::widgets::Align) -> String {
+    use crate::widgets::Align;
+    let sw = str_width(s);
+    if sw > w {
+        if w == 0 {
+            return String::new();
+        }
+        let mut out = String::new();
+        let mut used = 0;
+        for c in s.chars() {
+            let cw = char_width(c);
+            if used + cw > w - 1 {
+                break;
+            }
+            out.push(c);
+            used += cw;
+        }
+        out.push('…');
+        out.extend(std::iter::repeat_n(' ', w - used - 1));
+        return out;
+    }
+    let pad = w - sw;
+    let (l, r) = match align {
+        Align::Left => (0, pad),
+        Align::Right => (pad, 0),
+        Align::Center => (pad / 2, pad - pad / 2),
+    };
+    format!("{}{}{}", " ".repeat(l), s, " ".repeat(r))
+}
+
+/// Текст по центру поля в `w` ячеек (длинный обрезается с «…»).
+pub(crate) fn center_width(s: &str, w: usize) -> String {
+    fit_width(s, w, crate::widgets::Align::Center)
+}
+
+/// Путь, обрезанный слева до `w` ячеек: `…/long/path`. Короткий путь
+/// возвращается как есть (без дополнения пробелами).
+pub(crate) fn fit_path_left(s: &str, w: usize) -> String {
+    if str_width(s) <= w {
+        return s.to_string();
+    }
+    if w == 0 {
+        return String::new();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let mut used = 1;
+    let mut start = chars.len();
+    while start > 0 && used + char_width(chars[start - 1]) <= w {
+        start -= 1;
+        used += char_width(chars[start]);
+    }
+    format!("…{}", chars[start..].iter().collect::<String>())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -502,6 +563,22 @@ mod tests {
     fn wrap() {
         let l = wrap_text("один два три четыре", 9);
         assert_eq!(l, vec!["один два", "три", "четыре"]);
+    }
+
+    #[test]
+    fn fixed_width_fields() {
+        use crate::widgets::Align;
+        assert_eq!(fit_width("abc", 5, Align::Left), "abc  ");
+        assert_eq!(fit_width("abc", 5, Align::Right), "  abc");
+        assert_eq!(fit_width("abc", 5, Align::Center), " abc ");
+        assert_eq!(fit_width("abcdef", 4, Align::Left), "abc…");
+        assert_eq!(fit_width("abcdef", 0, Align::Left), "");
+        assert_eq!(str_width(&fit_width("日本語テキスト", 6, Align::Left)), 6);
+        assert_eq!(fit_width("日本語", 4, Align::Left), "日… ");
+        assert_eq!(center_width("Имя", 7), "  Имя  ");
+        assert_eq!(center_width("Длинное", 4), "Дли…");
+        assert_eq!(fit_path_left("/very/long/path/name", 10), "…path/name");
+        assert_eq!(fit_path_left("/short", 10), "/short");
     }
 }
 
