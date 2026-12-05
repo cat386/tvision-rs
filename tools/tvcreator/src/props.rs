@@ -48,6 +48,9 @@ fn yes(b: bool) -> &'static str {
     }
 }
 
+/// Пределы чисел ползунка.
+const NUM: i64 = 1_000_000_000;
+
 const ALIGN: [&str; 4] = ["заполнить", "в начало", "по центру", "в конец"];
 
 fn align_name(a: Alignment) -> &'static str {
@@ -124,6 +127,38 @@ pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
                     out.push(p("w.double", "Двойная", yes(w.double), PropKind::Bool));
                     out.push(p("w.to_frame", "До рамки окна", yes(w.to_frame), PropKind::Bool));
                 }
+                WidgetKind::Slider => {
+                    out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(-NUM, NUM)));
+                    out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(-NUM, NUM)));
+                }
+                WidgetKind::InputLong => {
+                    out.push(p("w.text", "Название (в сообщениях об ошибке)", &w.text, PropKind::Text));
+                    out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 20)));
+                    out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(i32::MIN as i64, u32::MAX as i64)));
+                    out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(i32::MIN as i64, u32::MAX as i64)));
+                }
+                WidgetKind::Combo => {
+                    out.push(p("w.link", "Строка ввода (имя)", &w.link, PropKind::Text));
+                    out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List));
+                }
+                WidgetKind::History => {
+                    out.push(p("w.link", "Строка ввода (имя)", &w.link, PropKind::Text));
+                    out.push(p("w.history_id", "Номер истории", w.history_id.to_string(), PropKind::Int(0, u16::MAX as i64)));
+                }
+                WidgetKind::MultiCheckBoxes => {
+                    out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List));
+                    out.push(p("w.states", "Значки состояний (символ на состояние)", &w.states, PropKind::Text));
+                }
+                WidgetKind::Markdown => out.push(p("w.text", "Текст Markdown (\\n — новая строка)", w.text.replace('\n', "\\n"), PropKind::Text)),
+                WidgetKind::BarChart => out.push(p("w.items", "Столбики (через ;)", w.items.join("; "), PropKind::List)),
+                WidgetKind::Spinner => out.push(p("w.text", "Надпись", &w.text, PropKind::Text)),
+                WidgetKind::Breadcrumbs => out.push(p("w.text", "Путь (через /)", &w.text, PropKind::Text)),
+                WidgetKind::DatePicker
+                | WidgetKind::Calendar
+                | WidgetKind::Memo
+                | WidgetKind::TreeView
+                | WidgetKind::Outline
+                | WidgetKind::Sparkline => {}
             }
         }
         NodeKind::Stretch(f) => out.push(p("stretch.factor", "Коэффициент", f.to_string(), PropKind::Int(1, 100))),
@@ -239,8 +274,15 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
         doc.rename(&old, new);
         return Ok(());
     }
-    if key == "w.link" && !v.trim().is_empty() && !doc.widgets().iter().any(|w| w.name == v.trim() && w.kind != WidgetKind::Label) {
-        return Err(format!("Нет виджета «{}» (подписывать можно всё, кроме подписей).", v.trim()));
+    if key == "w.link" && !v.trim().is_empty() {
+        let me = doc.node(path).and_then(|n| n.as_widget()).map(|w| w.kind).ok_or("Это не виджет.")?;
+        if !doc.widgets().iter().any(|w| w.name == v.trim() && me.can_link_to(w.kind)) {
+            return Err(if me == WidgetKind::Label {
+                format!("Нет виджета «{}» (подписывать можно всё, кроме подписей, списков и историй).", v.trim())
+            } else {
+                format!("Нет строки ввода «{}» (InputLine или InputLong).", v.trim())
+            });
+        }
     }
     if key == "w.command" && !BUILTIN_COMMANDS.iter().any(|b| b.0 == v.trim()) && !is_command_name(v.trim()) {
         return Err("Команда — OK, CANCEL, YES, NO, CLOSE, HELP или своя: CM_ и заглавные латинские буквы (CM_SAVE).".into());
@@ -303,7 +345,7 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
         _ => {
             let w = n.as_widget_mut().ok_or("Это не виджет.")?;
             match key {
-                "w.text" => w.text = if w.kind == WidgetKind::StaticText { v.replace("\\n", "\n") } else { v.to_string() },
+                "w.text" => w.text = if w.kind.multiline_text() { v.replace("\\n", "\n") } else { v.to_string() },
                 "w.link" => w.link = v.trim().to_string(),
                 "w.command" => w.command = v.trim().to_string(),
                 "w.default" => w.default = v == "да",
@@ -316,9 +358,34 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
                     if l.len() > 32 && matches!(w.kind, WidgetKind::CheckBoxes | WidgetKind::RadioButtons) {
                         return Err("Не больше 32 пунктов.".into());
                     }
+                    if w.kind == WidgetKind::MultiCheckBoxes {
+                        check_states(l.len(), &w.states)?;
+                    }
                     w.items = l;
                 }
-                "w.max" => w.max = int_in(v, 1, 1_000_000_000)?,
+                "w.max" => {
+                    let m = match w.kind {
+                        WidgetKind::Slider => int_in(v, -NUM, NUM)?,
+                        WidgetKind::InputLong => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
+                        _ => int_in(v, 1, NUM)?,
+                    };
+                    if matches!(w.kind, WidgetKind::Slider | WidgetKind::InputLong) && m <= w.min {
+                        return Err(format!("Максимум должен быть больше минимума ({}).", w.min));
+                    }
+                    w.max = m;
+                }
+                "w.min" => {
+                    let m = if w.kind == WidgetKind::Slider { int_in(v, -NUM, NUM)? } else { int_in(v, i32::MIN as i64, u32::MAX as i64)? };
+                    if m >= w.max {
+                        return Err(format!("Минимум должен быть меньше максимума ({}).", w.max));
+                    }
+                    w.min = m;
+                }
+                "w.history_id" => w.history_id = int_in(v, 0, u16::MAX as i64)? as u16,
+                "w.states" => {
+                    check_states(w.items.len(), v)?;
+                    w.states = v.to_string();
+                }
                 "w.vertical" => w.vertical = v == "да",
                 "w.double" => w.double = v == "да",
                 "w.to_frame" => w.to_frame = v == "да",
@@ -377,6 +444,39 @@ mod tests {
         assert!(set_prop(&mut d, &Sel::Form, "form.width", "5").is_err());
         set_prop(&mut d, &Sel::Node(vec![]), "layout.margins", "2, 1, 2, 0").unwrap();
         assert!(set_prop(&mut d, &Sel::Form, "form.name", "bad name").is_err());
+    }
+
+    #[test]
+    fn new_widget_props() {
+        let mut d = FormDoc::new("T");
+        let col = d.insert(&[], Node::layout(LayoutKind::VBox));
+        let input = d.insert(&col, Node::widget(Widget::new(WidgetKind::InputLong, "n")));
+        let slider = d.insert(&input, Node::widget(Widget::new(WidgetKind::Slider, "s")));
+        let combo = d.insert(&slider, Node::widget(Widget::new(WidgetKind::Combo, "c")));
+        let multi = d.insert(&combo, Node::widget(Widget::new(WidgetKind::MultiCheckBoxes, "m")));
+        let md = d.insert(&multi, Node::widget(Widget::new(WidgetKind::Markdown, "md")));
+        let keys = |d: &FormDoc, p: &[usize]| props(d, &Sel::Node(p.to_vec())).into_iter().map(|p| p.key).collect::<Vec<_>>();
+        assert!(keys(&d, &slider).contains(&"w.min") && keys(&d, &combo).contains(&"w.link") && keys(&d, &multi).contains(&"w.states"));
+        // Минимум меньше максимума.
+        let s = Sel::Node(slider.clone());
+        set_prop(&mut d, &s, "w.min", "-10").unwrap();
+        assert!(set_prop(&mut d, &s, "w.max", "-10").is_err());
+        assert!(set_prop(&mut d, &s, "w.min", "100").is_err());
+        set_prop(&mut d, &s, "w.max", "10").unwrap();
+        // Список — только к строке ввода.
+        let c = Sel::Node(combo.clone());
+        set_prop(&mut d, &c, "w.link", "n").unwrap();
+        assert!(set_prop(&mut d, &c, "w.link", "s").unwrap_err().contains("строки ввода"));
+        // Значки состояний и число пунктов.
+        let m = Sel::Node(multi.clone());
+        assert!(set_prop(&mut d, &m, "w.states", "x").is_err());
+        set_prop(&mut d, &m, "w.states", "-+?x").unwrap();
+        let many = (0..17).map(|i| format!("п{}", i)).collect::<Vec<_>>().join(";");
+        assert!(set_prop(&mut d, &m, "w.items", &many).is_err(), "17 пунктов × 2 бита > 32");
+        // Markdown: \n в свойствах — перевод строки.
+        set_prop(&mut d, &Sel::Node(md.clone()), "w.text", "# А\\nБ").unwrap();
+        assert_eq!(d.node(&md).unwrap().as_widget().unwrap().text, "# А\nБ");
+        assert!(d.problems().is_empty(), "{:?}", d.problems());
     }
 
     #[test]

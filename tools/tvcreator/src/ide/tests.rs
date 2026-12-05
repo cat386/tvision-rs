@@ -311,3 +311,25 @@ fn lines_on_canvas() {
     // Форма на холсте неактивна — рамка одинарная: ├───┬───┤.
     assert!(s.contains("├────") && s.contains("─┬─") && s.contains("─┴─") && s.contains("────┤"), "{}", s);
 }
+
+#[test]
+fn combo_after_input_links_itself() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, 0); // HBox
+    ide.add(&mut app, pal(WidgetKind::InputLine));
+    ide.add(&mut app, pal(WidgetKind::Combo)); // после строки — свяжется
+    assert_eq!(ide.doc.node(&[0, 1]).unwrap().as_widget().unwrap().link, "input1");
+    ide.add(&mut app, pal(WidgetKind::History)); // после списка — нет
+    assert_eq!(ide.doc.node(&[0, 2]).unwrap().as_widget().unwrap().link, "");
+    // Подпись не подписывает список: его подписывают через строку ввода.
+    ide.add(&mut app, pal(WidgetKind::Label));
+    ide.add(&mut app, pal(WidgetKind::Combo));
+    let Sel::Node(combo) = ide.sel.clone() else { panic!("выбран список") };
+    assert_eq!(combo, [0, 4]);
+    assert_eq!(ide.doc.node(&[0, 3]).unwrap().as_widget().unwrap().link, "");
+    assert_eq!(ide.doc.node(&combo).unwrap().as_widget().unwrap().link, "");
+    // Переименование строки меняет и ссылку списка.
+    ide.sel = Sel::Node(vec![0, 0]);
+    ide.apply_prop(&mut app, "w.name", "city").unwrap();
+    assert_eq!(ide.doc.node(&[0, 1]).unwrap().as_widget().unwrap().link, "city");
+}

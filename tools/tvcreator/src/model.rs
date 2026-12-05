@@ -68,6 +68,23 @@ pub enum WidgetKind {
     Table,
     ProgressBar,
     Line,
+    // Поля ввода.
+    Slider,
+    InputLong,
+    DatePicker,
+    Calendar,
+    Memo,
+    Combo,
+    History,
+    MultiCheckBoxes,
+    // Показ данных.
+    TreeView,
+    Outline,
+    Markdown,
+    Sparkline,
+    BarChart,
+    Spinner,
+    Breadcrumbs,
 }
 
 impl LayoutKind {
@@ -97,7 +114,8 @@ impl LayoutKind {
 }
 
 impl WidgetKind {
-    pub const ALL: [WidgetKind; 10] = [
+    /// Все виды в порядке палитры.
+    pub const ALL: [WidgetKind; 25] = [
         WidgetKind::Label,
         WidgetKind::StaticText,
         WidgetKind::InputLine,
@@ -108,6 +126,21 @@ impl WidgetKind {
         WidgetKind::Table,
         WidgetKind::ProgressBar,
         WidgetKind::Line,
+        WidgetKind::Slider,
+        WidgetKind::InputLong,
+        WidgetKind::DatePicker,
+        WidgetKind::Calendar,
+        WidgetKind::Memo,
+        WidgetKind::Combo,
+        WidgetKind::History,
+        WidgetKind::MultiCheckBoxes,
+        WidgetKind::TreeView,
+        WidgetKind::Outline,
+        WidgetKind::Markdown,
+        WidgetKind::Sparkline,
+        WidgetKind::BarChart,
+        WidgetKind::Spinner,
+        WidgetKind::Breadcrumbs,
     ];
 
     /// Имя в файле.
@@ -123,6 +156,21 @@ impl WidgetKind {
             WidgetKind::Table => "table",
             WidgetKind::ProgressBar => "progress",
             WidgetKind::Line => "line",
+            WidgetKind::Slider => "slider",
+            WidgetKind::InputLong => "inputlong",
+            WidgetKind::DatePicker => "datepicker",
+            WidgetKind::Calendar => "calendar",
+            WidgetKind::Memo => "memo",
+            WidgetKind::Combo => "combo",
+            WidgetKind::History => "history",
+            WidgetKind::MultiCheckBoxes => "multicheckboxes",
+            WidgetKind::TreeView => "tree",
+            WidgetKind::Outline => "outline",
+            WidgetKind::Markdown => "markdown",
+            WidgetKind::Sparkline => "sparkline",
+            WidgetKind::BarChart => "barchart",
+            WidgetKind::Spinner => "spinner",
+            WidgetKind::Breadcrumbs => "breadcrumbs",
         }
     }
     /// Название для человека (палитра, дерево объектов).
@@ -138,6 +186,21 @@ impl WidgetKind {
             WidgetKind::Table => "Таблица (Table)",
             WidgetKind::ProgressBar => "Полоса выполнения (ProgressBar)",
             WidgetKind::Line => "Линия (Line)",
+            WidgetKind::Slider => "Ползунок (Slider)",
+            WidgetKind::InputLong => "Поле числа (InputLong)",
+            WidgetKind::DatePicker => "Поле даты (DatePicker)",
+            WidgetKind::Calendar => "Календарь (Calendar)",
+            WidgetKind::Memo => "Многострочное поле (Memo)",
+            WidgetKind::Combo => "Выпадающий список (Combo)",
+            WidgetKind::History => "История ввода (History)",
+            WidgetKind::MultiCheckBoxes => "Флажки с состояниями (MultiCheckBoxes)",
+            WidgetKind::TreeView => "Дерево (TreeView)",
+            WidgetKind::Outline => "Структура (Outline)",
+            WidgetKind::Markdown => "Markdown (MarkdownViewer)",
+            WidgetKind::Sparkline => "Мини-график (Sparkline)",
+            WidgetKind::BarChart => "Столбчатая диаграмма (BarChart)",
+            WidgetKind::Spinner => "Индикатор занятости (Spinner)",
+            WidgetKind::Breadcrumbs => "Путь (Breadcrumbs)",
         }
     }
     /// Приставка для имён новых виджетов: `button1`, `input2`…
@@ -153,18 +216,79 @@ impl WidgetKind {
             WidgetKind::Table => "table",
             WidgetKind::ProgressBar => "progress",
             WidgetKind::Line => "line",
+            WidgetKind::Slider => "slider",
+            WidgetKind::InputLong => "number",
+            WidgetKind::DatePicker => "date",
+            WidgetKind::Calendar => "calendar",
+            WidgetKind::Memo => "memo",
+            WidgetKind::Combo => "combo",
+            WidgetKind::History => "history",
+            WidgetKind::MultiCheckBoxes => "states",
+            WidgetKind::TreeView => "tree",
+            WidgetKind::Outline => "outline",
+            WidgetKind::Markdown => "markdown",
+            WidgetKind::Sparkline => "spark",
+            WidgetKind::BarChart => "chart",
+            WidgetKind::Spinner => "spinner",
+            WidgetKind::Breadcrumbs => "path",
         }
     }
     pub fn from_key(s: &str) -> Option<WidgetKind> {
         WidgetKind::ALL.into_iter().find(|k| k.key() == s)
     }
-    /// Можно ли сделать текущим (получает фокус по Tab).
+    /// Можно ли сделать текущим (получает фокус по Tab). Совпадает с
+    /// `of::SELECTABLE` настоящего виджета (проверяет тест).
     pub fn selectable(self) -> bool {
-        !matches!(self, WidgetKind::Label | WidgetKind::StaticText | WidgetKind::ProgressBar | WidgetKind::Line)
+        !matches!(
+            self,
+            WidgetKind::Label
+                | WidgetKind::StaticText
+                | WidgetKind::ProgressBar
+                | WidgetKind::Line
+                | WidgetKind::Combo
+                | WidgetKind::History
+                | WidgetKind::Sparkline
+                | WidgetKind::BarChart
+                | WidgetKind::Spinner
+        )
     }
-    /// Есть ли у виджета данные (`get_data`/`set_data`).
+    /// Есть ли у виджета данные (`get_data`/`set_data`). Совпадает с
+    /// `has_data()` настоящего виджета (проверяет тест).
     pub fn has_data(self) -> bool {
-        matches!(self, WidgetKind::InputLine | WidgetKind::CheckBoxes | WidgetKind::RadioButtons | WidgetKind::ListBox)
+        matches!(
+            self,
+            WidgetKind::InputLine
+                | WidgetKind::CheckBoxes
+                | WidgetKind::RadioButtons
+                | WidgetKind::ListBox
+                | WidgetKind::Table
+                | WidgetKind::ProgressBar
+                | WidgetKind::Slider
+                | WidgetKind::InputLong
+                | WidgetKind::DatePicker
+                | WidgetKind::Calendar
+                | WidgetKind::Memo
+                | WidgetKind::Combo
+                | WidgetKind::MultiCheckBoxes
+        )
+    }
+    /// Связывается с другим виджетом по имени (свойство «link»): подпись —
+    /// с тем, что подписывает, выпадающий список и история — со строкой
+    /// ввода. Такие виджеты создаются после остальных: им нужен id.
+    pub fn links(self) -> bool {
+        matches!(self, WidgetKind::Label | WidgetKind::Combo | WidgetKind::History)
+    }
+    /// Может ли `target` быть целью связи этого виджета.
+    pub fn can_link_to(self, target: WidgetKind) -> bool {
+        match self {
+            WidgetKind::Label => !target.links(),
+            WidgetKind::Combo | WidgetKind::History => matches!(target, WidgetKind::InputLine | WidgetKind::InputLong),
+            _ => false,
+        }
+    }
+    /// Многострочный текст: в свойствах `\n` — новая строка.
+    pub fn multiline_text(self) -> bool {
+        matches!(self, WidgetKind::StaticText | WidgetKind::Markdown)
     }
 }
 
@@ -193,6 +317,12 @@ pub struct Widget {
     pub vertical: bool,
     pub double: bool,
     pub to_frame: bool,
+    /// Ползунок, поле числа: минимум (максимум — `max`).
+    pub min: i64,
+    /// История ввода: номер списка истории.
+    pub history_id: u16,
+    /// Флажки с состояниями: значок для каждого состояния.
+    pub states: String,
 }
 
 impl Widget {
@@ -206,6 +336,13 @@ impl Widget {
             WidgetKind::RadioButtons => ("", vec!["~О~дин", "~Д~ва"]),
             WidgetKind::ListBox => ("", vec!["Строка 1", "Строка 2"]),
             WidgetKind::Table => ("", vec!["Столбец 1", "Столбец 2"]),
+            WidgetKind::InputLong => ("Число", vec![]),
+            WidgetKind::Combo => ("", vec!["Первый", "Второй"]),
+            WidgetKind::MultiCheckBoxes => ("", vec!["~П~ервый", "~В~торой"]),
+            WidgetKind::Markdown => ("# Заголовок\n\nТекст с **выделением**.", vec![]),
+            WidgetKind::BarChart => ("", vec!["Пн", "Вт", "Ср"]),
+            WidgetKind::Spinner => ("Загрузка…", vec![]),
+            WidgetKind::Breadcrumbs => ("дом/документы", vec![]),
             _ => ("", vec![]),
         };
         Widget {
@@ -214,13 +351,16 @@ impl Widget {
             text: text.to_string(),
             command: if kind == WidgetKind::Button { "OK".into() } else { String::new() },
             default: false,
-            max_len: 30,
+            max_len: if kind == WidgetKind::InputLong { 11 } else { 30 },
             items: items.into_iter().map(String::from).collect(),
             link: String::new(),
-            max: 100,
+            max: if kind == WidgetKind::InputLong { 1000 } else { 100 },
             vertical: false,
             double: false,
             to_frame: false,
+            min: 0,
+            history_id: 1,
+            states: " +-".into(),
         }
     }
 }
@@ -310,9 +450,16 @@ impl Node {
     }
     pub fn widget(w: Widget) -> Node {
         let mut item = ItemProps::default();
-        if matches!(w.kind, WidgetKind::ListBox | WidgetKind::Table) {
+        if matches!(
+            w.kind,
+            WidgetKind::ListBox | WidgetKind::Table | WidgetKind::Memo | WidgetKind::TreeView | WidgetKind::Outline | WidgetKind::Markdown
+        ) {
             item.min_w = Some(20);
             item.min_h = Some(5);
+        }
+        // Календарь не растягивается: сетка месяца — ровно 21 × 8.
+        if w.kind == WidgetKind::Calendar {
+            item.align_h = Alignment::Start;
         }
         Node { kind: NodeKind::Widget(w), item, children: Vec::new() }
     }
@@ -559,8 +706,16 @@ impl FormDoc {
             if ws[..i].iter().any(|x| x.name == w.name) {
                 out.push(format!("Имя «{}» встречается дважды.", w.name));
             }
-            if w.kind == WidgetKind::Label && !w.link.is_empty() && !ws.iter().any(|x| x.name == w.link && x.kind != WidgetKind::Label) {
+            if w.kind == WidgetKind::Label && !w.link.is_empty() && !ws.iter().any(|x| x.name == w.link && w.kind.can_link_to(x.kind)) {
                 out.push(format!("Подпись «{}» ссылается на несуществующий виджет «{}».", w.name, w.link));
+            }
+            if matches!(w.kind, WidgetKind::Combo | WidgetKind::History) && !ws.iter().any(|x| x.name == w.link && w.kind.can_link_to(x.kind)) {
+                out.push(format!("«{}» не связан со строкой ввода (свойство «Строка ввода»).", w.name));
+            }
+            if w.kind == WidgetKind::MultiCheckBoxes {
+                if let Err(e) = check_states(w.items.len(), &w.states) {
+                    out.push(format!("«{}»: {}", w.name, e));
+                }
             }
             if w.kind == WidgetKind::Button && command_value(self, &w.command).is_none() {
                 out.push(format!("Кнопка «{}»: команда «{}» — нужна OK, CANCEL, YES, NO, CLOSE, HELP или своя CM_ИМЯ.", w.name, w.command));
@@ -692,6 +847,36 @@ fn node_to_json(n: &Node) -> Json {
                         }
                     }
                 }
+                WidgetKind::Slider => {
+                    o.push(("min", Json::from_i64(w.min)));
+                    o.push(("max", Json::from_i64(w.max)));
+                }
+                WidgetKind::InputLong => {
+                    o.push(("text", Json::from_str(&w.text)));
+                    o.push(("max_len", Json::from_i64(w.max_len as i64)));
+                    o.push(("min", Json::from_i64(w.min)));
+                    o.push(("max", Json::from_i64(w.max)));
+                }
+                WidgetKind::Combo => {
+                    o.push(("link", Json::from_str(&w.link)));
+                    o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect())));
+                }
+                WidgetKind::History => {
+                    o.push(("link", Json::from_str(&w.link)));
+                    o.push(("history_id", Json::from_i64(w.history_id as i64)));
+                }
+                WidgetKind::MultiCheckBoxes => {
+                    o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect())));
+                    o.push(("states", Json::from_str(&w.states)));
+                }
+                WidgetKind::BarChart => o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect()))),
+                WidgetKind::Markdown | WidgetKind::Spinner | WidgetKind::Breadcrumbs => o.push(("text", Json::from_str(&w.text))),
+                WidgetKind::DatePicker
+                | WidgetKind::Calendar
+                | WidgetKind::Memo
+                | WidgetKind::TreeView
+                | WidgetKind::Outline
+                | WidgetKind::Sparkline => {}
             }
         }
         NodeKind::Stretch(f) => {
@@ -762,12 +947,26 @@ fn node_from_json(j: &Json) -> Result<Node, String> {
             w.command = s("command");
         }
         w.default = j.get("default").and_then(Json::as_bool).unwrap_or(false);
-        w.max_len = int("max_len").unwrap_or(30).clamp(1, 1000) as usize;
+        // Нет в файле — значение по умолчанию для вида (Widget::new).
+        if let Some(v) = int("max_len") {
+            w.max_len = v.clamp(1, 1000) as usize;
+        }
         if let Some(a) = j.get("items").and_then(Json::as_array) {
             w.items = a.iter().filter_map(|x| x.as_str().map(String::from)).collect();
         }
         w.link = s("link");
-        w.max = int("max").unwrap_or(100);
+        if let Some(v) = int("max") {
+            w.max = v;
+        }
+        if let Some(v) = int("min") {
+            w.min = v;
+        }
+        if let Some(v) = int("history_id") {
+            w.history_id = v.clamp(0, u16::MAX as i64) as u16;
+        }
+        if let Some(v) = j.get("states").and_then(Json::as_str) {
+            w.states = v.to_string();
+        }
         let flag = |k: &str| j.get(k).and_then(Json::as_bool).unwrap_or(false);
         w.vertical = flag("vertical");
         w.double = flag("double");
@@ -814,6 +1013,31 @@ const KEYWORDS: &[&str] = &[
 
 /// Годится ли для имени переменной: `snake_case`, не ключевое слово и не
 /// занятые сгенерированным кодом `d`, `w`, `ui`.
+/// Сколько бит на пункт у флажков с `n` состояниями и флаги `cf::*` для
+/// них: 2 состояния — 1 бит, до 4 — 2, до 16 — 4, до 256 — 8.
+pub fn state_bits(n: usize) -> (usize, &'static str) {
+    match n {
+        0..=2 => (1, "ONE_BIT"),
+        3..=4 => (2, "TWO_BITS"),
+        5..=16 => (4, "FOUR_BITS"),
+        _ => (8, "EIGHT_BITS"),
+    }
+}
+
+/// Годятся ли значки состояний для `items` пунктов: от 2 до 256 значков,
+/// и все пункты помещаются в 32 бита значения.
+pub fn check_states(items: usize, states: &str) -> Result<(), String> {
+    let n = states.chars().count();
+    if !(2..=256).contains(&n) {
+        return Err("Значков состояний — от 2 до 256 (по символу на состояние).".into());
+    }
+    let (bits, _) = state_bits(n);
+    if items * bits > 32 {
+        return Err(format!("При {} состояниях пунктов — не больше {}.", n, 32 / bits));
+    }
+    Ok(())
+}
+
 pub fn is_ident(s: &str) -> bool {
     let mut ch = s.chars();
     matches!(ch.next(), Some(c) if c.is_ascii_lowercase() || c == '_')
@@ -895,6 +1119,55 @@ mod tests {
         assert_eq!(FormDoc::parse(&text).unwrap(), d);
         assert!(FormDoc::parse("{\"name\": 1}").is_err());
         assert!(FormDoc::parse("{\"tvcreator\": 1, \"layout\": {\"type\": \"button\", \"name\": \"b\"}}").is_err());
+    }
+
+    /// Каждый вид виджета сохраняется и читается без потерь — и с
+    /// заданными свойствами, и со значениями по умолчанию.
+    #[test]
+    fn every_kind_roundtrips() {
+        let mut d = FormDoc::new("All");
+        let col = d.insert(&[], Node::layout(LayoutKind::VBox));
+        for (i, k) in WidgetKind::ALL.into_iter().enumerate() {
+            let mut w = Widget::new(k, &format!("w{}", i));
+            match k {
+                WidgetKind::Slider | WidgetKind::InputLong => {
+                    w.min = -5;
+                    w.max = 50;
+                }
+                WidgetKind::History => w.history_id = 7,
+                WidgetKind::MultiCheckBoxes => w.states = "-+?x".into(),
+                _ => {}
+            }
+            d.insert(&col, Node::widget(w));
+        }
+        let back = FormDoc::parse(&d.to_text()).unwrap();
+        assert_eq!(back, d);
+        // Файл без необязательных ключей даёт значения по умолчанию.
+        for k in WidgetKind::ALL {
+            let j = format!("{{\"tvcreator\": 1, \"layout\": {{\"type\": \"vbox\", \"items\": [{{\"type\": \"{}\", \"name\": \"x\"}}]}}}}", k.key());
+            let doc = FormDoc::parse(&j).unwrap();
+            assert_eq!(doc.widgets()[0], &Widget::new(k, "x"), "{:?}", k);
+        }
+    }
+
+    #[test]
+    fn links_and_states() {
+        use WidgetKind::*;
+        assert!(Label.can_link_to(InputLine) && Label.can_link_to(Slider) && !Label.can_link_to(Combo));
+        assert!(Combo.can_link_to(InputLong) && !Combo.can_link_to(Memo) && !History.can_link_to(Label));
+        assert!(!Button.can_link_to(InputLine));
+        assert!(check_states(2, " X").is_ok());
+        assert!(check_states(16, " +-").is_ok(), "16 пунктов × 2 бита");
+        assert!(check_states(17, " +-").is_err());
+        assert!(check_states(1, "x").is_err());
+        assert_eq!(state_bits(5), (4, "FOUR_BITS"));
+        let mut d = FormDoc::new("T");
+        let row = d.insert(&[], Node::layout(LayoutKind::HBox));
+        d.insert(&row, Node::widget(Widget::new(Combo, "c")));
+        assert!(d.problems().iter().any(|p| p.contains("не связан")), "{:?}", d.problems());
+        d.insert(&[0, 0], Node::widget(Widget::new(InputLine, "i")));
+        d.node_mut(&[0, 0]).unwrap().as_widget_mut().unwrap().link = "i".into();
+        assert!(d.problems().is_empty(), "{:?}", d.problems());
     }
 
     #[test]

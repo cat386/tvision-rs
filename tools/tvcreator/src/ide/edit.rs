@@ -13,16 +13,24 @@ impl Ide {
             Sel::Form => vec![],
             Sel::Node(p) => p.clone(),
         };
-        // Подпись перед полем подписывает его сама (как «buddy» в Qt).
+        // Подпись перед полем подписывает его сама (как «buddy» в Qt), а
+        // выпадающий список или история после строки ввода связываются с ней.
         let new_name = node.as_widget().map(|w| (w.name.clone(), w.kind));
         let path = self.doc.insert(&at, std::mem::replace(&mut node, Node::space(0)));
         if let (Some((name, kind)), Some(&idx)) = (new_name, path.last()) {
-            if kind != WidgetKind::Label && idx > 0 {
+            if idx > 0 {
                 let mut prev = path.clone();
                 *prev.last_mut().unwrap() = idx - 1;
-                if let Some(w) = self.doc.node_mut(&prev).and_then(|n| n.as_widget_mut()) {
-                    if w.kind == WidgetKind::Label && w.link.is_empty() {
-                        w.link = name;
+                let before = self.doc.node(&prev).and_then(|n| n.as_widget()).map(|w| (w.name.clone(), w.kind, w.link.is_empty()));
+                if let Some((prev_name, prev_kind, prev_free)) = before {
+                    if prev_kind == WidgetKind::Label && prev_free && prev_kind.can_link_to(kind) {
+                        if let Some(w) = self.doc.node_mut(&prev).and_then(|n| n.as_widget_mut()) {
+                            w.link = name;
+                        }
+                    } else if kind != WidgetKind::Label && kind.can_link_to(prev_kind) {
+                        if let Some(w) = self.doc.node_mut(&path).and_then(|n| n.as_widget_mut()) {
+                            w.link = prev_name;
+                        }
                     }
                 }
             }
