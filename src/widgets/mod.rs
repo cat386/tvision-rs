@@ -23,6 +23,7 @@ pub mod inputline;
 pub mod inputlong;
 pub mod line;
 pub mod listbox;
+pub(crate) mod listnav;
 pub mod markdown;
 pub mod menu;
 pub mod msgbox;

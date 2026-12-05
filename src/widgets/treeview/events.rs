@@ -2,10 +2,14 @@
 
 use crate::event::{cm, Info, Key, KeyEvent, Mods, MouseEvent};
 use crate::view::Ctx;
+use crate::widgets::listnav::{HomeEnd, ListKeys};
 use crate::widgets::scrolling::is_own_bar;
 
 use super::rows::Hit;
 use super::tree::TreeView;
+
+/// Клавиши движения: Home/End и Ctrl+PgUp/PgDn — к первому и последнему узлу.
+const TREE_KEYS: ListKeys = ListKeys { home_end: HomeEnd::List, ctrl_home_end: true, ctrl_page: true };
 
 impl TreeView {
     /// Нажатие кнопки мыши: курсор на строку, щелчок по значку раскрытия
@@ -51,7 +55,6 @@ impl TreeView {
     /// Клавиша. `true` — клавиша поглощена.
     pub(super) fn on_key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> bool {
         let cur = self.cursor as i64;
-        let page = self.page() as i64;
         let path = self.cursor_path();
         let node = path.as_ref().and_then(|p| self.node(p));
         let has = node.map(|n| n.has_children()).unwrap_or(false);
@@ -61,31 +64,14 @@ impl TreeView {
         if k.text_char().is_none() && k.key != Key::Backspace {
             self.search.clear();
         }
+        if let Some(mv) = TREE_KEYS.action(k.key, k.mods) {
+            // PgUp/PgDn листают на страницу без одной строки.
+            let page = self.page();
+            let to = mv.target(self.cursor, self.rows.len(), self.top, page, page.saturating_sub(1).max(1));
+            self.move_cursor(to as i64);
+            return true;
+        }
         match (k.key, k.mods) {
-            (Key::Up, Mods::NONE) => {
-                self.move_cursor(cur - 1);
-                true
-            }
-            (Key::Down, Mods::NONE) => {
-                self.move_cursor(cur + 1);
-                true
-            }
-            (Key::PgUp, Mods::NONE) => {
-                self.move_cursor(cur - (page - 1).max(1));
-                true
-            }
-            (Key::PgDn, Mods::NONE) => {
-                self.move_cursor(cur + (page - 1).max(1));
-                true
-            }
-            (Key::Home, _) | (Key::PgUp, Mods::CTRL) => {
-                self.move_cursor(0);
-                true
-            }
-            (Key::End, _) | (Key::PgDn, Mods::CTRL) => {
-                self.move_cursor(self.rows.len() as i64 - 1);
-                true
-            }
             (Key::Right, Mods::NONE) => {
                 if let Some(p) = &path {
                     if open {

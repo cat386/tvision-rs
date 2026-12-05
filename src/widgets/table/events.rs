@@ -5,10 +5,15 @@ use crate::event::{cm, Info, Key, KeyEvent, MouseEvent};
 use crate::geometry::Point;
 use crate::text::char_width;
 use crate::view::Ctx;
+use crate::widgets::listnav::{without_shift, HomeEnd, ListKeys};
 use crate::widgets::scrolling::{changed, is_own_bar, set_scroll_bar};
 
 use super::column::SelectionMode;
 use super::grid::{Resize, Table};
+
+/// Клавиши движения по строкам: Home/End без Ctrl заняты столбцами,
+/// Ctrl+Home/End и Ctrl+PgUp/PgDn — к первой и последней строке.
+const TABLE_KEYS: ListKeys = ListKeys { home_end: HomeEnd::Ignore, ctrl_home_end: true, ctrl_page: true };
 
 impl Table {
     /// Сообщить полосам прокрутки текущие значения.
@@ -153,37 +158,18 @@ impl Table {
     /// Клавиша вне режима правки. `true` — клавиша поглощена.
     pub(super) fn on_key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> bool {
         let id = self.vs.id;
-        let page = self.page_rows() as i64;
         let (r, v) = (self.cur_row as i64, self.cur_vis as i64);
-        let rows = self.model.row_count() as i64;
+        // Строки: ↑ ↓ PgUp PgDn, Ctrl+Home/End и Ctrl+PgUp/PgDn; Shift
+        // расширяет выделение.
+        if let Some(mv) = TABLE_KEYS.action(k.key, without_shift(k.mods)) {
+            let page = self.page_rows();
+            let to = mv.target(self.cur_row, self.model.row_count(), self.top_row, page, page);
+            self.move_cursor(to as i64, v, k.mods.shift);
+            return true;
+        }
         let nv = self.visible_cols().len() as i64;
         let row_mode = self.selection_mode == SelectionMode::Row;
-        let shift = k.mods.shift;
         match (k.key, k.mods.ctrl, k.mods.alt) {
-            (Key::Up, false, false) => {
-                self.move_cursor(r - 1, v, shift);
-                true
-            }
-            (Key::Down, false, false) => {
-                self.move_cursor(r + 1, v, shift);
-                true
-            }
-            (Key::PgUp, false, false) => {
-                self.move_cursor(r - page, v, shift);
-                true
-            }
-            (Key::PgDn, false, false) => {
-                self.move_cursor(r + page, v, shift);
-                true
-            }
-            (Key::PgUp | Key::Home, true, false) => {
-                self.move_cursor(0, v, shift);
-                true
-            }
-            (Key::PgDn | Key::End, true, false) => {
-                self.move_cursor(rows - 1, v, shift);
-                true
-            }
             (Key::Left, false, false) => {
                 if row_mode {
                     self.scroll_cols(-1);

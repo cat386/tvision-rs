@@ -9,10 +9,15 @@ use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::Rect;
 use crate::view::{default_handle_event, of, sf, Ctx, DrawCtx, Value, View, ViewId, ViewState};
+use crate::widgets::listnav::{HomeEnd, ListKeys};
 use crate::widgets::scrolling::{changed, is_own_bar, keep_visible, set_scroll_bar};
 
 /// Текст пустого списка (`emptyText`).
 pub const EMPTY_TEXT: &str = "<empty>";
+
+/// Клавиши движения как у `TListViewer`: Home/End — начало и конец
+/// видимой страницы, Ctrl+Home/End и Ctrl+PgUp/PgDn — весь список.
+const LIST_KEYS: ListKeys = ListKeys { home_end: HomeEnd::Page, ctrl_home_end: true, ctrl_page: true };
 
 pub struct ListBox {
     pub vs: ViewState,
@@ -216,24 +221,20 @@ impl View for ListBox {
                 let n = self.items.len();
                 let page = self.page();
                 let new = match (k.key, k.mods) {
-                    (Key::Up, Mods::NONE) => Some(f.saturating_sub(1)),
-                    (Key::Down, Mods::NONE) => Some((f + 1).min(n - 1)),
                     (Key::Left, Mods::NONE) if self.num_cols > 1 => Some(f.saturating_sub(rows)),
                     (Key::Right, Mods::NONE) if self.num_cols > 1 => Some((f + rows).min(n - 1)),
-                    (Key::PgUp, Mods::NONE) => Some(f.saturating_sub(page)),
-                    (Key::PgDn, Mods::NONE) => Some((f + page).min(n - 1)),
-                    (Key::Home, Mods::NONE) => Some(self.top_item),
-                    (Key::End, Mods::NONE) => Some((self.top_item + page - 1).min(n - 1)),
-                    (Key::PgUp, Mods::CTRL) | (Key::Home, Mods::CTRL) => Some(0),
-                    (Key::PgDn, Mods::CTRL) | (Key::End, Mods::CTRL) => Some(n - 1),
                     (Key::Char(' '), Mods::NONE) => {
                         self.select_item(ctx);
                         None
                     }
-                    _ => {
-                        self.sync_scroll(ctx);
-                        return;
-                    }
+                    // ↑ ↓ PgUp PgDn Home End; страница — все видимые столбцы.
+                    _ => match LIST_KEYS.action(k.key, k.mods) {
+                        Some(mv) => Some(mv.target(f, n, self.top_item, page, page)),
+                        None => {
+                            self.sync_scroll(ctx);
+                            return;
+                        }
+                    },
                 };
                 if let Some(i) = new {
                     self.focus_item(i);

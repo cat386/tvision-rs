@@ -7,6 +7,7 @@ use crate::geometry::Rect;
 use crate::locale::tr;
 use crate::text::{center_width, fit_path_left, fit_width, str_width};
 use crate::view::{default_handle_event, sf, Ctx, DrawCtx, View};
+use crate::widgets::listnav::{without_shift, HomeEnd, ListKeys, ListMove};
 use crate::widgets::Align;
 
 use super::entry::{FileKind, PanelEntry};
@@ -203,7 +204,6 @@ impl View for FilePanel {
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         default_handle_event(&self.vs, ev, ctx);
-        let rows = self.rows() as i64;
         match ev {
             Event::KeyDown(k) if self.vs.is_focused() => {
                 let k = *k;
@@ -213,36 +213,12 @@ impl View for FilePanel {
                     return;
                 }
                 let handled = match (k.key, k.mods.ctrl, k.mods.alt, k.mods.shift) {
-                    (Key::Up, false, false, _) => {
-                        self.move_cursor(-1);
-                        true
-                    }
-                    (Key::Down, false, false, _) => {
-                        self.move_cursor(1);
-                        true
-                    }
                     (Key::Up, true, false, _) => {
                         self.move_cursor(-10);
                         true
                     }
                     (Key::Down, true, false, _) => {
                         self.move_cursor(10);
-                        true
-                    }
-                    (Key::PgUp, false, false, _) => {
-                        self.move_cursor(-(rows - 1).max(1));
-                        true
-                    }
-                    (Key::PgDn, false, false, _) => {
-                        self.move_cursor((rows - 1).max(1));
-                        true
-                    }
-                    (Key::Home, _, false, _) => {
-                        self.set_cursor(0);
-                        true
-                    }
-                    (Key::End, _, false, _) => {
-                        self.set_cursor(usize::MAX);
                         true
                     }
                     (Key::Left, false, false, _) | (Key::Backspace, false, false, _) | (Key::PgUp, true, false, _) => {
@@ -284,6 +260,8 @@ impl View for FilePanel {
                             None => false,
                         }
                     }
+                    // ↑ ↓ PgUp PgDn Home End (Shift не важен, с Alt — нет).
+                    (_, _, false, _) => self.nav_key(k),
                     _ => false,
                 };
                 if handled {
@@ -333,7 +311,29 @@ impl View for FilePanel {
     }
 }
 
+/// Клавиши движения: Home/End — к первой и последней записи
+/// (Ctrl+PgUp/PgDn у панели — переход в каталог выше и внутрь).
+const PANEL_KEYS: ListKeys = ListKeys { home_end: HomeEnd::List, ctrl_home_end: true, ctrl_page: false };
+
 impl FilePanel {
+    /// ↑ ↓ PgUp PgDn Home End (Shift не важен). `false` — клавиша не про
+    /// движение по списку.
+    fn nav_key(&mut self, k: KeyEvent) -> bool {
+        let Some(mv) = PANEL_KEYS.action(k.key, without_shift(k.mods)) else {
+            return false;
+        };
+        let rows = self.rows();
+        let t = self.tab();
+        let (cur, len, top) = (t.cursor, t.view.len(), t.top);
+        // В пустом списке ↑ ↓ PgUp PgDn ничего не делают, а Home/End, как и
+        // раньше, приводят курсор в порядок.
+        if len > 0 || matches!(mv, ListMove::First | ListMove::Last) {
+            // PgUp/PgDn листают на страницу без одной строки.
+            self.set_cursor(mv.target(cur, len, top, rows, rows.saturating_sub(1).max(1)));
+        }
+        true
+    }
+
     /// Клавиши в режиме быстрого поиска. `true` — клавиша поглощена.
     fn quick_key(&mut self, k: KeyEvent) -> bool {
         let q = self.quick.clone().unwrap_or_default();
