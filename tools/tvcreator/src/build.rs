@@ -87,6 +87,8 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
         }
         WidgetKind::Spinner => Box::new(Spinner::new(r, &w.text)),
         WidgetKind::Breadcrumbs => Box::new(Breadcrumbs::from_path(r, &w.text)),
+        WidgetKind::TreeTable => Box::new(TreeTable::new(r, &items, Vec::new(), None, None)),
+        WidgetKind::LogView => Box::new(LogView::new(r, None, None, w.max as usize, w.max_bytes as usize)),
     }
 }
 

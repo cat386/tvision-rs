@@ -85,6 +85,8 @@ pub enum WidgetKind {
     BarChart,
     Spinner,
     Breadcrumbs,
+    TreeTable,
+    LogView,
 }
 
 impl LayoutKind {
@@ -115,7 +117,7 @@ impl LayoutKind {
 
 impl WidgetKind {
     /// Все виды в порядке палитры.
-    pub const ALL: [WidgetKind; 25] = [
+    pub const ALL: [WidgetKind; 27] = [
         WidgetKind::Label,
         WidgetKind::StaticText,
         WidgetKind::InputLine,
@@ -141,6 +143,8 @@ impl WidgetKind {
         WidgetKind::BarChart,
         WidgetKind::Spinner,
         WidgetKind::Breadcrumbs,
+        WidgetKind::TreeTable,
+        WidgetKind::LogView,
     ];
 
     /// Имя в файле.
@@ -171,6 +175,8 @@ impl WidgetKind {
             WidgetKind::BarChart => "barchart",
             WidgetKind::Spinner => "spinner",
             WidgetKind::Breadcrumbs => "breadcrumbs",
+            WidgetKind::TreeTable => "treetable",
+            WidgetKind::LogView => "log",
         }
     }
     /// Название для человека (палитра, дерево объектов).
@@ -201,6 +207,8 @@ impl WidgetKind {
             WidgetKind::BarChart => "Столбчатая диаграмма (BarChart)",
             WidgetKind::Spinner => "Индикатор занятости (Spinner)",
             WidgetKind::Breadcrumbs => "Путь (Breadcrumbs)",
+            WidgetKind::TreeTable => "Дерево-таблица (TreeTable)",
+            WidgetKind::LogView => "Журнал (LogView)",
         }
     }
     /// Приставка для имён новых виджетов: `button1`, `input2`…
@@ -231,6 +239,8 @@ impl WidgetKind {
             WidgetKind::BarChart => "chart",
             WidgetKind::Spinner => "spinner",
             WidgetKind::Breadcrumbs => "path",
+            WidgetKind::TreeTable => "treetable",
+            WidgetKind::LogView => "log",
         }
     }
     pub fn from_key(s: &str) -> Option<WidgetKind> {
@@ -270,6 +280,8 @@ impl WidgetKind {
                 | WidgetKind::Memo
                 | WidgetKind::Combo
                 | WidgetKind::MultiCheckBoxes
+                | WidgetKind::TreeTable
+                | WidgetKind::LogView
         )
     }
     /// Связывается с другим виджетом по имени (свойство «link»): подпись —
@@ -323,6 +335,9 @@ pub struct Widget {
     pub history_id: u16,
     /// Флажки с состояниями: значок для каждого состояния.
     pub states: String,
+    /// Журнал: предел суммарного размера сообщений в байтах (записей —
+    /// не больше `max`).
+    pub max_bytes: i64,
 }
 
 impl Widget {
@@ -343,6 +358,7 @@ impl Widget {
             WidgetKind::BarChart => ("", vec!["Пн", "Вт", "Ср"]),
             WidgetKind::Spinner => ("Загрузка…", vec![]),
             WidgetKind::Breadcrumbs => ("дом/документы", vec![]),
+            WidgetKind::TreeTable => ("", vec!["Имя", "Размер"]),
             _ => ("", vec![]),
         };
         Widget {
@@ -354,13 +370,18 @@ impl Widget {
             max_len: if kind == WidgetKind::InputLong { 11 } else { 30 },
             items: items.into_iter().map(String::from).collect(),
             link: String::new(),
-            max: if kind == WidgetKind::InputLong { 1000 } else { 100 },
+            max: match kind {
+                WidgetKind::InputLong => 1000,
+                WidgetKind::LogView => 1000,
+                _ => 100,
+            },
             vertical: false,
             double: false,
             to_frame: false,
             min: 0,
             history_id: 1,
             states: " +-".into(),
+            max_bytes: 1_000_000,
         }
     }
 }
@@ -452,7 +473,14 @@ impl Node {
         let mut item = ItemProps::default();
         if matches!(
             w.kind,
-            WidgetKind::ListBox | WidgetKind::Table | WidgetKind::Memo | WidgetKind::TreeView | WidgetKind::Outline | WidgetKind::Markdown
+            WidgetKind::ListBox
+                | WidgetKind::Table
+                | WidgetKind::Memo
+                | WidgetKind::TreeView
+                | WidgetKind::Outline
+                | WidgetKind::Markdown
+                | WidgetKind::TreeTable
+                | WidgetKind::LogView
         ) {
             item.min_w = Some(20);
             item.min_h = Some(5);
@@ -871,6 +899,11 @@ fn node_to_json(n: &Node) -> Json {
                 }
                 WidgetKind::BarChart => o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect()))),
                 WidgetKind::Markdown | WidgetKind::Spinner | WidgetKind::Breadcrumbs => o.push(("text", Json::from_str(&w.text))),
+                WidgetKind::TreeTable => o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect()))),
+                WidgetKind::LogView => {
+                    o.push(("max", Json::from_i64(w.max)));
+                    o.push(("max_bytes", Json::from_i64(w.max_bytes)));
+                }
                 WidgetKind::DatePicker
                 | WidgetKind::Calendar
                 | WidgetKind::Memo
@@ -966,6 +999,9 @@ fn node_from_json(j: &Json) -> Result<Node, String> {
         }
         if let Some(v) = j.get("states").and_then(Json::as_str) {
             w.states = v.to_string();
+        }
+        if let Some(v) = int("max_bytes") {
+            w.max_bytes = v.max(1);
         }
         let flag = |k: &str| j.get(k).and_then(Json::as_bool).unwrap_or(false);
         w.vertical = flag("vertical");
@@ -1136,6 +1172,10 @@ mod tests {
                 }
                 WidgetKind::History => w.history_id = 7,
                 WidgetKind::MultiCheckBoxes => w.states = "-+?x".into(),
+                WidgetKind::LogView => {
+                    w.max = 50;
+                    w.max_bytes = 4096;
+                }
                 _ => {}
             }
             d.insert(&col, Node::widget(w));

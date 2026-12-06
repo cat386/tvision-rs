@@ -75,6 +75,16 @@ impl AppHandler for App {
                     docs.children = vec![TreeNode::new("Отчёты"), TreeNode::new("Письма")];
                     t.set_roots(vec![docs, TreeNode::new("Музыка")]);
                 }
+                if let Some(t) = w.group.find_mut::<TreeTable>(ui.files) {
+                    let mut src = TreeTableNode::new(&["src", ""]);
+                    src.children = vec![TreeTableNode::new(&["main.rs", "2 КБ"]), TreeTableNode::new(&["lib.rs", "5 КБ"])];
+                    src.expanded = true;
+                    t.set_roots(vec![src, TreeTableNode::new(&["README.md", "1 КБ"])]);
+                }
+                if let Some(l) = w.group.find_mut::<LogView>(ui.events) {
+                    l.push(LogLevel::Info, "Окно открыто");
+                    l.push(LogLevel::Warning, "Данные — из кода примера");
+                }
                 app.insert_window(w);
             }
             Some(CM_KEYPAD) => {
@@ -246,7 +256,8 @@ mod tests {
         if std::env::var("SHOW_FORM").is_ok() {
             println!("{}", text);
         }
-        for s in ["Город:", "▐↓▌", "Чтение", "документы", "Загрузка…", "Пн", "Справка", "Отмена"] {
+        for s in ["Город:", "▐↓▌", "Чтение", "документы", "Загрузка…", "Пн", "Справка", "Размер", "Level", "Отмена"]
+        {
             assert!(text.contains(s), "нет «{}»:\n{}", s, text);
         }
     }
