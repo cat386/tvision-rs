@@ -28,6 +28,9 @@ cargo run --example json_parse  # JSON in editor: validate, jump to error, forma
 cargo run --example json_table -- examples/data/books.json  # JSON file in a table: sort, record dialog
 cargo run --example json_load   # large JSON load in a thread with ProgressBar and cancel
 cargo run --example table   # table: virtual million rows, edit, sort, dialog
+cargo run --example table_proxy  # reusable filter/sort proxy, source-row mapping and editing
+cargo run --example tree_table   # tree with columns: expand/collapse, sibling sorting, cell editing
+cargo run --example log_view     # bounded structured log: severity, search filter, pause/follow
 cargo run --example colors  # 256 colors: xterm palette, gruvbox/classic themes, ColorDialog, 16 vs 256 mode
 cargo run --example learn_01_hello   # … learn_08_todo — programs for the tutorial lessons
 cargo run --example guide_contacts  # tutorial app: table, validated dialog, files

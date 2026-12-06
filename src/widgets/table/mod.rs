@@ -13,6 +13,11 @@
 //!   сортировка уже реализованы;
 //! * [`FnTableModel`] — «виртуальная» модель: число строк и столбцов плюс
 //!   функция, возвращающая текст ячейки.
+//! * [`SortFilterModel`] — фильтрация и сортировка поверх исходной модели
+//!   без перестановки её строк; клон ручки остаётся у приложения.
+//!
+//! [`TreeTable`] использует тот же Table для дерева с колонками;
+//! данные задаются узлами [`TreeTableNode`].
 //!
 //! Что настраивается:
 //! * столбцы ([`TableColumn`]): заголовок, ширина и её пределы,
@@ -45,11 +50,19 @@ mod draw;
 mod edit;
 mod events;
 mod grid;
+mod log;
 mod model;
+mod proxy;
 #[cfg(test)]
 mod tests;
+mod tree;
+mod tree_model;
 mod view;
 
 pub use column::{Align, SelectionMode, TableColors, TableColumn, DEFAULT_TABLE_COLORS};
 pub use grid::Table;
+pub use log::{LogEntry, LogLevel, LogView};
 pub use model::{column_letters, natural_cmp, FnTableModel, TableModel, VecTableModel};
+pub use proxy::SortFilterModel;
+pub use tree::TreeTable;
+pub use tree_model::TreeTableNode;

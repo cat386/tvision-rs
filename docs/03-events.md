@@ -8,6 +8,7 @@
 |---------|--------|-------|
 | `Event::Nothing` | `evNothing` | событий нет или событие уже обработано |
 | `Event::KeyDown(KeyEvent)` | `evKeyDown` | нажата клавиша |
+| `Event::Paste(String)` | — | вставлен блок текста; доставляется по цепочке фокуса |
 | `Event::MouseDown(MouseEvent)` | `evMouseDown` | нажата кнопка мыши |
 | `Event::MouseUp(MouseEvent)` | `evMouseUp` | отпущена кнопка мыши |
 | `Event::MouseMove(MouseEvent)` | `evMouseMove` | мышь сдвинулась |
@@ -27,7 +28,7 @@ fn inspect(ev: &mut Event) {
     if let Some(k) = ev.key() { /* это KeyDown */ let _ = k; }
     if let Some(m) = ev.mouse() { /* любое событие мыши */ let _ = m.pos; }
     let _ = ev.is_mouse();   // позиционное событие
-    let _ = ev.is_focused(); // клавиша или команда
+    let _ = ev.is_focused(); // клавиша, вставка или команда
     ev.clear();              // обработано (= Event::Nothing)
     let _ = ev.is_nothing();
     let _ = Event::command_event(cm::OK); // создать команду

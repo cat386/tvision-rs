@@ -31,6 +31,7 @@ impl EventViewer {
     pub fn describe(ev: &Event) -> String {
         match ev {
             Event::KeyDown(k) => format!("KeyDown {{ key: {:?}, mods: {} }}", k.key, mods(k.mods)),
+            Event::Paste(text) => format!("Paste {{ bytes: {} }}", text.len()),
             Event::MouseDown(m) => format!("MouseDown {{ pos: ({}, {}), buttons: {}, double: {} }}", m.pos.x, m.pos.y, m.buttons, m.double),
             Event::MouseUp(m) => format!("MouseUp {{ pos: ({}, {}), buttons: {} }}", m.pos.x, m.pos.y, m.buttons),
             Event::MouseMove(m) => format!("MouseMove {{ pos: ({}, {}), buttons: {} }}", m.pos.x, m.pos.y, m.buttons),

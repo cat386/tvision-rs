@@ -233,6 +233,13 @@ impl View for Combo {
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         match ev {
+            Event::Paste(text) if self.link_focused && self.flags & cbx::ONLY_LIST != 0 => {
+                let (found, index) = search(&self.list, text);
+                if found {
+                    ctx.message(cm::HISTORY_SET, Info::Text { id: self.link, text: self.list[index].clone() });
+                }
+                ev.clear();
+            }
             Event::MouseDown(_) => {
                 ctx.select(self.link);
                 self.popup(ctx);

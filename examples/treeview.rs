@@ -695,7 +695,11 @@ mod tests {
     #[test]
     fn files_window_info_follows_cursor() {
         let d = tmp("info");
-        let mut app = program(vec![key(Key::End)]);
+        // Полный путь должен помещаться и при длинном временном каталоге CI.
+        let width = (tvision::text::str_width(&d.join("file10.txt").display().to_string()) + 4).max(100);
+        let mut backend = HeadlessBackend::new(width as i32, 30);
+        backend.input.push_back(key(Key::End));
+        let mut app = Program::new(Box::new(backend), Some(menu()), Some(status()));
         let mut h = App { windows: 0, root: d.clone() };
         let r = app.desktop().group.vs.extent();
         h.open_files(&mut app, r);

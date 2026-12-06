@@ -4,6 +4,33 @@
 
 use std::cmp::Ordering;
 
+/// Общий устойчивый порядок для прокси и дерева: числа перед текстом.
+pub(super) fn sort_indices(rows: &mut [usize], key: impl Fn(usize) -> String, ascending: bool) {
+    let mut keys: Vec<_> = rows
+        .iter()
+        .map(|&row| {
+            let text = key(row);
+            (row, text.trim().replace(',', ".").parse::<f64>().ok(), text.to_lowercase())
+        })
+        .collect();
+    keys.sort_by(|a, b| {
+        let order = match (a.1, b.1) {
+            (Some(a), Some(b)) => a.total_cmp(&b),
+            (Some(_), None) => Ordering::Less,
+            (None, Some(_)) => Ordering::Greater,
+            (None, None) => a.2.cmp(&b.2),
+        };
+        if ascending {
+            order
+        } else {
+            order.reverse()
+        }
+    });
+    for (row, key) in rows.iter_mut().zip(keys) {
+        *row = key.0;
+    }
+}
+
 /// Источник данных таблицы.
 ///
 /// Обязательны только `row_count`, `col_count` и `cell`; остальное —

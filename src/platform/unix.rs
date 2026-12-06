@@ -51,6 +51,8 @@ const POLLIN: i16 = 1;
 const TCSANOW: c_int = 0;
 const STDIN: c_int = 0;
 const STDOUT: c_int = 1;
+const PASTE_ON: &[u8] = b"\x1b[?2004h";
+const PASTE_OFF: &[u8] = b"\x1b[?2004l";
 
 extern "C" {
     fn tcgetattr(fd: c_int, t: *mut Termios) -> c_int;
@@ -95,6 +97,7 @@ extern "C" fn on_terminate_signal(sig: c_int) {
     if SIGNAL_ARMED.swap(false, Ordering::SeqCst) {
         // SAFETY: только async-signal-safe вызовы; буфер заполнен до взвода.
         unsafe {
+            write(STDOUT, PASTE_OFF.as_ptr() as *const c_void, PASTE_OFF.len());
             write(STDOUT, LEAVE_SEQ.as_ptr() as *const c_void, LEAVE_SEQ.len());
             tcsetattr(STDIN, TCSANOW, SIGNAL_SAVED.0.get());
         }
@@ -140,6 +143,7 @@ fn disarm_signals() {
 fn restore_on_panic(saved: Termios) -> super::RestoreFn {
     Box::new(move || {
         let mut out = io::stdout();
+        let _ = out.write_all(PASTE_OFF);
         let _ = out.write_all(LEAVE_SEQ.as_bytes());
         let _ = out.flush();
         // SAFETY: `saved` — настройки, прочитанные `tcgetattr` при запуске.
@@ -184,6 +188,7 @@ impl UnixBackend {
             arm_signals(saved);
             let mut out = io::stdout();
             out.write_all(ENTER_SEQ.as_bytes())?;
+            out.write_all(PASTE_ON)?;
             out.flush()?;
             Ok(b)
         }
@@ -239,6 +244,9 @@ impl UnixBackend {
                     if self.fill(30) {
                         continue;
                     }
+                    if self.parser.in_paste() {
+                        return None;
+                    }
                     // Не дослал: одиночный ESC — это клавиша Esc.
                     if self.inbuf[0] == 0x1b {
                         self.inbuf.drain(..1);
@@ -283,6 +291,7 @@ impl Backend for UnixBackend {
 
     fn suspend(&mut self) {
         let mut out = io::stdout();
+        let _ = out.write_all(PASTE_OFF);
         let _ = out.write_all(LEAVE_SEQ.as_bytes());
         let _ = out.flush();
         // SAFETY: `saved` — настройки, прочитанные `tcgetattr` при запуске.
@@ -300,9 +309,11 @@ impl Backend for UnixBackend {
         }
         let mut out = io::stdout();
         let _ = out.write_all(ENTER_SEQ.as_bytes());
+        let _ = out.write_all(PASTE_ON);
         let _ = out.flush();
         self.writer.invalidate();
         self.inbuf.clear();
+        self.parser = InputParser::new();
         self.size = self.query_size();
     }
 
@@ -325,6 +336,7 @@ impl Drop for UnixBackend {
         disarm_signals();
         super::clear_terminal_restore();
         let mut out = io::stdout();
+        let _ = out.write_all(PASTE_OFF);
         let _ = out.write_all(LEAVE_SEQ.as_bytes());
         let _ = out.flush();
         // SAFETY: `saved` — настройки, прочитанные `tcgetattr` при запуске.

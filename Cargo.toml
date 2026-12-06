@@ -178,3 +178,15 @@ test = true
 [[example]]
 name = "command_palette"
 test = true
+
+[[example]]
+name = "table_proxy"
+test = true
+
+[[example]]
+name = "tree_table"
+test = true
+
+[[example]]
+name = "log_view"
+test = true

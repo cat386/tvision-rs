@@ -1624,18 +1624,16 @@ mod tests {
     fn run(d: &Path, input: Vec<RawEvent>) -> (Program, Lfm) {
         let mut b = HeadlessBackend::new(100, 30);
         b.input.extend(input);
-        run_with(d, Box::new(b))
+        run_with(d, Box::new(Patient(b)))
     }
 
     /// Терминал, который при пустом вводе ждёт `timeout`, как настоящий.
-    /// Нужен там, где модальное окно ждёт внешний процесс: `HeadlessBackend`
+    /// Нужен там, где модальное окно ждёт фоновую работу: `HeadlessBackend`
     /// после нескольких мгновенных пустых чтений «нажимает» Esc и закрыл бы
-    /// окно PowerCLI (убив команду) раньше, чем она успеет завершиться на
+    /// окно копирования или PowerCLI раньше, чем работа успеет завершиться на
     /// медленной машине.
-    #[cfg(unix)]
     struct Patient(HeadlessBackend);
 
-    #[cfg(unix)]
     impl platform::Backend for Patient {
         fn size(&self) -> Point {
             self.0.size()

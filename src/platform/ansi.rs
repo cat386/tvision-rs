@@ -158,17 +158,27 @@ pub enum Parsed {
 #[derive(Default)]
 pub struct InputParser {
     buttons: u8,
+    paste: Option<Vec<u8>>,
+    paste_overflow: bool,
 }
 
 impl InputParser {
     pub fn new() -> Self {
-        InputParser { buttons: 0 }
+        InputParser::default()
     }
 
     /// Разбирает начало буфера `buf`.
     pub fn parse(&mut self, buf: &[u8]) -> Parsed {
         if buf.is_empty() {
             return Parsed::Incomplete;
+        }
+        if self.paste.is_some() {
+            return self.parse_paste(buf);
+        }
+        if buf.starts_with(b"\x1b[200~") {
+            self.paste = Some(Vec::new());
+            self.paste_overflow = false;
+            return Parsed::Skip(6);
         }
         let b0 = buf[0];
         if b0 == 0x1b {
@@ -188,6 +198,44 @@ impl InputParser {
                 Utf8::Invalid => Parsed::Skip(1),
             },
         }
+    }
+
+    /// Внутри вставки даже ESC и управляющие байты — только текст.
+    fn parse_paste(&mut self, buf: &[u8]) -> Parsed {
+        const END: &[u8] = b"\x1b[201~";
+        // shortcut: вставки свыше 4 МиБ отбрасываются целиком; для больших документов используйте открытие файла.
+        const MAX_PASTE: usize = 4 * 1024 * 1024;
+        let end = buf.windows(END.len()).position(|s| s == END);
+        let used = end.unwrap_or_else(|| {
+            let tail = (1..END.len()).rev().find(|&n| buf.ends_with(&END[..n])).unwrap_or(0);
+            buf.len() - tail
+        });
+        let paste = self.paste.as_mut().unwrap();
+        if !self.paste_overflow {
+            if used > MAX_PASTE - paste.len() {
+                paste.clear();
+                self.paste_overflow = true;
+            } else {
+                paste.extend_from_slice(&buf[..used]);
+            }
+        }
+        if end.is_some() {
+            let paste = self.paste.take().unwrap();
+            if self.paste_overflow {
+                Parsed::Skip(used + END.len())
+            } else {
+                Parsed::Event(RawEvent::Paste(String::from_utf8_lossy(&paste).into_owned()), used + END.len())
+            }
+        } else if used > 0 {
+            Parsed::Skip(used)
+        } else {
+            Parsed::Incomplete
+        }
+    }
+
+    /// Не применять тайм-аут одиночного Esc к хвосту вставляемого блока.
+    pub fn in_paste(&self) -> bool {
+        self.paste.is_some()
     }
 
     /// Разбор последовательностей, начинающихся с ESC.

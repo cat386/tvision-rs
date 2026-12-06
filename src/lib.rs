@@ -35,6 +35,8 @@
 //! | `TFileDialog`, `TChDirDialog` | [`FileDialog`], [`ChDirDialog`] |
 //! | `TOutline`, `TNode` | [`Outline`], [`Node`] |
 //! | — (нет в оригинале) | [`TreeView`], [`TreeNode`] — дерево с ленивой загрузкой и флажками |
+//! | — (дерево с колонками) | [`TreeTable`], [`TreeTableNode`] — иерархическая таблица |
+//! | — (структурированный журнал) | [`LogView`], [`LogLevel`], [`LogEntry`] |
 //! | `TColorDialog` | [`ColorDialog`] |
 //! | `THelpFile`, `THelpWindow` | [`HelpFile`], [`HelpWindow`] |
 //! | — (просмотр Markdown) | [`MarkdownViewer`] |

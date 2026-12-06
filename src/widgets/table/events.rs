@@ -63,7 +63,7 @@ impl Table {
 
     /// Ячейка под точкой (локальные координаты): (строка или None для
     /// заголовка, номер видимого столбца или None).
-    fn hit(&self, p: Point) -> (Option<usize>, Option<usize>) {
+    pub(super) fn hit(&self, p: Point) -> (Option<usize>, Option<usize>) {
         let slot = self.layout().into_iter().find(|s| p.x >= s.x && p.x < s.x + s.w).map(|s| s.vis);
         let hr = self.header_rows();
         if p.y < hr {

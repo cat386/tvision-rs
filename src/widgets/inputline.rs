@@ -462,6 +462,16 @@ impl View for InputLine {
                 }
                 _ => {}
             },
+            Event::Paste(text) if self.vs.is_focused() => {
+                let text: String = text.chars().filter(|c| !c.is_control()).collect();
+                if !text.is_empty() {
+                    let saved = (self.data.clone(), self.cur_pos, self.first_pos, self.sel_start, self.sel_end);
+                    self.insert_str(&text);
+                    self.suggest_idx = 0;
+                    self.check_valid(false, &saved);
+                }
+                ev.clear();
+            }
             Event::KeyDown(k) if self.vs.is_focused() => {
                 let k = *k;
                 let saved = (self.data.clone(), self.cur_pos, self.first_pos, self.sel_start, self.sel_end);

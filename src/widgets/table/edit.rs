@@ -40,6 +40,7 @@ impl Table {
             if commit {
                 let s: String = e.text.iter().collect();
                 if self.model.set_cell(e.row, e.col, &s) {
+                    self.refresh();
                     ctx.message(cm::TABLE_CELL_EDITED, Info::Id(self.vs.id));
                 }
             }

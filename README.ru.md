@@ -40,6 +40,9 @@ cargo run --example json_parse  # разбор JSON в редакторе: пр�
 cargo run --example json_table -- examples/data/books.json  # JSON-файл в таблице: сортировка, окно записи
 cargo run --example json_load   # загрузка большого JSON в потоке с диалогом ProgressBar и отменой
 cargo run --example table   # таблица: миллион строк, своя модель, правка, сортировка, диалог
+cargo run --example table_proxy  # фильтрация и сортировка поверх исходной модели
+cargo run --example tree_table   # дерево с колонками: раскрытие, сортировка соседей, правка данных
+cargo run --example log_view     # журнал: уровни, поиск, пауза, автопрокрутка, ограничение памяти
 cargo run --example colors  # 256 цветов: палитра xterm, темы gruvbox/классика/сумерки, выбор цвета, режим 16/256
 cargo run --example learn_01_hello   # … learn_08_todo — программы к урокам руководства
 cargo run --example guide_contacts  # приложение из урока руководства: таблица, диалог с проверкой, файлы

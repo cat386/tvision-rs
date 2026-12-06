@@ -89,8 +89,11 @@ pub use splitter::{Splitter, DEFAULT_MIN_PANE};
 pub use statictext::{ColoredText, Label, StaticText};
 pub use statusline::{StatusDef, StatusItem, StatusLine};
 pub use table::{
-    column_letters, natural_cmp, Align, FnTableModel, SelectionMode, Table, TableColors, TableColumn, TableModel, VecTableModel, DEFAULT_TABLE_COLORS,
+    column_letters, natural_cmp, Align, FnTableModel, SelectionMode, SortFilterModel, Table, TableColors, TableColumn, TableModel, VecTableModel,
+    DEFAULT_TABLE_COLORS,
 };
+pub use table::{LogEntry, LogLevel, LogView};
+pub use table::{TreeTable, TreeTableNode};
 pub use tabview::{TabView, TAB_VIEW_PALETTE};
 pub use toast::{layout_toasts, Toast, ToastLevel, Tooltip, DEFAULT_TOAST_DURATION, DEFAULT_TOOLTIP_COLOR, DEFAULT_TOOLTIP_DELAY, TOAST_MAX_WIDTH};
 pub use treeview::{CheckState, TreeColors, TreeGlyphs, TreeLoader, TreeNode, TreePath, TreeView, DEFAULT_TREE_COLORS};

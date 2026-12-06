@@ -596,6 +596,7 @@ impl Program {
         }
         match self.backend.read(timeout) {
             Some(RawEvent::Key(k)) => Event::KeyDown(k),
+            Some(RawEvent::Paste(text)) => Event::Paste(text),
             Some(RawEvent::Mouse { pos, buttons, mods, wheel }) => self.convert_mouse(pos, buttons, mods, wheel),
             Some(RawEvent::Resize(s)) => {
                 self.resize(s);

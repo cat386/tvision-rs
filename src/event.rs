@@ -183,6 +183,8 @@ pub enum Event {
     Nothing,
     /// Нажатие клавиши (`evKeyDown`).
     KeyDown(KeyEvent),
+    /// Вставленный блок текста; содержимое не является клавишами или командами.
+    Paste(String),
     /// Кнопка мыши нажата (`evMouseDown`).
     MouseDown(MouseEvent),
     /// Кнопка мыши отпущена (`evMouseUp`).
@@ -216,7 +218,7 @@ impl Event {
 
     /// «Фокусное» событие: доставляется по цепочке выбранных представлений.
     pub fn is_focused(&self) -> bool {
-        matches!(self, Event::KeyDown(_) | Event::Command(_))
+        matches!(self, Event::KeyDown(_) | Event::Paste(_) | Event::Command(_))
     }
 
     /// Данные мыши, если это событие мыши.

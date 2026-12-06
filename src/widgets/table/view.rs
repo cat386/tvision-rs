@@ -41,6 +41,23 @@ impl View for Table {
                 self.on_wheel(m);
                 ev.clear();
             }
+            Event::Paste(text) if focused => {
+                let chars: Vec<char> = text.chars().filter(|c| !c.is_control()).collect();
+                if !chars.is_empty() {
+                    if self.edit.is_none() && self.can_edit() {
+                        self.start_edit(None);
+                        let edit = self.edit.as_mut().unwrap();
+                        edit.text.clear();
+                        edit.pos = 0;
+                    }
+                    if let Some(edit) = self.edit.as_mut() {
+                        let count = chars.len();
+                        edit.text.splice(edit.pos..edit.pos, chars);
+                        edit.pos += count;
+                    }
+                }
+                ev.clear();
+            }
             Event::KeyDown(k) if focused => {
                 let k = *k;
                 if self.edit.is_some() {
@@ -72,7 +89,9 @@ impl View for Table {
         if flag & sf::FOCUSED != 0 && !enable && self.edit.is_some() {
             if let Some(e) = self.edit.take() {
                 let s: String = e.text.iter().collect();
-                self.model.set_cell(e.row, e.col, &s);
+                if self.model.set_cell(e.row, e.col, &s) {
+                    self.refresh();
+                }
             }
             self.vs.state &= !sf::CURSOR_VIS;
         }

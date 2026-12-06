@@ -196,6 +196,16 @@ impl Editor {
                 self.scroll_to(self.delta.x, ny);
                 ev.clear();
             }
+            Event::Paste(text) if self.vs.is_focused() => {
+                self.key_state = KeyState::Normal;
+                let text: String =
+                    text.replace("\r\n", "\n").replace('\r', "\n").chars().filter(|&c| !c.is_control() || c == '\n' || c == '\t').collect();
+                if !text.is_empty() {
+                    self.insert_text(&text, false);
+                    self.track_cursor(false);
+                }
+                ev.clear();
+            }
             Event::KeyDown(k) if self.vs.is_focused() => {
                 let k = *k;
                 if memo && (k.key == Key::Tab || k.key == Key::BackTab) && self.key_state == KeyState::Normal {

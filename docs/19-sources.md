@@ -170,6 +170,9 @@
 |------|------------|
 | `mod.rs` | описание (клавиши, мышь, сообщения) и реэкспорт |
 | `model.rs` | трейт `TableModel`, `VecTableModel`, `FnTableModel`, `column_letters`, `natural_cmp` |
+| `proxy.rs` | `SortFilterModel`: фильтрация, сортировка, соответствие строк источнику, общий revision |
+| `tree.rs`, `tree_model.rs` | `TreeTable`, `TreeTableNode`: дерево с колонками, раскрытие и сортировка соседних узлов |
+| `log.rs` | `LogView`, `LogLevel`, `LogEntry`: ограниченный структурированный журнал |
 | `column.rs` | `Align`, `TableColumn`, `SelectionMode`, `TableColors`, `DEFAULT_TABLE_COLORS` |
 | `grid.rs` | структура `Table`: настройка цепочкой, методы для программы, геометрия столбцов |
 | `draw.rs` | цвета по палитре владельца и отрисовка |
