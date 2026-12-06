@@ -51,6 +51,9 @@ fn yes(b: bool) -> &'static str {
 /// Пределы чисел ползунка.
 const NUM: i64 = 1_000_000_000;
 
+/// Предел записей и байт журнала.
+const LOG_MAX: i64 = 1_000_000_000;
+
 const ALIGN: [&str; 4] = ["заполнить", "в начало", "по центру", "в конец"];
 
 fn align_name(a: Alignment) -> &'static str {
@@ -153,6 +156,11 @@ pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
                 WidgetKind::BarChart => out.push(p("w.items", "Столбики (через ;)", w.items.join("; "), PropKind::List)),
                 WidgetKind::Spinner => out.push(p("w.text", "Надпись", &w.text, PropKind::Text)),
                 WidgetKind::Breadcrumbs => out.push(p("w.text", "Путь (через /)", &w.text, PropKind::Text)),
+                WidgetKind::TreeTable => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
+                WidgetKind::LogView => {
+                    out.push(p("w.max", "Записей не больше", w.max.to_string(), PropKind::Int(1, LOG_MAX)));
+                    out.push(p("w.max_bytes", "Байт сообщений не больше", w.max_bytes.to_string(), PropKind::Int(1, LOG_MAX)));
+                }
                 WidgetKind::DatePicker
                 | WidgetKind::Calendar
                 | WidgetKind::Memo
@@ -367,6 +375,7 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
                     let m = match w.kind {
                         WidgetKind::Slider => int_in(v, -NUM, NUM)?,
                         WidgetKind::InputLong => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
+                        WidgetKind::LogView => int_in(v, 1, LOG_MAX)?,
                         _ => int_in(v, 1, NUM)?,
                     };
                     if matches!(w.kind, WidgetKind::Slider | WidgetKind::InputLong) && m <= w.min {
@@ -381,6 +390,7 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
                     }
                     w.min = m;
                 }
+                "w.max_bytes" => w.max_bytes = int_in(v, 1, LOG_MAX)?,
                 "w.history_id" => w.history_id = int_in(v, 0, u16::MAX as i64)? as u16,
                 "w.states" => {
                     check_states(w.items.len(), v)?;
@@ -476,6 +486,14 @@ mod tests {
         // Markdown: \n в свойствах — перевод строки.
         set_prop(&mut d, &Sel::Node(md.clone()), "w.text", "# А\\nБ").unwrap();
         assert_eq!(d.node(&md).unwrap().as_widget().unwrap().text, "# А\nБ");
+        // Журнал: пределы записей и байт.
+        let log = d.insert(&md, Node::widget(Widget::new(WidgetKind::LogView, "log")));
+        let l = Sel::Node(log.clone());
+        set_prop(&mut d, &l, "w.max", "500").unwrap();
+        set_prop(&mut d, &l, "w.max_bytes", "65536").unwrap();
+        assert!(set_prop(&mut d, &l, "w.max_bytes", "0").is_err());
+        let w = d.node(&log).unwrap().as_widget().unwrap();
+        assert_eq!((w.max, w.max_bytes), (500, 65536));
         assert!(d.problems().is_empty(), "{:?}", d.problems());
     }
 

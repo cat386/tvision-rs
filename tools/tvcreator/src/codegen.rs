@@ -142,6 +142,8 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
         }
         WidgetKind::Spinner => format!("Spinner::new(Rect::default(), {})", lit(&w.text)),
         WidgetKind::Breadcrumbs => format!("Breadcrumbs::from_path(Rect::default(), {})", lit(&w.text)),
+        WidgetKind::TreeTable => format!("TreeTable::new(Rect::default(), &[{}], Vec::new(), None, None)", items()),
+        WidgetKind::LogView => format!("LogView::new(Rect::default(), None, None, {}, {})", w.max, w.max_bytes),
     }
 }
 

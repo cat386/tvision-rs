@@ -60,6 +60,14 @@
           {"type": "markdown", "name": "help", "text": "# Справка\n\nТекст с **выделением**.", "stretch": 1, "min_w": 20, "min_h": 5},
           {
             "type": "hbox",
+            "stretch": 1,
+            "items": [
+              {"type": "treetable", "name": "files", "items": ["Имя", "Размер"], "stretch": 1, "min_w": 16, "min_h": 5},
+              {"type": "log", "name": "events", "max": 500, "max_bytes": 65536, "stretch": 1, "min_w": 16, "min_h": 5}
+            ]
+          },
+          {
+            "type": "hbox",
             "items": [
               {"type": "stretch", "factor": 1},
               {"type": "button", "name": "ok", "text": "O~K~", "command": "OK", "default": true},

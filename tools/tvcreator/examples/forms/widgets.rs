@@ -55,6 +55,10 @@ pub struct WidgetsWindow {
     pub outline: ViewId,
     /// Markdown.
     pub help: ViewId,
+    /// Дерево-таблица.
+    pub files: ViewId,
+    /// Журнал.
+    pub events: ViewId,
     /// Кнопка «OK».
     pub ok: ViewId,
     /// Кнопка «Отмена».
@@ -79,6 +83,8 @@ impl WidgetsWindow {
         let folders = w.add(TreeView::new(Rect::default(), Vec::new(), None, None));
         let outline = w.add(Outline::new(Rect::default(), None, None, Vec::new()));
         let help = w.add(MarkdownViewer::new(Rect::default(), "# Справка\n\nТекст с **выделением**.", None));
+        let files = w.add(TreeTable::new(Rect::default(), &["Имя", "Размер"], Vec::new(), None, None));
+        let events = w.add(LogView::new(Rect::default(), None, None, 500, 65536));
         let ok = w.add(Button::new(Rect::default(), "O~K~", cm::OK, bf::DEFAULT));
         let cancel = w.add(Button::new(Rect::default(), "Отмена", cm::CANCEL, bf::NORMAL));
         let label_city = w.add(Label::new(Rect::default(), "~Г~ород:", Some(city)));
@@ -106,6 +112,9 @@ impl WidgetsWindow {
             .add(item(folders).stretch(1).min_width(16).min_height(5))
             .add(item(outline).stretch(1).min_width(16).min_height(5));
         let hbox3 = HBox::new()
+            .add(item(files).stretch(1).min_width(16).min_height(5))
+            .add(item(events).stretch(1).min_width(16).min_height(5));
+        let hbox4 = HBox::new()
             .stretch(1)
             .add(ok)
             .add(cancel);
@@ -116,15 +125,16 @@ impl WidgetsWindow {
             .add(sales)
             .add(item(hbox2).stretch(1))
             .add(item(help).stretch(1).min_width(20).min_height(5))
-            .add(hbox3);
-        let hbox4 = HBox::new()
+            .add(item(hbox3).stretch(1))
+            .add(hbox4);
+        let hbox5 = HBox::new()
             .spacing(2)
             .margins(1, 1, 1, 1)
             .add(item(vbox1).stretch(1))
             .add(item(vbox2).stretch(1));
-        w.set_layout(hbox4);
+        w.set_layout(hbox5);
         w.adjust_size();
         w.select(city);
-        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_date, date, rights, notes, calendar, path, busy, load, sales, folders, outline, help, ok, cancel })
+        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_date, date, rights, notes, calendar, path, busy, load, sales, folders, outline, help, files, events, ok, cancel })
     }
 }
