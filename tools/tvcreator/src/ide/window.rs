@@ -8,7 +8,7 @@ pub fn palette_items() -> Vec<String> {
         "▤ Строка (HBox)".into(),
         "▥ Столбец (VBox)".into(),
         "▦ Сетка (Grid)".into(),
-        "☰ Форма (Form)".into(),
+        "☰ Форма (Form))".into(),
         "↔ Пружина (stretch)".into(),
         "· Промежуток (space)".into(),
     ];
@@ -56,6 +56,7 @@ impl MainWindow {
         let h1 = win.add(StaticText::new(Rect::default(), "Виджеты"));
         let mut pal = ListBox::new(Rect::default(), 1, None);
         pal.set_items(palette_items());
+
         let palette = win.add(pal);
         let h2 = win.add(StaticText::new(Rect::default(), "Объекты"));
         let tree = win.add(TreeView::new(Rect::default(), vec![], None, None));
@@ -65,12 +66,27 @@ impl MainWindow {
         let table = Table::new(Rect::default(), Box::new(VecTableModel::new(&["Свойство", "Значение"], vec![])), None, None)
             .with_columns(vec![TableColumn::new(30), TableColumn::new(40)])
             .selection(SelectionMode::Row);
+
         let props = win.add(table);
         // Само окно — тоже раскладкой: левая колонка, холст, свойства 1 : 3 : 2.
+
+        let separator = win.add(Line::vertical(Rect::default()).to_frame());
+        let separator1 = win.add(Line::vertical(Rect::default()).to_frame());
+        let separator3 = win.add(Line::horizontal(Rect::default()));
+
         win.set_layout(
             HBox::new()
-                .add(item(VBox::new().add(h1).add(item(palette).stretch(1)).space(1).add(h2).add(item(tree).stretch(2))).stretch(1).min_width(30))
+                // Первый столбец
+                .add(
+                    item(VBox::new().add(h1).add(item(palette).stretch(1)).add(separator3).add(h2).add(item(tree).stretch(2)))
+                        .stretch(1)
+                        .min_width(30),
+                )
+                // Второй столбец
+                .add(separator)
                 .add(item(VBox::new().add(h3).add(item(canvas).stretch(1))).stretch(3))
+                // Третий столбец
+                .add(separator1)
                 .add(item(VBox::new().add(h4).add(item(props).stretch(1))).stretch(2).min_width(40)),
         );
         MainWindow { win, palette, tree, canvas, props, dirty }
