@@ -104,7 +104,7 @@ fn colors() {
 
 | Что | Описание |
 |-----|---------|
-| `Color` | `Bios(0–15)` или `Xterm(0–255)`; `parse`, `to_text`, `fg_of(attr)`, `bg_of(attr)` |
+| `Color` | `Bios(0–15)`, `Xterm(0–255)` или `Rgb(0xRRGGBB)`; `parse`, `to_text`, `fg_of(attr)`, `bg_of(attr)` |
 | `make_attr(текст, фон)` | атрибут из двух `Color` |
 | `attr_to_text`, `attr_from_text` | атрибут ↔ `текст/фон` |
 | `COLOR_NAMES` | имена цветов BIOS: `black` … `white` |

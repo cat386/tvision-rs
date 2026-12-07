@@ -77,3 +77,4 @@ SQLite, MVC), раскладок, дизайнера форм, тем и нас�
 * [Подсветка и диагностика Editor](editor-syntax.md) — языки, цвета и версии текста.
 * [TimePicker и DurationEdit](time-fields.md) — время суток и длительность.
 * [TrueColor](truecolor.md) — RGB, откат и совместимость типов атрибутов.
+* [Интерактивный терминал](interactive-terminal.md) — PTY/ConPTY, VT и пример оболочки.

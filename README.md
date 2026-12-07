@@ -105,7 +105,7 @@ The **[Qwen Agent](examples/qwen-agent/README.md)** example is a chat UI for Qwe
 | `tvhc` tool | `tvhc` example (check + `HC_*` constants) |
 | `TMultiCheckBoxes` | `Cluster::multi_check_boxes` |
 | `TInputLong`, `TColoredText`, `TCombo` | `InputLong`, `StaticText::colored`, `Combo` |
-| `TColorAttr`, `TColorXTerm` | `Attr` (`u32`): BIOS byte + 256 xterm colors |
+| `TColorAttr`, `TColorXTerm` | `Attr` (`u64`): BIOS, 256 xterm colors and TrueColor |
 
 ## Data: JSON, SQLite, MVC
 
@@ -207,7 +207,7 @@ let ctx = app.help_ctx();
 app.exec_dialog(HelpWindow::new(help.clone(), ctx));
 ```
 
-`Program::palette` is a plain `Vec<Attr>` (`Attr` = `u32`: BIOS byte plus 256 xterm colors); `ColorDialog` edits it. Persist it as a `.tvtheme` file (`theme::Theme`, `app.load_theme`) or however you like.
+`Program::palette` is a plain `Vec<Attr>` (`Attr` = `u64`: BIOS, 256 xterm colors and TrueColor); `ColorDialog` edits it. Persist it as a `.tvtheme` file (`theme::Theme`, `app.load_theme`) or however you like.
 
 ## Modal dialogs from views
 

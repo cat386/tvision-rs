@@ -117,7 +117,7 @@ fn settings_text() {
 | Тип | Значения (в файле) |
 |-----|-------------------|
 | `LanguageChoice` | `System` (`system`), `En` (`en`), `Ru` (`ru`); `language()` — какой язык получится |
-| `ColorChoice` | `Auto` (`auto`), `Colors16` (`16`), `Colors256` (`256`) |
+| `ColorChoice` | `Auto` (`auto`), `Colors16` (`16`), `Colors256` (`256`), `TrueColor` (`truecolor`) |
 | `WindowsAtStart` | `Restore` (`restore`), `Cascade` (`cascade`), `Tile` (`tile`), `AsProgram` (`program`) |
 
 У всех: `ALL`, `key()`, `from_key(текст)`.

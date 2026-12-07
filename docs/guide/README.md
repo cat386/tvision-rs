@@ -162,6 +162,10 @@ Turbo Vision и текстовыми интерфейсами. Всё остал
 
 ## Что ещё почитать
 
+* Новые возможности: [графемы](../unicode.md), [EventProxy](../event-proxy.md),
+  [подсветка Editor](../editor-syntax.md), [время и длительность](../time-fields.md),
+  [TrueColor](../truecolor.md), [PTY/ConPTY](../interactive-terminal.md).
+
 * **Примеры** в каталоге `examples/`: `demo` (все элементы диалогов),
   `tvdemo` (демонстрационная программа Turbo Vision), `tvedit` (текстовый
   редактор), `table`, `treeview`, `json_table`, `mvc_contacts` (записи в

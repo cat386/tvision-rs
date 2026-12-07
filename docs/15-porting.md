@@ -37,7 +37,7 @@
 | `TEvent` | `Event` (перечисление) |
 | `TDrawBuffer` | `DrawBuffer` |
 | `TPalette`, `cpXXX` | `&'static [u8]`, `color::palettes::*` (палитра приложения — `Vec<Attr>`) |
-| `TColorAttr`, `TColorBIOS`, `TColorXTerm`, `TAttrPair` | `Attr` (`u32`: байт BIOS + номера xterm-256), `color::attr`, `color::attr256`, `AttrPair` (`u64`) |
+| `TColorAttr`, `TColorBIOS`, `TColorXTerm`, `TAttrPair` | `Attr` (`u64`: BIOS, xterm-256, RGB), `color::attr`, `color::attr256`, `color::rgb`, `AttrPair` (`u128`) |
 | `TCommandSet` | `CommandSet` (через `enable_command`/`disable_command`) |
 | `TStreamable`, ресурсы | нет (сохраняйте данные сами: serde, свой формат) |
 
