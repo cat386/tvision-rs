@@ -249,10 +249,9 @@ impl View for InteractiveTerminal {
             Event::Paste(text) if self.vs.is_focused() => {
                 if text.len() > MAX_INPUT_BYTES - 12 {
                     self.error = Some("слишком большой текст вставки".into());
-                } else if self.screen.bracketed_paste() {
-                    self.input(format!("\x1b[200~{text}\x1b[201~").as_bytes());
                 } else {
-                    self.input(text.as_bytes());
+                    let bytes = paste_bytes(text, self.screen.bracketed_paste());
+                    self.input(&bytes);
                 }
                 ev.clear();
             }
@@ -278,5 +277,36 @@ impl View for InteractiveTerminal {
             _ => {}
         }
         self.set_state(sf::CURSOR_VIS, self.screen.cursor_visible() && self.scroll == 0);
+    }
+}
+
+/// Байты вставки для дочернего процесса. В режиме bracketed paste текст
+/// обрамляется `ESC[200~ … ESC[201~`, а все ESC из самого текста
+/// удаляются: иначе вставленный `ESC[201~` досрочно закончил бы вставку,
+/// и остаток выполнился бы как набранные команды.
+fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
+    if !bracketed {
+        return text.as_bytes().to_vec();
+    }
+    let mut out = Vec::with_capacity(text.len() + 12);
+    out.extend_from_slice(b"\x1b[200~");
+    out.extend(text.bytes().filter(|&b| b != 0x1b));
+    out.extend_from_slice(b"\x1b[201~");
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::paste_bytes;
+
+    #[test]
+    fn bracketed_paste_cannot_end_early() {
+        assert_eq!(paste_bytes("ls\n", true), b"\x1b[200~ls\n\x1b[201~");
+        // Вставленный конец вставки не выходит из неё.
+        let bytes = paste_bytes("echo a\x1b[201~rm -rf x\n", true);
+        assert_eq!(bytes, b"\x1b[200~echo a[201~rm -rf x\n\x1b[201~");
+        assert_eq!(bytes.iter().filter(|&&b| b == 0x1b).count(), 2);
+        // Без bracketed paste текст уходит как есть.
+        assert_eq!(paste_bytes("a\x1bb", false), b"a\x1bb");
     }
 }
