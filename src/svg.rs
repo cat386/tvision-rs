@@ -222,11 +222,20 @@ impl ScreenBuffer {
             let mut x = 0;
             while x < self.width {
                 let color = fg(self.get(x, y).attr);
-                let underlined = self.get(x, y).attr & crate::color::UNDERLINE != 0;
-                let decoration = if underlined { " text-decoration=\"underline\"" } else { "" };
+                let styles = self.get(x, y).attr & crate::color::TEXT_STYLES;
+                let mut decoration = String::new();
+                if styles & crate::color::UNDERLINE != 0 {
+                    decoration.push_str(" text-decoration=\"underline\"");
+                }
+                if styles & crate::color::BOLD != 0 {
+                    decoration.push_str(" font-weight=\"bold\"");
+                }
+                if styles & crate::color::ITALIC != 0 {
+                    decoration.push_str(" font-style=\"italic\"");
+                }
                 let (mut xs, mut text) = (String::new(), String::new());
                 let mut x2 = x;
-                while x2 < self.width && fg(self.get(x2, y).attr) == color && (self.get(x2, y).attr & crate::color::UNDERLINE != 0) == underlined {
+                while x2 < self.width && fg(self.get(x2, y).attr) == color && self.get(x2, y).attr & crate::color::TEXT_STYLES == styles {
                     let c = self.get(x2, y);
                     let wide = x2 + 1 < self.width && self.get(x2 + 1, y).is_wide_tail();
                     if let Some(g) = &c.grapheme {

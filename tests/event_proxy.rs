@@ -29,6 +29,35 @@ fn modal_dialog_receives_background_command() {
 }
 
 #[test]
+fn background_broadcast_reaches_desktop_while_modal_is_open() {
+    use std::{cell::Cell as Count, rc::Rc};
+    struct Watch {
+        vs: ViewState,
+        count: Rc<Count<usize>>,
+    }
+    impl View for Watch {
+        tvision::impl_view_basics!();
+        fn draw(&self, _: &mut DrawCtx) {}
+        fn handle_event(&mut self, ev: &mut Event, _: &mut Ctx) {
+            if matches!(ev, Event::Broadcast(m) if m.command == 200) {
+                self.count.set(self.count.get() + 1);
+            }
+        }
+    }
+    let count = Rc::new(Count::new(0));
+    let mut app = Program::new(Box::new(HeadlessBackend::new(40, 12)), None, None);
+    let mut w = Window::new(Rect::new(0, 0, 38, 10), "Фон", 1);
+    w.add(Watch { vs: ViewState::new(Rect::new(1, 1, 10, 2)), count: count.clone() });
+    app.insert_window(w);
+    let proxy = app.event_proxy();
+    proxy.send(Event::Broadcast(Message::new(200))).unwrap();
+    proxy.send(Event::command_event(cm::OK)).unwrap();
+    let (result, _) = app.exec_dialog(Dialog::new(Rect::new(1, 1, 30, 8), "Модальный"));
+    assert_eq!(result, cm::OK);
+    assert_eq!(count.get(), 1);
+}
+
+#[test]
 fn posting_wakes_blocked_ui_and_delivers_same_event() {
     use std::sync::{mpsc, Arc, Condvar, Mutex};
     use tvision::platform::{Backend, BackendWaker, RawEvent};

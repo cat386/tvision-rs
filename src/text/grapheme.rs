@@ -32,7 +32,7 @@ fn gcb(c: char) -> u8 {
 }
 
 #[derive(Default)]
-struct Boundary {
+pub(crate) struct Boundary {
     prev: u8,
     regional: usize,
     pictographic: bool,
@@ -41,7 +41,7 @@ struct Boundary {
 }
 
 impl Boundary {
-    fn push(&mut self, c: char) -> bool {
+    pub(crate) fn push(&mut self, c: char) -> bool {
         let b = gcb(c);
         let a = self.prev;
         let pic = property(c, PICTOGRAPHIC) != 0;

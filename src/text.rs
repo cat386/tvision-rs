@@ -7,6 +7,7 @@
 mod grapheme;
 mod grapheme_data;
 pub(crate) use grapheme::attaches_to_previous;
+pub(crate) use grapheme::Boundary as GraphemeBoundary;
 pub use grapheme::{ceil_boundary, floor_boundary, grapheme_ranges, grapheme_width, graphemes, next_boundary, prev_boundary};
 
 /// Ширина символа в ячейках терминала: 0 (комбинирующие/управляющие),

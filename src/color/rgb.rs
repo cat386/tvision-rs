@@ -28,7 +28,7 @@ const fn extended(a: Attr) -> Attr {
     let bi = a & super::BG_256 != 0;
     let f = if fi { (a >> 8) & 255 } else { a & 15 };
     let b = if bi { (a >> 16) & 255 } else { (a >> 4) & 15 };
-    EXTENDED | f | (b << 24) | (if fi { FG_INDEX } else { 0 }) | (if bi { BG_INDEX } else { 0 }) | (a & super::UNDERLINE)
+    EXTENDED | f | (b << 24) | (if fi { FG_INDEX } else { 0 }) | (if bi { BG_INDEX } else { 0 }) | (a & super::TEXT_STYLES)
 }
 
 pub(super) const fn set_fg(a: Attr, value: u32, flag: Attr) -> Attr {
@@ -46,7 +46,7 @@ const fn compact(a: Attr) -> Attr {
     let b = bg(a) as u8;
     let result = if a & FG_INDEX != 0 { super::with_fg256(0, f) } else { super::with_fore(0, f) };
     let result = if a & BG_INDEX != 0 { super::with_bg256(result, b) } else { super::with_back(result, b) };
-    result | (a & super::UNDERLINE)
+    result | (a & super::TEXT_STYLES)
 }
 
 pub const fn is_fg_rgb(a: Attr) -> bool {

@@ -132,6 +132,12 @@ impl AnsiWriter {
 pub fn push_sgr(out: &mut String, a: Attr, mode: ColorMode) {
     let x256 = mode != ColorMode::Ansi16;
     out.push_str("\x1b[0;");
+    if a & crate::color::BOLD != 0 {
+        out.push_str("1;");
+    }
+    if a & crate::color::ITALIC != 0 {
+        out.push_str("3;");
+    }
     if a & crate::color::UNDERLINE != 0 {
         out.push_str("4;");
     }

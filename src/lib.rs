@@ -89,6 +89,7 @@ pub mod locale;
 pub mod mvc;
 pub mod platform;
 pub mod program;
+pub mod pty;
 pub mod settings;
 #[cfg(feature = "sqlite")]
 pub mod sql;
@@ -98,6 +99,7 @@ mod svg;
 pub mod text;
 pub mod theme;
 pub mod view;
+pub mod vt;
 pub mod widgets;
 
 pub use color::{Attr, AttrPair};

@@ -760,14 +760,15 @@ impl Program {
             }
         }
 
-        // Открытое меню перехватывает всё.
-        if self.menu.is_some() {
+        // Открытое меню перехватывает ввод и команды; фоновые Broadcast
+        // продолжают обновлять представления рабочего стола.
+        if self.menu.is_some() && !matches!(ev, Event::Broadcast(_)) {
             self.handle_menu(&ev);
             self.after_event(&ev);
             return;
         }
 
-        if let Some(&modal) = self.modal_stack.last() {
+        if let Some(modal) = self.modal_stack.last().copied().filter(|_| !matches!(ev, Event::Broadcast(_))) {
             self.handle_modal(modal, &mut ev);
             if !ev.is_nothing() && !ev.is_mouse() {
                 if let Some(mut h) = self.modal_hook.take() {

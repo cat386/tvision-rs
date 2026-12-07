@@ -43,8 +43,8 @@
 // fore/back, fg256/bg256, fg_rgb/bg_rgb. Прежние Attr сохраняют значения.
 use std::sync::atomic::{AtomicU8, Ordering};
 
-/// Атрибут ячейки: байт BIOS (фон << 4 | текст) плюс, по желанию, номера
-/// цветов xterm-256 (см. описание модуля). Аналог `TColorAttr`.
+/// Атрибут ячейки: BIOS, xterm-256 или RGB и флаги стиля.
+/// Для доступа к каналам используйте функции модуля. Аналог `TColorAttr`.
 pub type Attr = u64;
 
 /// Пара атрибутов: младшие 64 бита — обычный цвет, старшие — цвет
@@ -64,6 +64,11 @@ pub const BG_256: Attr = 1 << 25;
 
 /// Подчёркивание текста (например, диагностика Editor).
 pub const UNDERLINE: Attr = 1 << 60;
+/// Полужирный текст.
+pub const BOLD: Attr = 1 << 61;
+/// Курсив.
+pub const ITALIC: Attr = 1 << 62;
+pub(crate) const TEXT_STYLES: Attr = UNDERLINE | BOLD | ITALIC;
 
 /// Атрибут ошибки палитры (мигающий белый на красном в оригинале).
 pub const ERROR_ATTR: Attr = 0xCF;
