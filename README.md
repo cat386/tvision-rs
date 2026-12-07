@@ -6,7 +6,8 @@ A Rust port of the **Turbo Vision** text UI library ([magiblot/tvision](https://
 
 * **No external crate dependencies** — terminal I/O is implemented inside the library, like the original `source/platform`;
 * **Linux / macOS / BSD** (termios + ANSI) and **Windows 10+** (Console API + VT sequences);
-* Mouse, Unicode (Cyrillic, wide characters), 16-color palettes from the original plus **256 xterm colors** (`color::attr256`, themes, 256-color picker in `ColorDialog`);
+* Mouse, Unicode (Cyrillic, wide characters; cursor and editing by whole grapheme clusters — Unicode 17, UAX #29);
+* 16-color palettes from the original, **256 xterm colors** (`color::attr256`, themes, 256-color picker in `ColorDialog`) and **TrueColor** — 24-bit RGB with fallback to 256 and 16 colors (`color::rgb`);
 * Default theme: [gruvbox](https://github.com/morhetz/gruvbox) (`color::palettes::GRUVBOX`; classic `APP_COLOR` is used on 16-color terminals);
 * Source comments are mostly in Russian; UI strings can be switched with `locale::set_language`.
 
@@ -14,7 +15,7 @@ A Rust port of the **Turbo Vision** text UI library ([magiblot/tvision](https://
 
 The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: sixteen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, and application settings — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
 
-Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, `TreeView`, and a [source map](docs/19-sources.md) of every file under `src/`. Per-type API reference: `cargo doc --open`.
+Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, `TreeView`, a [source map](docs/19-sources.md) of every file under `src/`, plus [Unicode graphemes](docs/unicode.md), [EventProxy](docs/event-proxy.md), [editor highlighting and diagnostics](docs/editor-syntax.md), [TimePicker and DurationEdit](docs/time-fields.md), [TrueColor](docs/truecolor.md) and the [interactive terminal](docs/interactive-terminal.md). Per-type API reference: `cargo doc --open`.
 
 ## Running examples
 
@@ -32,6 +33,12 @@ cargo run --example table_proxy  # reusable filter/sort proxy, source-row mappin
 cargo run --example tree_table   # tree with columns: expand/collapse, sibling sorting, cell editing
 cargo run --example log_view     # bounded structured log: severity, search filter, pause/follow
 cargo run --example colors  # 256 colors: xterm palette, gruvbox/classic themes, ColorDialog, 16 vs 256 mode
+cargo run --example truecolor     # RGB gradient; F2 auto, F3 RGB, F4 256, F5 16 colors
+cargo run --example unicode       # grapheme clusters in Editor and InputLine: emoji, flags, combining marks
+cargo run --example event_proxy   # a background thread posts messages to LogView via EventProxy
+cargo run --example editor_syntax # Rust highlighting and diagnostics in the editor
+cargo run --example time_fields   # time-of-day and duration fields: TimePicker, DurationEdit
+cargo run --example interactive_terminal  # shell in a window: PTY on Linux, ConPTY on Windows
 cargo run --example learn_01_hello   # … learn_08_todo — programs for the tutorial lessons
 cargo run --example guide_contacts  # tutorial app: table, validated dialog, files
 cargo run --example mvc_contacts    # same on MVC scaffolding: JSON records (or SQLite: --features sqlite -- file.db)
@@ -90,6 +97,9 @@ The **[Qwen Agent](examples/qwen-agent/README.md)** example is a chat UI for Qwe
 | — (extension) | `ProgressBar`; `Program::exec_dialog_idle` — modal UI + background work |
 | — (extension) | `TreeView` — lazy load, tri-state checks, quick search, in-place edit |
 | — (extension) | `FilePanel`, `DualPanel`, `fileops` — file panels (lfm-style) and threaded ops |
+| — (extension) | `TimePicker`, `DurationEdit` — time of day and HH:MM:SS duration |
+| — (extension) | `InteractiveTerminal`, `pty::PtySession` — a real shell in a window (Linux PTY, Windows ConPTY) |
+| — (extension) | `EventProxy` — events from background threads with UI wake-up |
 | `messageBox`, `inputBox` | `message_box`, `message_box_rect`, `input_box` |
 | `platform/*` | `platform::{unix, windows, ansi}` |
 | `TValidator`, … | trait `Validator`, `PictureValidator`, `FilterValidator`, `RangeValidator`, `StringLookupValidator` |
@@ -176,7 +186,6 @@ Example: `cargo run --example app_settings`. Lesson: [16. Settings](docs/guide/1
 
 * `TMonoSelector` (monochrome color picker);
 * `TStreamable` / resource streams;
-* TrueColor (24-bit RGB; 256 xterm colors already supported);
 * non–UTF-8 encodings in the editor (such a file opens with invalid bytes replaced by `�`, but the editor refuses to overwrite it — use Save As).
 
 ## System clipboard

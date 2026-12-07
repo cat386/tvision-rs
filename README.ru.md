@@ -6,8 +6,11 @@
 
 * без внешних зависимостей (работа с терминалом реализована внутри, как в оригинале);
 * Linux / macOS / BSD (termios + ANSI) и Windows 10+ (Console API + VT);
-* мышь, Unicode (кириллица, широкие символы), 16 цветов с оригинальными палитрами
-  и 256 цветов xterm (`color::attr256`, темы, выбор из 256 в `ColorDialog`);
+* мышь, Unicode (кириллица, широкие символы; курсор и правка по целым
+  графемам — Unicode 17, UAX #29);
+* 16 цветов с оригинальными палитрами, 256 цветов xterm (`color::attr256`,
+  темы, выбор из 256 в `ColorDialog`) и TrueColor — 24-битные RGB с откатом
+  к 256 и 16 цветам (`color::rgb`);
 * тема [gruvbox](https://github.com/morhetz/gruvbox) по умолчанию
   (`color::palettes::GRUVBOX`; классическая — `APP_COLOR`, она же ставится
   в 16-цветных терминалах);
@@ -26,7 +29,11 @@ SQLite и CSV, раскладок в духе Qt, дизайнера форм TV
 быстрый старт, архитектура, события, свои представления, окна, меню,
 диалоги и элементы, проверка ввода, редактор, стандартные диалоги, цвета,
 платформа, язык интерфейса, тестирование, перенос программ с C++/Pascal,
-справочник констант, файловые панели и операции, дерево `TreeView`. Справка по отдельным типам — `cargo doc --open`.
+справочник констант, файловые панели и операции, дерево `TreeView`,
+[Unicode-графемы](docs/unicode.md), [EventProxy](docs/event-proxy.md),
+[подсветка и диагностика в редакторе](docs/editor-syntax.md),
+[TimePicker и DurationEdit](docs/time-fields.md), [TrueColor](docs/truecolor.md),
+[интерактивный терминал](docs/interactive-terminal.md). Справка по отдельным типам — `cargo doc --open`.
 
 ## Запуск примеров
 
@@ -44,6 +51,12 @@ cargo run --example table_proxy  # фильтрация и сортировка 
 cargo run --example tree_table   # дерево с колонками: раскрытие, сортировка соседей, правка данных
 cargo run --example log_view     # журнал: уровни, поиск, пауза, автопрокрутка, ограничение памяти
 cargo run --example colors  # 256 цветов: палитра xterm, темы gruvbox/классика/сумерки, выбор цвета, режим 16/256
+cargo run --example truecolor     # градиент RGB; F2 — авто, F3 — RGB, F4 — 256, F5 — 16 цветов
+cargo run --example unicode       # графемы в Editor и InputLine: emoji, флаги, комбинирующие знаки
+cargo run --example event_proxy   # фоновый поток отправляет сообщения в LogView через EventProxy
+cargo run --example editor_syntax # подсветка Rust и диагностика в редакторе
+cargo run --example time_fields   # поля времени суток и длительности: TimePicker, DurationEdit
+cargo run --example interactive_terminal  # оболочка в окне: PTY в Linux, ConPTY в Windows
 cargo run --example learn_01_hello   # … learn_08_todo — программы к урокам руководства
 cargo run --example guide_contacts  # приложение из урока руководства: таблица, диалог с проверкой, файлы
 cargo run --example mvc_contacts    # то же на каркасе MVC: записи в JSON (или SQLite: --features sqlite -- файл.db)
@@ -105,6 +118,9 @@ cargo test                  # тесты на «невидимом» терми�
 | — (нет в оригинале)                   | `ProgressBar` — полоса выполнения; `Program::exec_dialog_idle` — модальное окно с фоновой работой |
 | — (нет в оригинале)                   | `TreeView` — дерево: ленивая загрузка, флажки с тремя состояниями, быстрый поиск, правка |
 | — (нет в оригинале)                   | `FilePanel`, `DualPanel`, `fileops` — файловые панели (по мотивам lfm) и операции в потоке |
+| — (нет в оригинале)                   | `TimePicker`, `DurationEdit` — время суток и длительность ЧЧ:ММ:СС |
+| — (нет в оригинале)                   | `InteractiveTerminal`, `pty::PtySession` — настоящая оболочка в окне (PTY Linux, ConPTY Windows) |
+| — (нет в оригинале)                   | `EventProxy` — события из фоновых потоков с пробуждением UI |
 | `messageBox`, `inputBox`              | `message_box`, `message_box_rect`, `input_box` |
 | `platform/*`                          | `platform::{unix, windows, ansi}`           |
 | `TValidator`, `TPXPictureValidator`, `TFilterValidator`, `TRangeValidator`, `TStringLookupValidator` | трейт `Validator`, `PictureValidator`, `FilterValidator`, `RangeValidator`, `StringLookupValidator` |
@@ -120,7 +136,7 @@ cargo test                  # тесты на «невидимом» терми�
 | утилита `tvhc`                        | пример `tvhc` (проверка + константы `HC_*`) |
 | `TMultiCheckBoxes`                    | `Cluster::multi_check_boxes`                |
 | `TInputLong`, `TColoredText`, `TCombo` (Dialog Design) | `InputLong`, `StaticText::colored`, `Combo` |
-| `TColorAttr`, `TColorXTerm`           | `Attr` (`u32`): байт BIOS + 256 цветов xterm |
+| `TColorAttr`, `TColorXTerm`           | `Attr` (`u64`): BIOS, 256 цветов xterm и TrueColor |
 
 ## Данные: JSON, SQLite, MVC
 
@@ -221,7 +237,6 @@ settings.save(&path).ok();
 
 * `TMonoSelector` (выбор цвета в монохромном режиме);
 * `TStreamable` / ресурсы (сохранение объектов в поток);
-* TrueColor (24-битные RGB-цвета; 256 цветов xterm уже есть);
 * кодировки, отличные от UTF-8, в редакторе (такой файл открывается с
   заменой непонятных байтов на `�`, но перезаписать его редактор не даст —
   только «Сохранить как»).
@@ -268,8 +283,8 @@ let ctx = app.help_ctx();
 app.exec_dialog(HelpWindow::new(help.clone(), ctx));
 ```
 
-Палитра приложения (`Program::palette`) — обычный `Vec<Attr>` (`Attr` — `u32`:
-байт BIOS и 256 цветов xterm); её меняет `ColorDialog`, а сохранить между
+Палитра приложения (`Program::palette`) — обычный `Vec<Attr>` (`Attr` — `u64`:
+BIOS, 256 цветов xterm и TrueColor); её меняет `ColorDialog`, а сохранить между
 запусками можно файлом темы `.tvtheme` (`theme::Theme`, `app.load_theme`) или как угодно.
 
 ## Модальные окна изнутри представлений
