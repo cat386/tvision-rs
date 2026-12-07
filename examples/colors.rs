@@ -102,7 +102,8 @@ impl App {
         self.mode = match self.mode {
             None => Some(ColorMode::Ansi16),
             Some(ColorMode::Ansi16) => Some(ColorMode::Xterm256),
-            Some(ColorMode::Xterm256) => None,
+            Some(ColorMode::Xterm256) => Some(ColorMode::TrueColor),
+            Some(ColorMode::TrueColor) => None,
         };
         color::set_color_mode(self.mode);
         let name = match self.mode {
@@ -117,6 +118,7 @@ fn mode_name(m: ColorMode) -> &'static str {
     match m {
         ColorMode::Ansi16 => "16 цветов",
         ColorMode::Xterm256 => "256 цветов",
+        ColorMode::TrueColor => "TrueColor (RGB)",
     }
 }
 

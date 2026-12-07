@@ -900,7 +900,7 @@ mod tests {
     }
 
     /// Атрибуты строк списка на экране и номер текущего пункта.
-    fn list_rows(app: &Program, e: &ThemeEditor, id: ViewId) -> (Vec<u32>, usize, usize) {
+    fn list_rows(app: &Program, e: &ThemeEditor, id: ViewId) -> (Vec<Attr>, usize, usize) {
         let l = app.find::<ListBox>(id).unwrap();
         let b = l.vs.bounds();
         let win = app.find::<MainWindow>(e.ids.window).unwrap();

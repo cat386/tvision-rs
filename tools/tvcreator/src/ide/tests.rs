@@ -290,7 +290,7 @@ fn widget_palette_highlights_one_item() {
         // Экранные координаты: стол начинается под строкой меню.
         let o = win.group.vs.origin + app.desktop().group.vs.origin;
         let sc = app.screen();
-        let rows: Vec<u32> = (0..b.height()).map(|k| sc.cells[(o.y + b.a.y + k) as usize * sc.width + (o.x + b.a.x + 1) as usize].attr).collect();
+        let rows: Vec<Attr> = (0..b.height()).map(|k| sc.cells[(o.y + b.a.y + k) as usize * sc.width + (o.x + b.a.x + 1) as usize].attr).collect();
         assert!(rows.iter().all(|&a| a != tvision::color::ERROR_ATTR), "{:x?}", rows);
         let hi: Vec<usize> = (0..rows.len()).filter(|&k| rows[k] != rows[if focused == 0 { 1 } else { 0 }]).collect();
         assert_eq!(hi, vec![focused], "подсвечен только текущий пункт: {:x?}", rows);

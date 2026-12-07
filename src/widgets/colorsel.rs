@@ -748,12 +748,12 @@ impl View for ColorDialog {
 
     /// Данные — палитра в виде списка чисел.
     fn get_data(&self) -> Value {
-        Value::List(self.palette.iter().map(|&a| Value::U32(a)).collect())
+        Value::List(self.palette.iter().map(|&a| if a <= u32::MAX as Attr { Value::U32(a as u32) } else { Value::U64(a) }).collect())
     }
 
     fn set_data(&mut self, value: &Value) {
         if let Value::List(v) = value {
-            self.palette = v.iter().filter_map(|x| x.as_u32()).collect();
+            self.palette = v.iter().filter_map(|x| x.as_u64()).collect();
             self.shown = None;
             self.sync();
         }

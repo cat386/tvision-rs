@@ -154,6 +154,7 @@ choice_enum! {
         Auto => "auto",
         Colors16 => "16",
         Colors256 => "256",
+        TrueColor => "truecolor",
     }
 }
 
@@ -163,6 +164,7 @@ impl ColorChoice {
             ColorChoice::Auto => None,
             ColorChoice::Colors16 => Some(ColorMode::Ansi16),
             ColorChoice::Colors256 => Some(ColorMode::Xterm256),
+            ColorChoice::TrueColor => Some(ColorMode::TrueColor),
         }
     }
 }
@@ -724,7 +726,7 @@ fn run_dialog(app: &mut Program, s: &Settings, themes: &[(String, Theme)]) -> (u
     let about = d.add(StaticText::new(Rect::default(), ""));
 
     // Цвета терминала.
-    let mut colors = Cluster::radio_buttons(Rect::default(), &[tr("Detect automatically"), tr("16 colors"), tr("256 colors")]);
+    let mut colors = Cluster::radio_buttons(Rect::default(), &[tr("Detect automatically"), tr("16 colors"), tr("256 colors"), "TrueColor (RGB)"]);
     colors.value = s.colors.index();
     let colors_id = d.add(colors);
     let colors_label = d.add(Label::new(Rect::default(), tr("Terminal ~c~olors"), Some(colors_id)));

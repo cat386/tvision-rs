@@ -271,7 +271,7 @@ mod tests {
     use crate::drawbuf::Cell;
     use crate::geometry::Point;
 
-    fn screen(rows: &[&str], attr: u32) -> ScreenBuffer {
+    fn screen(rows: &[&str], attr: crate::Attr) -> ScreenBuffer {
         let w = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0);
         let mut s = ScreenBuffer::new(w, rows.len());
         for (y, r) in rows.iter().enumerate() {

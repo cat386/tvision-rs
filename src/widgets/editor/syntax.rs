@@ -63,7 +63,9 @@ impl SyntaxColors {
             SyntaxKind::Type => self.type_name,
             SyntaxKind::Punctuation => self.punctuation,
         };
-        if color::is_fg256(token) {
+        if color::is_fg_rgb(token) {
+            color::with_fg_rgb(normal, color::fg_rgb(token, &color::VGA_RGB))
+        } else if color::is_fg256(token) {
             color::with_fg256(normal, color::fg256(token))
         } else {
             color::with_fore(normal, color::fore(token))

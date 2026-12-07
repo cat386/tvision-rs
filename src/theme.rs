@@ -20,7 +20,7 @@
 //! * `base` — с какой встроенной палитры начать: `classic`, `gruvbox`,
 //!   `blackwhite`, `monochrome`; в `colors` — только отличия от неё.
 //! * Цвет — `текст/фон`, каждый: имя цвета BIOS (`white`, `lightblue`…),
-//!   номер цвета xterm-256 (`214`) или `#rrggbb` (берётся ближайший из 256).
+//!   номер цвета xterm-256 (`214`) или точный RGB `#rrggbb`.
 //!
 //! Подключение в программе:
 //!
@@ -242,6 +242,8 @@ pub enum Color {
     Bios(u8),
     /// Цвет xterm-256.
     Xterm(u8),
+    /// Точный 24-битный цвет 0xRRGGBB.
+    Rgb(u32),
 }
 
 impl Color {
@@ -251,8 +253,11 @@ impl Color {
             return Ok(Color::Bios(i as u8));
         }
         if let Some(hex) = s.strip_prefix('#') {
-            let v = u32::from_str_radix(hex, 16).ok().filter(|_| hex.len() == 6).ok_or_else(|| format!("«{}»: нужно #rrggbb.", s))?;
-            return Ok(Color::Xterm(rgb_to_xterm(v)));
+            let v = u32::from_str_radix(hex, 16)
+                .ok()
+                .filter(|_| hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+                .ok_or_else(|| format!("«{}»: нужно #rrggbb.", s))?;
+            return Ok(Color::Rgb(v));
         }
         match s.parse::<u16>() {
             Ok(n) if n <= 255 => Ok(Color::Xterm(n as u8)),
@@ -264,12 +269,15 @@ impl Color {
         match self {
             Color::Bios(c) => COLOR_NAMES[(c & 15) as usize].to_string(),
             Color::Xterm(n) => n.to_string(),
+            Color::Rgb(c) => format!("#{:06x}", c & 0xFFFFFF),
         }
     }
 
     /// Цвет текста атрибута.
     pub fn fg_of(a: Attr) -> Color {
-        if is_fg256(a) {
+        if is_fg_rgb(a) {
+            Color::Rgb(fg_rgb(a, &VGA_RGB))
+        } else if is_fg256(a) {
             Color::Xterm(fg256(a))
         } else {
             Color::Bios(fore(a))
@@ -278,7 +286,9 @@ impl Color {
 
     /// Цвет фона атрибута.
     pub fn bg_of(a: Attr) -> Color {
-        if is_bg256(a) {
+        if is_bg_rgb(a) {
+            Color::Rgb(bg_rgb(a, &VGA_RGB))
+        } else if is_bg256(a) {
             Color::Xterm(bg256(a))
         } else {
             Color::Bios(back(a))
@@ -291,10 +301,12 @@ pub fn make_attr(fg: Color, bg: Color) -> Attr {
     let a = match fg {
         Color::Bios(c) => with_fore(0, c),
         Color::Xterm(n) => with_fg256(0, n),
+        Color::Rgb(c) => with_fg_rgb(0, c),
     };
     match bg {
         Color::Bios(c) => with_back(a, c),
         Color::Xterm(n) => with_bg256(a, n),
+        Color::Rgb(c) => with_bg_rgb(a, c),
     }
 }
 
@@ -556,7 +568,7 @@ mod tests {
         assert_eq!(attr_to_text(a), "214/235");
         let m = attr_from_text("yellow/236").unwrap();
         assert_eq!(attr_to_text(m), "yellow/236");
-        assert_eq!(Color::parse("#ff0000").unwrap(), Color::Xterm(196));
+        assert_eq!(Color::parse("#ff0000").unwrap(), Color::Rgb(0xFF0000));
         assert!(attr_from_text("white").is_err());
         assert!(attr_from_text("white/фиолетовый").is_err());
         // Все цвета обеих встроенных палитр переживают запись текстом.

@@ -7,7 +7,7 @@
 //! 0 чёрный, 1 синий, 2 зелёный, 3 бирюзовый, 4 красный, 5 малиновый,
 //! 6 коричневый, 7 светло-серый, 8–15 — их яркие варианты.
 //!
-//! Здесь атрибут — 32-битное число ([`Attr`]), в котором байт BIOS остался
+//! Здесь атрибут — 64-битное число ([`Attr`]). Для BIOS/256 цветов байт BIOS остался
 //! на своём месте, а выше добавлены цвета из **256-цветной палитры xterm**
 //! (как `TColorAttr` с `TColorXTerm` в magiblot/tvision):
 //!
@@ -39,18 +39,23 @@
 //! `Program::palette`), которая уже содержит атрибуты — в том числе
 //! 256-цветные. Подробнее — в [`crate::DrawCtx::map_color`].
 
+// RGB использует отдельную упаковку; доступ к каналам — через публичные
+// fore/back, fg256/bg256, fg_rgb/bg_rgb. Прежние Attr сохраняют значения.
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// Атрибут ячейки: байт BIOS (фон << 4 | текст) плюс, по желанию, номера
 /// цветов xterm-256 (см. описание модуля). Аналог `TColorAttr`.
-pub type Attr = u32;
+pub type Attr = u64;
 
-/// Пара атрибутов: младшие 32 бита — обычный цвет, старшие — цвет
+/// Пара атрибутов: младшие 64 бита — обычный цвет, старшие — цвет
 /// подсвеченного текста между `~...~`. Аналог `TAttrPair`.
 ///
 /// Для совместимости `DrawBuffer::move_cstr` понимает и старую 16-битную
 /// запись пары BIOS: `0x7470` = обычный `0x70`, подсветка `0x74`.
-pub type AttrPair = u64;
+pub type AttrPair = u128;
+
+mod rgb;
+pub use rgb::{is_bg_rgb, is_fg_rgb, rgb, with_bg_rgb, with_fg_rgb};
 
 /// Флаг: цвет текста задан номером xterm-256 (биты 8–15).
 pub const FG_256: Attr = 1 << 24;
@@ -58,7 +63,7 @@ pub const FG_256: Attr = 1 << 24;
 pub const BG_256: Attr = 1 << 25;
 
 /// Подчёркивание текста (например, диагностика Editor).
-pub const UNDERLINE: Attr = 1 << 26;
+pub const UNDERLINE: Attr = 1 << 60;
 
 /// Атрибут ошибки палитры (мигающий белый на красном в оригинале).
 pub const ERROR_ATTR: Attr = 0xCF;
@@ -89,21 +94,33 @@ pub const fn attr256(fg: u8, bg: u8) -> Attr {
 
 /// Тот же атрибут с цветом текста xterm `fg` (фон не меняется).
 pub const fn with_fg256(a: Attr, fg: u8) -> Attr {
+    if rgb::is_extended(a) {
+        return rgb::set_fg(a, fg as u32, rgb::FG_INDEX);
+    }
     (a & !(0xFF << 8) & !0x0F) | FG_256 | ((fg as Attr) << 8) | xterm_to_bios(fg) as Attr
 }
 
 /// Тот же атрибут с цветом фона xterm `bg` (текст не меняется).
 pub const fn with_bg256(a: Attr, bg: u8) -> Attr {
+    if rgb::is_extended(a) {
+        return rgb::set_bg(a, bg as u32, rgb::BG_INDEX);
+    }
     (a & !(0xFF << 16) & !0xF0) | BG_256 | ((bg as Attr) << 16) | ((xterm_to_bios(bg) as Attr) << 4)
 }
 
 /// Тот же атрибут с цветом текста BIOS `fg` (0–15); флаг xterm снимается.
 pub const fn with_fore(a: Attr, fg: u8) -> Attr {
+    if rgb::is_extended(a) {
+        return rgb::set_fg(a, (fg & 15) as u32, 0);
+    }
     (a & !(0xFF << 8) & !FG_256 & !0x0F) | (fg & 0x0F) as Attr
 }
 
 /// Тот же атрибут с цветом фона BIOS `bg` (0–15); флаг xterm снимается.
 pub const fn with_back(a: Attr, bg: u8) -> Attr {
+    if rgb::is_extended(a) {
+        return rgb::set_bg(a, (bg & 15) as u32, 0);
+    }
     (a & !(0xFF << 16) & !BG_256 & !0xF0) | (((bg & 0x0F) as Attr) << 4)
 }
 
@@ -114,32 +131,62 @@ pub const fn rgb256(fg: u32, bg: u32) -> Attr {
 
 /// Цвет текста BIOS (0–15). Для 256-цветного текста — ближайший цвет BIOS.
 pub const fn fore(a: Attr) -> u8 {
+    if rgb::is_extended(a) {
+        return if is_fg_rgb(a) {
+            rgb_to_bios(rgb::fg(a))
+        } else if is_fg256(a) {
+            xterm_to_bios(rgb::fg(a) as u8)
+        } else {
+            (rgb::fg(a) & 15) as u8
+        };
+    }
     (a & 0x0F) as u8
 }
 
 /// Цвет фона BIOS (0–15). Для 256-цветного фона — ближайший цвет BIOS.
 pub const fn back(a: Attr) -> u8 {
+    if rgb::is_extended(a) {
+        return if is_bg_rgb(a) {
+            rgb_to_bios(rgb::bg(a))
+        } else if is_bg256(a) {
+            xterm_to_bios(rgb::bg(a) as u8)
+        } else {
+            (rgb::bg(a) & 15) as u8
+        };
+    }
     ((a >> 4) & 0x0F) as u8
 }
 
 /// Байт BIOS атрибута (то, что увидит 16-цветный терминал).
 pub const fn bios(a: Attr) -> u8 {
-    (a & 0xFF) as u8
+    fore(a) | (back(a) << 4)
 }
 
 /// Задан ли текст номером xterm-256.
 pub const fn is_fg256(a: Attr) -> bool {
+    if rgb::is_extended(a) {
+        return a & rgb::FG_INDEX != 0;
+    }
     a & FG_256 != 0
 }
 
 /// Задан ли фон номером xterm-256.
 pub const fn is_bg256(a: Attr) -> bool {
+    if rgb::is_extended(a) {
+        return a & rgb::BG_INDEX != 0;
+    }
     a & BG_256 != 0
 }
 
 /// Номер цвета текста в палитре xterm-256 (для цвета BIOS — 0–15 в
 /// порядке ANSI).
 pub const fn fg256(a: Attr) -> u8 {
+    if is_fg_rgb(a) {
+        return rgb_to_xterm(rgb::fg(a));
+    }
+    if rgb::is_extended(a) && is_fg256(a) {
+        return rgb::fg(a) as u8;
+    }
     if is_fg256(a) {
         ((a >> 8) & 0xFF) as u8
     } else {
@@ -149,6 +196,12 @@ pub const fn fg256(a: Attr) -> u8 {
 
 /// Номер цвета фона в палитре xterm-256 (для цвета BIOS — 0–15 в порядке ANSI).
 pub const fn bg256(a: Attr) -> u8 {
+    if is_bg_rgb(a) {
+        return rgb_to_xterm(rgb::bg(a));
+    }
+    if rgb::is_extended(a) && is_bg256(a) {
+        return rgb::bg(a) as u8;
+    }
     if is_bg256(a) {
         ((a >> 16) & 0xFF) as u8
     } else {
@@ -248,7 +301,11 @@ pub const fn xterm_to_bios(idx: u8) -> u8 {
     if idx < 16 {
         return ansi_to_bios(idx);
     }
-    let rgb = xterm_rgb(idx);
+    rgb_to_bios(xterm_rgb(idx))
+}
+
+/// Ближайший цвет BIOS к RGB (используется при откате к 16 цветам).
+pub const fn rgb_to_bios(rgb: u32) -> u8 {
     let mut best = 0;
     let mut best_d = u32::MAX;
     let mut i = 0;
@@ -279,6 +336,9 @@ pub const fn contrast256(idx: u8) -> u8 {
 /// ими рисуются цвета BIOS и номера xterm 0–15. Нужна графическим
 /// «экранам» (tvision-gui).
 pub const fn fg_rgb(a: Attr, base: &[u32; 16]) -> u32 {
+    if is_fg_rgb(a) {
+        return rgb::fg(a);
+    }
     let i = fg256(a);
     if i < 16 {
         base[ansi_to_bios(i) as usize]
@@ -289,6 +349,9 @@ pub const fn fg_rgb(a: Attr, base: &[u32; 16]) -> u32 {
 
 /// Цвет фона атрибута в RGB (см. [`fg_rgb`]).
 pub const fn bg_rgb(a: Attr, base: &[u32; 16]) -> u32 {
+    if is_bg_rgb(a) {
+        return rgb::bg(a);
+    }
     let i = bg256(a);
     if i < 16 {
         base[ansi_to_bios(i) as usize]
@@ -299,7 +362,7 @@ pub const fn bg_rgb(a: Attr, base: &[u32; 16]) -> u32 {
 
 /// Атрибут, сведённый к 16 цветам BIOS (флаги xterm сброшены).
 pub const fn to_bios(a: Attr) -> Attr {
-    a & 0xFF
+    bios(a) as Attr
 }
 
 /// Тот же атрибут с чуть отличающимся фоном — для «зебры» в таблицах и
@@ -307,8 +370,14 @@ pub const fn to_bios(a: Attr) -> Attr {
 /// для фона xterm берётся соседний более светлый (или, у светлых, более
 /// тёмный) цвет.
 pub const fn shade_bg(a: Attr) -> Attr {
+    if is_bg_rgb(a) {
+        let c = rgb::bg(a);
+        let (r, g, b) = ((c >> 16) & 255, (c >> 8) & 255, c & 255);
+        let light = r + g + b > 480;
+        return with_bg_rgb(a, (shade_step(r, light) << 16) | (shade_step(g, light) << 8) | shade_step(b, light));
+    }
     if !is_bg256(a) {
-        return a ^ 0x80;
+        return with_back(a, back(a) ^ 8);
     }
     let i = bg256(a);
     let n = if i < 16 {
@@ -350,7 +419,7 @@ const fn shade_step(v: u32, light: bool) -> u32 {
 
 /// Собрать пару атрибутов (обычный, подсветка) для `move_cstr`.
 pub const fn pair(normal: Attr, highlight: Attr) -> AttrPair {
-    normal as AttrPair | ((highlight as AttrPair) << 32)
+    normal as AttrPair | ((highlight as AttrPair) << 64)
 }
 
 /// Разобрать пару атрибутов: (обычный, подсветка). Понимает и старую
@@ -359,7 +428,7 @@ pub const fn unpair(p: AttrPair) -> (Attr, Attr) {
     if p <= 0xFFFF {
         ((p & 0xFF) as Attr, (p >> 8) as Attr)
     } else {
-        ((p & 0xFFFF_FFFF) as Attr, (p >> 32) as Attr)
+        (p as Attr, (p >> 64) as Attr)
     }
 }
 
@@ -386,9 +455,11 @@ pub enum ColorMode {
     /// 256 цветов: цвета xterm выводятся как `ESC[38;5;Nm` / `ESC[48;5;Nm`,
     /// цвета BIOS — как раньше (цветами темы терминала).
     Xterm256,
+    /// RGB: ESC[38;2;r;g;bm / ESC[48;2;r;g;bm; индексные цвета сохраняются.
+    TrueColor,
 }
 
-/// 0 — определять автоматически, 1 — 16 цветов, 2 — 256 цветов.
+/// 0 — автоматически, 1 — 16, 2 — 256, 3 — TrueColor.
 static COLOR_MODE: AtomicU8 = AtomicU8::new(0);
 
 /// Задать режим цвета для всех терминалов программы (`None` — определять
@@ -399,6 +470,7 @@ pub fn set_color_mode(mode: Option<ColorMode>) {
         None => 0,
         Some(ColorMode::Ansi16) => 1,
         Some(ColorMode::Xterm256) => 2,
+        Some(ColorMode::TrueColor) => 3,
     };
     COLOR_MODE.store(v, Ordering::Relaxed);
 }
@@ -409,15 +481,16 @@ pub fn color_mode() -> ColorMode {
     match COLOR_MODE.load(Ordering::Relaxed) {
         1 => ColorMode::Ansi16,
         2 => ColorMode::Xterm256,
+        3 => ColorMode::TrueColor,
         _ => detect_color_mode(),
     }
 }
 
-/// Определить, умеет ли терминал 256 цветов, по переменным окружения.
+/// Определить режим 16/256/TrueColor по переменным окружения.
 ///
-/// 1. `TVISION_COLORS=16` или `256` — явный выбор пользователя;
-/// 2. `COLORTERM=truecolor|24bit`, `TERM=*256color*|*direct*`, Windows
-///    Terminal (`WT_SESSION`), известные `TERM_PROGRAM` — 256 цветов;
+/// 1. `TVISION_COLORS=16`, `256` или `truecolor` — явный выбор;
+/// 2. `COLORTERM=truecolor|24bit`, `TERM=*direct*`, WT_SESSION и известные
+///    TERM_PROGRAM — TrueColor; `TERM=*256color*`, Apple Terminal — 256;
 /// 3. `TERM=linux|dumb|vt*|cons25|ansi|screen|…` без «256» — 16 цветов;
 /// 4. иначе (в том числе консоль Windows 10+) — 256 цветов.
 pub fn detect_color_mode() -> ColorMode {
@@ -429,13 +502,17 @@ pub fn detect_color_mode() -> ColorMode {
 pub fn color_mode_from(forced: &str, colorterm: &str, term: &str, wt: bool, term_program: &str) -> ColorMode {
     match forced.trim() {
         "16" | "8" | "ansi16" => return ColorMode::Ansi16,
-        "256" | "xterm256" | "truecolor" | "24bit" => return ColorMode::Xterm256,
+        "256" | "xterm256" => return ColorMode::Xterm256,
+        "truecolor" | "24bit" | "24" => return ColorMode::TrueColor,
         _ => {}
     }
-    if colorterm == "truecolor" || colorterm == "24bit" || term.contains("256") || term.contains("direct") || wt {
-        return ColorMode::Xterm256;
+    if colorterm == "truecolor" || colorterm == "24bit" || term.contains("direct") || wt {
+        return ColorMode::TrueColor;
     }
-    if ["iterm.app", "apple_terminal", "vscode", "wezterm", "hyper", "tabby"].contains(&term_program) {
+    if ["iterm.app", "vscode", "wezterm", "hyper", "tabby"].contains(&term_program) {
+        return ColorMode::TrueColor;
+    }
+    if term.contains("256") || term_program == "apple_terminal" {
         return ColorMode::Xterm256;
     }
     let limited = ["linux", "dumb", "cons25", "ansi", "screen", "sun", "pcansi", "cygwin", "mach"];
@@ -466,10 +543,10 @@ pub fn remap(palette: &[Attr], map: &[u8; 16]) -> Vec<Attr> {
         .iter()
         .map(|&a| {
             let mut r = a;
-            if !is_fg256(a) {
+            if !is_fg256(a) && !is_fg_rgb(a) {
                 r = with_fg256(r, map[fore(a) as usize]);
             }
-            if !is_bg256(a) {
+            if !is_bg256(a) && !is_bg_rgb(a) {
                 r = with_bg256(r, map[back(a) as usize]);
             }
             r
@@ -852,12 +929,12 @@ mod tests {
     fn detect_mode() {
         use ColorMode::*;
         assert_eq!(color_mode_from("", "", "xterm-256color", false, ""), Xterm256);
-        assert_eq!(color_mode_from("", "truecolor", "xterm", false, ""), Xterm256);
+        assert_eq!(color_mode_from("", "truecolor", "xterm", false, ""), TrueColor);
         assert_eq!(color_mode_from("", "", "linux", false, ""), Ansi16);
         assert_eq!(color_mode_from("", "", "screen", false, ""), Ansi16);
         assert_eq!(color_mode_from("", "", "screen-256color", false, ""), Xterm256);
         assert_eq!(color_mode_from("", "", "vt100", false, ""), Ansi16);
-        assert_eq!(color_mode_from("", "", "", true, ""), Xterm256); // Windows Terminal
+        assert_eq!(color_mode_from("", "", "", true, ""), TrueColor); // Windows Terminal
         assert_eq!(color_mode_from("", "", "", false, ""), Xterm256); // консоль Windows 10+
         assert_eq!(color_mode_from("16", "truecolor", "xterm-256color", false, ""), Ansi16);
         assert_eq!(color_mode_from("256", "", "linux", false, ""), Xterm256);

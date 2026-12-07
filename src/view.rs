@@ -236,6 +236,8 @@ pub enum Value {
     Str(String),
     /// Битовая маска / номер (флажки `CheckBoxes`, переключатели `RadioButtons`).
     U32(u32),
+    /// Беззнаковое 64-битное значение (например, полный RGB Attr).
+    U64(u64),
     /// Номер элемента (список `ListBox`).
     Int(i64),
     /// Список значений (группа элементов).
@@ -243,6 +245,13 @@ pub enum Value {
 }
 
 impl Value {
+    pub fn as_u64(&self) -> Option<u64> {
+        match self {
+            Value::U64(n) => Some(*n),
+            Value::U32(n) => Some(*n as u64),
+            _ => None,
+        }
+    }
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Value::Str(s) => Some(s),
@@ -901,7 +910,7 @@ impl<'a> DrawCtx<'a> {
         // У 256-цветной палитры (фон рабочего стола — цвет xterm) тень тоже
         // 256-цветная: чёрный фон терминала мог бы оказаться светлее стола.
         let attr = match self.app_palette.first() {
-            Some(&d) if crate::color::is_bg256(d) => crate::color::SHADOW_ATTR_256,
+            Some(&d) if crate::color::is_bg256(d) || crate::color::is_bg_rgb(d) => crate::color::SHADOW_ATTR_256,
             _ => SHADOW_ATTR,
         };
         let right = Rect::new(r.b.x, r.a.y + 1, r.b.x + 2, r.b.y + 1);

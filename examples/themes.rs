@@ -168,7 +168,7 @@ mod tests {
             assert!(names.contains(&n), "нет темы «{}»: {:?}", n, names);
         }
         // Темы различаются.
-        let pals: Vec<&Vec<u32>> = ok.iter().map(|(_, t)| &t.palette).collect();
+        let pals: Vec<&Vec<Attr>> = ok.iter().map(|(_, t)| &t.palette).collect();
         for i in 0..pals.len() {
             for j in i + 1..pals.len() {
                 assert_ne!(pals[i], pals[j], "{} и {}", names[i], names[j]);

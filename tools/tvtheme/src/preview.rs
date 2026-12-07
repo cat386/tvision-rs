@@ -176,7 +176,7 @@ mod tests {
             assert!(s.contains(w), "нет «{}»:\n{}", w, s);
         }
         // Цвета — из темы: найдём клетку рабочего стола и кнопки OK.
-        let cells: Vec<(char, u32)> = app.screen().cells.iter().map(|c| (c.ch, c.attr)).collect();
+        let cells: Vec<(char, Attr)> = app.screen().cells.iter().map(|c| (c.ch, c.attr)).collect();
         assert!(cells.iter().any(|&(ch, a)| ch == '░' && a == attr_from_text("red/green").unwrap()), "рабочий стол в цветах темы");
         assert!(cells.iter().any(|&(ch, a)| ch == 'O' && a == attr_from_text("yellow/magenta").unwrap()), "кнопка по умолчанию в цветах темы");
     }

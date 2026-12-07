@@ -130,18 +130,24 @@ impl AnsiWriter {
 /// xterm-256 в режиме [`ColorMode::Xterm256`] выводятся как `38;5;N` /
 /// `48;5;N`, в режиме [`ColorMode::Ansi16`] — ближайшим цветом BIOS.
 pub fn push_sgr(out: &mut String, a: Attr, mode: ColorMode) {
-    let x256 = mode == ColorMode::Xterm256;
+    let x256 = mode != ColorMode::Ansi16;
     out.push_str("\x1b[0;");
     if a & crate::color::UNDERLINE != 0 {
         out.push_str("4;");
     }
-    if x256 && is_fg256(a) {
+    if mode == ColorMode::TrueColor && crate::color::is_fg_rgb(a) {
+        let c = crate::color::fg_rgb(a, &crate::color::VGA_RGB);
+        let _ = write!(out, "38;2;{};{};{}", (c >> 16) & 255, (c >> 8) & 255, c & 255);
+    } else if x256 && (is_fg256(a) || crate::color::is_fg_rgb(a)) {
         let _ = write!(out, "38;5;{}", fg256(a));
     } else {
         let fg = bios_to_ansi(fore(a));
         let _ = write!(out, "{}", if fg < 8 { 30 + fg as u32 } else { 90 + (fg - 8) as u32 });
     }
-    if x256 && is_bg256(a) {
+    if mode == ColorMode::TrueColor && crate::color::is_bg_rgb(a) {
+        let c = crate::color::bg_rgb(a, &crate::color::VGA_RGB);
+        let _ = write!(out, ";48;2;{};{};{}m", (c >> 16) & 255, (c >> 8) & 255, c & 255);
+    } else if x256 && (is_bg256(a) || crate::color::is_bg_rgb(a)) {
         let _ = write!(out, ";48;5;{}m", bg256(a));
     } else {
         let bg = bios_to_ansi(back(a));
