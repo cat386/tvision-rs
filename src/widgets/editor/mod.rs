@@ -22,6 +22,8 @@ mod file;
 mod keys;
 mod memo;
 mod motion;
+mod rust_syntax;
+mod syntax;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -32,4 +34,6 @@ pub use commands::ec;
 pub use dialogs::{display_width, find_dialog, replace_dialog};
 pub use file::{absolute, FileEditor, LineEnding, MAX_FILE_SIZE, MAX_UNDO, UNTITLED};
 pub use memo::Memo;
+pub use rust_syntax::RustHighlighter;
+pub use syntax::{Diagnostic, DiagnosticSeverity, HighlightLine, SyntaxColors, SyntaxHighlighter, SyntaxKind, SyntaxSpan};
 pub use window::{EditWindow, Indicator};

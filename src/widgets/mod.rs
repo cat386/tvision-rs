@@ -62,7 +62,10 @@ pub use datepicker::{
 pub use desktop::Desktop;
 pub use dialog::{Dialog, DialogPalette};
 pub use diffview::{diff_lines, diff_right_x, DiffColors, DiffKind, DiffRow, DiffView, DEFAULT_DIFF_COLORS, DIFF_MAX_CELLS, DIFF_VIEW_PALETTE};
-pub use editor::{ef, EditWindow, Editor, FileEditor, Indicator, LineEnding, Memo, Pos};
+pub use editor::{
+    ef, Diagnostic, DiagnosticSeverity, EditWindow, Editor, FileEditor, HighlightLine, Indicator, LineEnding, Memo, Pos, RustHighlighter,
+    SyntaxColors, SyntaxHighlighter, SyntaxKind, SyntaxSpan,
+};
 pub use filedlg::{cd, current_drive, fd, root_of, ChDirDialog, DirListBox, DriveDialog, FileDialog, FileEntry, FileInfoPane, FileList};
 pub use filepanel::{
     available_roots, class_by_name, format_size_full, format_size_short, format_time_full, format_time_short, glob_match, DualPanel, FileClass,

@@ -132,6 +132,9 @@ impl AnsiWriter {
 pub fn push_sgr(out: &mut String, a: Attr, mode: ColorMode) {
     let x256 = mode == ColorMode::Xterm256;
     out.push_str("\x1b[0;");
+    if a & crate::color::UNDERLINE != 0 {
+        out.push_str("4;");
+    }
     if x256 && is_fg256(a) {
         let _ = write!(out, "38;5;{}", fg256(a));
     } else {

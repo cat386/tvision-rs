@@ -21,6 +21,7 @@ impl Editor {
             let li = (self.delta.y + row) as usize;
             if li < self.lines.len() {
                 let line = &self.lines[li];
+                let syntax = self.syntax_line(li);
                 let mut x = 0usize;
                 let dx = self.delta.x.max(0) as usize;
                 // Цвет хвоста строки: выделение, переходящее на следующую строку.
@@ -30,11 +31,16 @@ impl Editor {
                     let c = line[ci];
                     let cluster: String = line[range].iter().collect();
                     let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width(&cluster).max(1) };
-                    let attr = if in_sel(ci) { selected } else { normal };
                     // Видимая часть символа на экране: [x, x + cw) ∩ [dx, dx + w).
                     let vis_a = x.max(dx);
                     let vis_b = (x + cw).min(dx + w);
                     if vis_a < vis_b {
+                        let attr = if in_sel(ci) {
+                            selected
+                        } else {
+                            syntax.iter().find(|s| s.start <= ci && ci < s.end).map_or(normal, |s| self.syntax_colors.apply(normal, s.kind))
+                        };
+                        let attr = self.diagnostic_color(Pos::new(li, ci), attr, in_sel(ci));
                         if c == '\t' || vis_b - vis_a < cw {
                             // Табуляция или широкий символ, обрезанный краем, — пробелы.
                             b.move_char(vis_a - dx, ' ', attr, vis_b - vis_a);
@@ -46,6 +52,10 @@ impl Editor {
                     if x >= dx + w {
                         break;
                     }
+                }
+                let eol = Pos::new(li, line.len());
+                if self.diagnostic_at(eol).is_some() && x >= dx && x - dx < w {
+                    b.move_char(x - dx, ' ', self.diagnostic_color(eol, normal, false), 1);
                 }
                 // Выделенный перевод строки показываем одной клеткой.
                 if let Some((a, bnd)) = sel {

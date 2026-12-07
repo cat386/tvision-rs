@@ -109,6 +109,11 @@ pub struct Editor {
     pub(super) goal_x: Option<usize>,
     /// Палитра (у `Memo` — своя).
     pub palette: &'static [u8],
+    pub syntax_colors: super::SyntaxColors,
+    pub(super) highlighter: Option<Box<dyn super::SyntaxHighlighter>>,
+    pub(super) syntax_cache: std::cell::RefCell<super::syntax::SyntaxCache>,
+    pub(super) revision: u64,
+    pub(super) diagnostics: Vec<super::Diagnostic>,
 }
 
 impl Editor {
@@ -142,6 +147,11 @@ impl Editor {
             last_sync: None,
             goal_x: None,
             palette: palettes::EDITOR,
+            syntax_colors: super::SyntaxColors::default(),
+            highlighter: None,
+            syntax_cache: Default::default(),
+            revision: 0,
+            diagnostics: Vec::new(),
         }
     }
 
@@ -163,6 +173,7 @@ impl Editor {
 
     /// Заменить весь текст (сбрасывает отмену и флаг изменения).
     pub fn set_text(&mut self, s: &str) {
+        self.text_changed(0);
         self.lines = split_lines(s);
         self.cur = Pos::default();
         self.anchor = None;

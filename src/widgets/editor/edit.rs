@@ -14,6 +14,7 @@ impl Editor {
     /// Вставляет текст в позицию, возвращает позицию после вставки.
     fn raw_insert(&mut self, at: Pos, text: &str) -> Pos {
         let at = self.clamp(at);
+        self.text_changed(at.line);
         let tail: Vec<char> = self.lines[at.line].split_off(at.col);
         let mut line = at.line;
         let mut parts = text.split('\n');
@@ -32,6 +33,7 @@ impl Editor {
     /// Удаляет текст между позициями, возвращает удалённое.
     fn raw_delete(&mut self, a: Pos, b: Pos) -> String {
         let (a, b) = (self.clamp(min(a, b)), self.clamp(max(a, b)));
+        self.text_changed(a.line);
         let removed = self.text_range(a, b);
         let tail: Vec<char> = self.lines[b.line][b.col..].to_vec();
         self.lines[a.line].truncate(a.col);

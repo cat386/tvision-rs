@@ -222,9 +222,11 @@ impl ScreenBuffer {
             let mut x = 0;
             while x < self.width {
                 let color = fg(self.get(x, y).attr);
+                let underlined = self.get(x, y).attr & crate::color::UNDERLINE != 0;
+                let decoration = if underlined { " text-decoration=\"underline\"" } else { "" };
                 let (mut xs, mut text) = (String::new(), String::new());
                 let mut x2 = x;
-                while x2 < self.width && fg(self.get(x2, y).attr) == color {
+                while x2 < self.width && fg(self.get(x2, y).attr) == color && (self.get(x2, y).attr & crate::color::UNDERLINE != 0) == underlined {
                     let c = self.get(x2, y);
                     let wide = x2 + 1 < self.width && self.get(x2 + 1, y).is_wide_tail();
                     if let Some(g) = &c.grapheme {
@@ -235,7 +237,7 @@ impl ScreenBuffer {
                         }
                         let _ = writeln!(
                             out,
-                            "<text y=\"{}\" x=\"{cx}\" fill=\"{color}\" text-anchor=\"middle\" xml:space=\"preserve\">{cluster}</text>",
+                            "<text y=\"{}\" x=\"{cx}\" fill=\"{color}\" text-anchor=\"middle\" xml:space=\"preserve\"{decoration}>{cluster}</text>",
                             y as f32 * CH + 13.5
                         );
                     } else if c.ch != ' ' && !c.is_wide_tail() && joints(c.ch).is_none() && block(c.ch).is_none() {
@@ -251,7 +253,7 @@ impl ScreenBuffer {
                 if !text.is_empty() {
                     let _ = writeln!(
                         out,
-                        "<text y=\"{}\" x=\"{xs}\" fill=\"{color}\" text-anchor=\"middle\" xml:space=\"preserve\">{text}</text>",
+                        "<text y=\"{}\" x=\"{xs}\" fill=\"{color}\" text-anchor=\"middle\" xml:space=\"preserve\"{decoration}>{text}</text>",
                         y as f32 * CH + 13.5
                     );
                 }
