@@ -1079,8 +1079,8 @@ impl Layout {
                 };
                 let (cx, cw) = offsets(&cols, inner.b.x - inner.a.x, self.spacing.x);
                 let (ry, rh) = offsets(&rows, inner.b.y - inner.a.y, self.spacing.y);
-                for i in 0..self.items.len() {
-                    if ms[i].hidden {
+                for (i, measured) in ms.iter().enumerate().take(self.items.len()) {
+                    if measured.hidden {
                         continue;
                     }
                     let (r0, c0, rs, cs) = self.cells[i];
@@ -1089,8 +1089,8 @@ impl Layout {
                     let y = ry[r0];
                     let h = ry[r0 + rs - 1] + rh[r0 + rs - 1] - y;
                     let it = &self.items[i];
-                    let (sw, ox) = fit(&ms[i].x, w, it.halign);
-                    let (sh, oy) = fit(&ms[i].y, h, it.valign);
+                    let (sw, ox) = fit(&measured.x, w, it.halign);
+                    let (sh, oy) = fit(&measured.y, h, it.valign);
                     let b = Rect::new(inner.a.x + x + ox, inner.a.y + y + oy, inner.a.x + x + ox + sw, inner.a.y + y + oy + sh);
                     Self::place_item(&mut self.items[i], b, out);
                 }

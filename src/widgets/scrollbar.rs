@@ -191,12 +191,10 @@ impl View for ScrollBar {
                         let v = (((pos - 1) as i64 * (self.max - self.min) as i64 + (span / 2) as i64) / span as i64) as i32 + self.min;
                         self.set_value_notify(v, ctx);
                     }
-                    Some(part) if is_auto => {
+                    Some(part) if is_auto && self.part_at(p.x, p.y) == Some(part) => {
                         // Автоповтор, пока мышь над той же частью.
-                        if self.part_at(p.x, p.y) == Some(part) {
-                            let d = self.step(part);
-                            self.set_value_notify(self.value + d, ctx);
-                        }
+                        let d = self.step(part);
+                        self.set_value_notify(self.value + d, ctx);
                     }
                     _ => {}
                 }
