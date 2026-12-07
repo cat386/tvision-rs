@@ -8,7 +8,7 @@ pub fn palette_items() -> Vec<String> {
         "▤ Строка (HBox)".into(),
         "▥ Столбец (VBox)".into(),
         "▦ Сетка (Grid)".into(),
-        "☰ Форма (Form))".into(),
+        "☰ Форма (Form)".into(),
         "↔ Пружина (stretch)".into(),
         "· Промежуток (space)".into(),
     ];

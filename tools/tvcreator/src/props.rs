@@ -51,9 +51,6 @@ fn yes(b: bool) -> &'static str {
 /// Пределы чисел ползунка.
 const NUM: i64 = 1_000_000_000;
 
-/// Предел записей и байт журнала.
-const LOG_MAX: i64 = 1_000_000_000;
-
 const ALIGN: [&str; 4] = ["заполнить", "в начало", "по центру", "в конец"];
 
 fn align_name(a: Alignment) -> &'static str {

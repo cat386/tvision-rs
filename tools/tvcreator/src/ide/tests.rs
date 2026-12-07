@@ -304,8 +304,12 @@ fn lines_on_canvas() {
     assert!(palette_items().iter().any(|t| t.contains("Линия (Line)")));
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("forms/props.tvui");
     let doc = FormDoc::load(&path).unwrap();
-    let mut app = Program::new(Box::new(HeadlessBackend::new(120, 40)), Some(menu()), Some(status()));
-    let _ide = Ide::new(&mut app, doc, Some(path));
+    // С учётом боковых панелей и разделителей форма должна помещаться целиком.
+    let mut app = Program::new(Box::new(HeadlessBackend::new(140, 40)), Some(menu()), Some(status()));
+    let ide = Ide::new(&mut app, doc, Some(path));
+    let canvas = app.find::<Canvas>(ide.ids.2).unwrap();
+    let form_width = canvas.built.as_ref().unwrap().group().vs.size.x;
+    assert!(canvas.vs.size.x >= crate::canvas::FORM_OFFSET.x + form_width);
     app.redraw();
     let s = app.screen_text();
     // Форма на холсте неактивна — рамка одинарная: ├───┬───┤.

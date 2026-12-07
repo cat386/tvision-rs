@@ -33,6 +33,9 @@ use tvision::layout::Alignment;
 /// Версия формата файла.
 pub const FORMAT_VERSION: i64 = 1;
 
+/// Общий предел записей и байт журнала для файла и редактора свойств.
+pub(crate) const LOG_MAX: i64 = 1_000_000_000;
+
 // ----------------------------------------------------------------------
 // Типы
 // ----------------------------------------------------------------------
@@ -1003,6 +1006,10 @@ fn node_from_json(j: &Json) -> Result<Node, String> {
         if let Some(v) = int("max_bytes") {
             w.max_bytes = v.max(1);
         }
+        if kind == WidgetKind::LogView {
+            w.max = w.max.clamp(1, LOG_MAX);
+            w.max_bytes = w.max_bytes.clamp(1, LOG_MAX);
+        }
         let flag = |k: &str| j.get(k).and_then(Json::as_bool).unwrap_or(false);
         w.vertical = flag("vertical");
         w.double = flag("double");
@@ -1145,6 +1152,21 @@ mod tests {
         ok.default = true;
         d.insert(&row, Node::widget(ok));
         d
+    }
+
+    #[test]
+    fn log_limits_from_file() {
+        for (limit, expected) in [(-1, 1), (0, 1), (1, 1), (4096, 4096), (i64::MAX, 1_000_000_000)] {
+            let text = format!(
+                r#"{{"tvcreator": 1, "layout": {{"type": "vbox", "items": [
+                    {{"type": "log", "name": "events", "max": {limit}, "max_bytes": {limit}}}
+                ]}}}}"#
+            );
+            let doc = FormDoc::parse(&text).unwrap();
+            let w = doc.widgets()[0];
+            assert_eq!((w.max, w.max_bytes), (expected, expected), "предел из файла: {limit}");
+            assert_eq!(FormDoc::parse(&doc.to_text()).unwrap(), doc);
+        }
     }
 
     #[test]
