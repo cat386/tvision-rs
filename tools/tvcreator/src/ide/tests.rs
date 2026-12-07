@@ -1,6 +1,7 @@
 //! Тесты среды.
 
 use super::*;
+use tvision::event::MB_LEFT;
 use tvision::platform::HeadlessBackend;
 
 fn ide_with(keys: &[KeyEvent]) -> (Program, Ide) {
@@ -356,4 +357,68 @@ fn icons_in_palette_and_tree() {
     {
         assert!(s.contains(w), "нет «{}»:\n{}", w, s);
     }
+}
+
+/// Высоты палитры и дерева объектов и положение разделителя между ними.
+fn split_state(app: &Program, ide: &Ide) -> (i32, i32, i32) {
+    let w = app.find::<MainWindow>(ide.window).unwrap();
+    let h = |id| w.win.group.child(id).unwrap().vs().size.y;
+    let pos = w.win.group.find::<Splitter>(w.splitter).unwrap().position();
+    (h(w.palette), h(w.tree), pos)
+}
+
+#[test]
+fn splitter_between_palette_and_tree() {
+    let (mut app, ide) = ide_with(&[]);
+    let (pal, tree, pos) = split_state(&app, &ide);
+    assert!(pal > 0 && tree > 0, "{pal} {tree}");
+    // Экранная строка разделителя: строка меню + верх окна + положение в окне.
+    let origin = app.find::<MainWindow>(ide.window).unwrap().win.group.vs.origin;
+    let row = 1 + origin.y + pos;
+    let x = 1 + origin.x + 5;
+    app.redraw();
+    assert_eq!(app.screen().line_text(row as usize).chars().nth(x as usize), Some('─'), "{}", app.screen_text());
+    let mouse = |app: &mut Program, ev: fn(MouseEvent) -> Event, y: i32, double: bool| {
+        let m = MouseEvent { pos: Point::new(x, y), buttons: MB_LEFT, double, ..Default::default() };
+        app.handle(ev(m), None);
+    };
+
+    // Мышью — на 4 строки вниз: палитра выше, дерево ниже на 4.
+    mouse(&mut app, Event::MouseDown, row, false);
+    mouse(&mut app, Event::MouseMove, row + 4, false);
+    mouse(&mut app, Event::MouseUp, row + 4, false);
+    assert_eq!(split_state(&app, &ide), (pal + 4, tree - 4, pos + 4));
+
+    // Alt+↑ — на строку вверх (фокус в палитре).
+    app.handle(Event::KeyDown(SPLIT_UP), None);
+    assert_eq!(split_state(&app, &ide), (pal + 3, tree - 3, pos + 3));
+
+    // Не меньше SPLIT_MIN строк у дерева.
+    mouse(&mut app, Event::MouseDown, row + 3, false);
+    mouse(&mut app, Event::MouseMove, row + 100, false);
+    mouse(&mut app, Event::MouseUp, row + 100, false);
+    let (p2, t2, _) = split_state(&app, &ide);
+    assert_eq!((p2 + t2, t2), (pal + tree, SPLIT_MIN));
+
+    // Изменение размера окна сохраняет долю, а не возвращает 1 : 2.
+    app.handle(Event::KeyDown(SPLIT_UP), None);
+    app.handle(Event::KeyDown(SPLIT_UP), None);
+    let (p3, t3, _) = split_state(&app, &ide);
+    let r = app.find::<MainWindow>(ide.window).unwrap().win.group.vs.bounds();
+
+    let shorter = Rect::new(r.a.x, r.a.y, r.b.x, r.b.y - 10);
+    app.find_mut::<MainWindow>(ide.window).unwrap().change_bounds(shorter);
+    app.handle(Event::KeyDown(kb::f(12)), None);
+    let (p4, t4, _) = split_state(&app, &ide);
+    assert!(p4 > t4, "палитра осталась больше дерева: {p4} : {t4} (было {p3} : {t3})");
+    app.find_mut::<MainWindow>(ide.window).unwrap().change_bounds(r);
+    app.handle(Event::KeyDown(kb::f(12)), None);
+    assert_eq!(split_state(&app, &ide).0 + split_state(&app, &ide).1, p3 + t3, "высоты вернулись");
+    let (p5, t5, _) = split_state(&app, &ide);
+    assert!((p5 - p3).abs() <= 1 && (t5 - t3).abs() <= 1, "доли сохранились: {p5}:{t5} против {p3}:{t3}");
+
+    // Двойной щелчок — на исходное место.
+    let (_, _, cur) = split_state(&app, &ide);
+    mouse(&mut app, Event::MouseDown, 1 + origin.y + cur, true);
+    assert_eq!(split_state(&app, &ide).2, pos);
 }

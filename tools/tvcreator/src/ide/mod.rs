@@ -19,7 +19,7 @@ mod theme_ui;
 mod window;
 
 pub use menu::{menu, menu_with, status};
-pub use window::{palette_items, palette_node, MainWindow};
+pub use window::{palette_items, palette_node, MainWindow, SPLIT_DOWN, SPLIT_MIN, SPLIT_UP};
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
