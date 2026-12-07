@@ -33,7 +33,9 @@
               {"type": "label", "name": "label_volume", "text": "Гр~о~мкость:", "link": "volume"},
               {"type": "slider", "name": "volume", "min": 0, "max": 10},
               {"type": "label", "name": "label_date", "text": "~Д~ата:", "link": "date"},
-              {"type": "datepicker", "name": "date"}
+              {"type": "datepicker", "name": "date"},
+              {"type": "time", "name": "time", "text": "12:34:56"},
+              {"type": "duration", "name": "duration", "text": "00:05:00", "min": 0, "max": 86400}
             ]
           },
           {"type": "multicheckboxes", "name": "rights", "items": ["~Ч~тение", "~З~апись", "~У~даление"], "states": " +-"},

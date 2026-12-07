@@ -75,3 +75,4 @@ SQLite, MVC), раскладок, дизайнера форм, тем и нас�
 * [Unicode-графемы](unicode.md) — составные символы, emoji и совместимость `Cell`.
 * [EventProxy](event-proxy.md) — доставка событий из фоновых потоков и пробуждение UI.
 * [Подсветка и диагностика Editor](editor-syntax.md) — языки, цвета и версии текста.
+* [TimePicker и DurationEdit](time-fields.md) — время суток и длительность.

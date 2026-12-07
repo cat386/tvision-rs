@@ -90,6 +90,8 @@ pub enum WidgetKind {
     Breadcrumbs,
     TreeTable,
     LogView,
+    TimePicker,
+    DurationEdit,
 }
 
 impl LayoutKind {
@@ -120,7 +122,7 @@ impl LayoutKind {
 
 impl WidgetKind {
     /// Все виды в порядке палитры.
-    pub const ALL: [WidgetKind; 27] = [
+    pub const ALL: [WidgetKind; 29] = [
         WidgetKind::Label,
         WidgetKind::StaticText,
         WidgetKind::InputLine,
@@ -148,6 +150,8 @@ impl WidgetKind {
         WidgetKind::Breadcrumbs,
         WidgetKind::TreeTable,
         WidgetKind::LogView,
+        WidgetKind::TimePicker,
+        WidgetKind::DurationEdit,
     ];
 
     /// Имя в файле.
@@ -180,6 +184,8 @@ impl WidgetKind {
             WidgetKind::Breadcrumbs => "breadcrumbs",
             WidgetKind::TreeTable => "treetable",
             WidgetKind::LogView => "log",
+            WidgetKind::TimePicker => "time",
+            WidgetKind::DurationEdit => "duration",
         }
     }
     /// Название для человека (палитра, дерево объектов).
@@ -212,6 +218,8 @@ impl WidgetKind {
             WidgetKind::Breadcrumbs => "Путь (Breadcrumbs)",
             WidgetKind::TreeTable => "Дерево-таблица (TreeTable)",
             WidgetKind::LogView => "Журнал (LogView)",
+            WidgetKind::TimePicker => "Время (TimePicker)",
+            WidgetKind::DurationEdit => "Длительность (DurationEdit)",
         }
     }
     /// Приставка для имён новых виджетов: `button1`, `input2`…
@@ -244,6 +252,8 @@ impl WidgetKind {
             WidgetKind::Breadcrumbs => "path",
             WidgetKind::TreeTable => "treetable",
             WidgetKind::LogView => "log",
+            WidgetKind::TimePicker => "time",
+            WidgetKind::DurationEdit => "duration",
         }
     }
     pub fn from_key(s: &str) -> Option<WidgetKind> {
@@ -285,6 +295,8 @@ impl WidgetKind {
                 | WidgetKind::MultiCheckBoxes
                 | WidgetKind::TreeTable
                 | WidgetKind::LogView
+                | WidgetKind::TimePicker
+                | WidgetKind::DurationEdit
         )
     }
     /// Связывается с другим виджетом по имени (свойство «link»): подпись —
@@ -362,6 +374,8 @@ impl Widget {
             WidgetKind::Spinner => ("Загрузка…", vec![]),
             WidgetKind::Breadcrumbs => ("дом/документы", vec![]),
             WidgetKind::TreeTable => ("", vec!["Имя", "Размер"]),
+            WidgetKind::TimePicker => ("12:00:00", vec![]),
+            WidgetKind::DurationEdit => ("00:05:00", vec![]),
             _ => ("", vec![]),
         };
         Widget {
@@ -376,6 +390,7 @@ impl Widget {
             max: match kind {
                 WidgetKind::InputLong => 1000,
                 WidgetKind::LogView => 1000,
+                WidgetKind::DurationEdit => 86400,
                 _ => 100,
             },
             vertical: false,
@@ -751,6 +766,15 @@ impl FormDoc {
             if w.kind == WidgetKind::Button && command_value(self, &w.command).is_none() {
                 out.push(format!("Кнопка «{}»: команда «{}» — нужна OK, CANCEL, YES, NO, CLOSE, HELP или своя CM_ИМЯ.", w.name, w.command));
             }
+            if w.kind == WidgetKind::TimePicker && w.text.parse::<tvision::TimeOfDay>().is_err() {
+                out.push(format!("«{}»: нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.", w.name));
+            }
+            if w.kind == WidgetKind::DurationEdit
+                && !tvision::parse_duration(&w.text)
+                    .is_some_and(|d| w.min >= 0 && w.max >= w.min && (w.min as u64..=w.max as u64).contains(&d.as_secs()))
+            {
+                out.push(format!("«{}»: нужна длительность ЧЧ:ММ:СС в заданном диапазоне.", w.name));
+            }
         }
         out
     }
@@ -902,6 +926,12 @@ fn node_to_json(n: &Node) -> Json {
                 }
                 WidgetKind::BarChart => o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect()))),
                 WidgetKind::Markdown | WidgetKind::Spinner | WidgetKind::Breadcrumbs => o.push(("text", Json::from_str(&w.text))),
+                WidgetKind::TimePicker => o.push(("text", Json::from_str(&w.text))),
+                WidgetKind::DurationEdit => {
+                    o.push(("text", Json::from_str(&w.text)));
+                    o.push(("min", Json::from_i64(w.min)));
+                    o.push(("max", Json::from_i64(w.max)));
+                }
                 WidgetKind::TreeTable => o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect()))),
                 WidgetKind::LogView => {
                     o.push(("max", Json::from_i64(w.max)));
@@ -1009,6 +1039,10 @@ fn node_from_json(j: &Json) -> Result<Node, String> {
         if kind == WidgetKind::LogView {
             w.max = w.max.clamp(1, LOG_MAX);
             w.max_bytes = w.max_bytes.clamp(1, LOG_MAX);
+        }
+        if kind == WidgetKind::DurationEdit {
+            w.min = w.min.max(0);
+            w.max = w.max.max(w.min);
         }
         let flag = |k: &str| j.get(k).and_then(Json::as_bool).unwrap_or(false);
         w.vertical = flag("vertical");

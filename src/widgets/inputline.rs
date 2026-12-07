@@ -373,6 +373,13 @@ impl View for InputLine {
     }
     crate::impl_view_basics!();
 
+    fn change_bounds(&mut self, bounds: Rect) {
+        self.vs.set_bounds(bounds);
+        self.first_pos = 0;
+        self.adjust_first();
+        self.vs.set_cursor(1 + self.width_of(self.first_pos, self.cur_pos) as i32, 0);
+    }
+
     /// Порт `TInputLine::draw`.
     fn draw(&self, dc: &mut DrawCtx) {
         let color = if self.vs.is_focused() { dc.color(2) } else { dc.color(1) };

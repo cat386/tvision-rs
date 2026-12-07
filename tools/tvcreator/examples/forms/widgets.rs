@@ -35,6 +35,10 @@ pub struct WidgetsWindow {
     pub label_date: ViewId,
     /// Поле даты.
     pub date: ViewId,
+    /// Время.
+    pub time: ViewId,
+    /// Длительность.
+    pub duration: ViewId,
     /// Флажки с состояниями.
     pub rights: ViewId,
     /// Многострочное поле.
@@ -73,6 +77,8 @@ impl WidgetsWindow {
         let count = w.add(InputLong::new(Rect::default(), 6, 1, 999, 0, "Количество"));
         let volume = w.add(Slider::new(Rect::default(), 0, 10));
         let date = w.add(DatePicker::new(Rect::default(), Date::today()));
+        let time = w.add(TimePicker::new(Rect::default(), "12:34:56".parse().unwrap_or_default()));
+        let duration = w.add(DurationEdit::new(Rect::default(), parse_duration("00:05:00").unwrap_or_default()).with_range(std::time::Duration::from_secs(0), std::time::Duration::from_secs(86400)));
         let rights = w.add(Cluster::multi_check_boxes(Rect::default(), &["~Ч~тение", "~З~апись", "~У~даление"], 3, cf::TWO_BITS, " +-"));
         let notes = w.add(Memo::new(Rect::default(), None, None));
         let calendar = w.add(Calendar::new(Point::new(0, 0), Date::today()));
@@ -102,7 +108,8 @@ impl WidgetsWindow {
             .row(label_city, hbox1)
             .row(label_count, count)
             .row(label_volume, volume)
-            .row(label_date, date);
+            .row(label_date, date)
+            .row(time, duration);
         let vbox1 = VBox::new()
             .add(form1)
             .add(rights)
@@ -135,6 +142,6 @@ impl WidgetsWindow {
         w.set_layout(hbox5);
         w.adjust_size();
         w.select(city);
-        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_date, date, rights, notes, calendar, path, busy, load, sales, folders, outline, help, files, events, ok, cancel })
+        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_date, date, time, duration, rights, notes, calendar, path, busy, load, sales, folders, outline, help, files, events, ok, cancel })
     }
 }

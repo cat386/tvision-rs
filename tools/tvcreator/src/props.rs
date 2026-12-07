@@ -158,6 +158,12 @@ pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
                     out.push(p("w.max", "Записей не больше", w.max.to_string(), PropKind::Int(1, LOG_MAX)));
                     out.push(p("w.max_bytes", "Байт сообщений не больше", w.max_bytes.to_string(), PropKind::Int(1, LOG_MAX)));
                 }
+                WidgetKind::TimePicker => out.push(p("w.text", "Время (ЧЧ:ММ:СС)", &w.text, PropKind::Text)),
+                WidgetKind::DurationEdit => {
+                    out.push(p("w.text", "Длительность (ЧЧ:ММ:СС)", &w.text, PropKind::Text));
+                    out.push(p("w.min", "Минимум (секунд)", w.min.to_string(), PropKind::Int(0, NUM)));
+                    out.push(p("w.max", "Максимум (секунд)", w.max.to_string(), PropKind::Int(0, NUM)));
+                }
                 WidgetKind::DatePicker
                 | WidgetKind::Calendar
                 | WidgetKind::Memo
@@ -350,7 +356,17 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
         _ => {
             let w = n.as_widget_mut().ok_or("Это не виджет.")?;
             match key {
-                "w.text" => w.text = if w.kind.multiline_text() { v.replace("\\n", "\n") } else { v.to_string() },
+                "w.text" => {
+                    if w.kind == WidgetKind::TimePicker && v.parse::<tvision::TimeOfDay>().is_err() {
+                        return Err("Нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.".into());
+                    }
+                    if w.kind == WidgetKind::DurationEdit
+                        && !tvision::parse_duration(v).is_some_and(|d| (w.min as u64..=w.max as u64).contains(&d.as_secs()))
+                    {
+                        return Err("Нужна длительность ЧЧ:ММ:СС в заданном диапазоне.".into());
+                    }
+                    w.text = if w.kind.multiline_text() { v.replace("\\n", "\n") } else { v.to_string() };
+                }
                 "w.link" => w.link = v.trim().to_string(),
                 "w.command" => w.command = v.trim().to_string(),
                 "w.default" => w.default = v == "да",
@@ -373,16 +389,24 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
                         WidgetKind::Slider => int_in(v, -NUM, NUM)?,
                         WidgetKind::InputLong => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
                         WidgetKind::LogView => int_in(v, 1, LOG_MAX)?,
+                        WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
                         _ => int_in(v, 1, NUM)?,
                     };
                     if matches!(w.kind, WidgetKind::Slider | WidgetKind::InputLong) && m <= w.min {
                         return Err(format!("Максимум должен быть больше минимума ({}).", w.min));
                     }
+                    if w.kind == WidgetKind::DurationEdit && m < w.min {
+                        return Err("Максимум меньше минимума.".into());
+                    }
                     w.max = m;
                 }
                 "w.min" => {
-                    let m = if w.kind == WidgetKind::Slider { int_in(v, -NUM, NUM)? } else { int_in(v, i32::MIN as i64, u32::MAX as i64)? };
-                    if m >= w.max {
+                    let m = match w.kind {
+                        WidgetKind::Slider => int_in(v, -NUM, NUM)?,
+                        WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
+                        _ => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
+                    };
+                    if m > w.max || (m == w.max && w.kind != WidgetKind::DurationEdit) {
                         return Err(format!("Минимум должен быть меньше максимума ({}).", w.max));
                     }
                     w.min = m;
@@ -398,6 +422,11 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
                 "w.to_frame" => w.to_frame = v == "да",
                 "w.class" => {}
                 _ => return Err(format!("Нет свойства {}.", key)),
+            }
+            if w.kind == WidgetKind::DurationEdit && matches!(key, "w.min" | "w.max") {
+                if let Some(value) = tvision::parse_duration(&w.text) {
+                    w.text = tvision::format_duration(std::time::Duration::from_secs(value.as_secs().clamp(w.min as u64, w.max as u64)));
+                }
             }
         }
     }
@@ -492,6 +521,25 @@ mod tests {
         let w = d.node(&log).unwrap().as_widget().unwrap();
         assert_eq!((w.max, w.max_bytes), (500, 65536));
         assert!(d.problems().is_empty(), "{:?}", d.problems());
+    }
+
+    #[test]
+    fn time_and_duration_properties_validate_and_roundtrip() {
+        let mut d = FormDoc::new("Clock");
+        let time = d.insert(&[], Node::widget(Widget::new(WidgetKind::TimePicker, "time")));
+        let duration = d.insert(&[], Node::widget(Widget::new(WidgetKind::DurationEdit, "duration")));
+        let t = Sel::Node(time.clone());
+        assert!(set_prop(&mut d, &t, "w.text", "24:00:00").is_err());
+        set_prop(&mut d, &t, "w.text", "23:59:59").unwrap();
+        let s = Sel::Node(duration.clone());
+        set_prop(&mut d, &s, "w.max", "60").unwrap();
+        assert_eq!(d.node(&duration).unwrap().as_widget().unwrap().text, "00:01:00");
+        set_prop(&mut d, &s, "w.min", "30").unwrap();
+        assert!(set_prop(&mut d, &s, "w.max", "29").is_err());
+        assert_eq!(d.node(&duration).unwrap().as_widget().unwrap().max, 60);
+        assert!(set_prop(&mut d, &s, "w.text", "00:00:20").is_err());
+        assert!(d.problems().is_empty());
+        assert_eq!(FormDoc::parse(&d.to_text()).unwrap(), d);
     }
 
     #[test]

@@ -89,6 +89,11 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
         WidgetKind::Breadcrumbs => Box::new(Breadcrumbs::from_path(r, &w.text)),
         WidgetKind::TreeTable => Box::new(TreeTable::new(r, &items, Vec::new(), None, None)),
         WidgetKind::LogView => Box::new(LogView::new(r, None, None, w.max as usize, w.max_bytes as usize)),
+        WidgetKind::TimePicker => Box::new(TimePicker::new(r, w.text.parse().unwrap_or_default())),
+        WidgetKind::DurationEdit => Box::new(
+            DurationEdit::new(r, parse_duration(&w.text).unwrap_or_default())
+                .with_range(std::time::Duration::from_secs(w.min.max(0) as u64), std::time::Duration::from_secs(w.max.max(w.min).max(0) as u64)),
+        ),
     }
 }
 

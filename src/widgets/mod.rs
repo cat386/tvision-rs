@@ -9,6 +9,8 @@ pub mod cmdpalette;
 pub mod colorsel;
 pub mod combo;
 pub mod datepicker;
+pub mod timepicker;
+pub use timepicker::{format_duration, parse_duration, DurationEdit, TimeOfDay, TimePicker};
 pub mod desktop;
 pub mod dialog;
 pub mod diffview;

@@ -291,6 +291,8 @@ mod login_dialog {
 | `slider` | ползунок | `min`, `max` |
 | `inputlong` | поле числа | `text`, `max_len`, `min`, `max` |
 | `datepicker`, `calendar` | поле даты, календарь | — |
+| `time` | время суток (`TimePicker`) | `text` — ЧЧ:ММ:СС |
+| `duration` | длительность (`DurationEdit`) | `text` — ЧЧ:ММ:СС, `min`/`max` секунд |
 | `memo` | многострочное поле | — |
 | `combo` | выпадающий список | `link`, `items` |
 | `history` | история ввода | `link`, `history_id` |
@@ -324,7 +326,7 @@ mod login_dialog {
 | Группа | Виджеты |
 |--------|---------|
 | основные | подпись, текст, строка ввода, кнопка, флажки, переключатели, список, таблица, полоса выполнения, линия |
-| поля ввода | ползунок (`Slider`), поле числа (`InputLong`), поле даты (`DatePicker`), календарь (`Calendar`), многострочное поле (`Memo`), выпадающий список (`Combo`), история ввода (`History`), флажки с состояниями (`Cluster::multi_check_boxes`) |
+| поля ввода | ползунок (`Slider`), поле числа (`InputLong`), поле даты (`DatePicker`), календарь (`Calendar`), время (`TimePicker`), длительность (`DurationEdit`), многострочное поле (`Memo`), выпадающий список (`Combo`), история ввода (`History`), флажки с состояниями (`Cluster::multi_check_boxes`) |
 | показ данных | дерево (`TreeView`), структура (`Outline`), `MarkdownViewer`, мини-график (`Sparkline`), столбчатая диаграмма (`BarChart`), индикатор занятости (`Spinner`), путь (`Breadcrumbs`), дерево-таблица (`TreeTable`), журнал (`LogView`) |
 
 Все виды собраны в одном окне — `forms/widgets.tvui` (F5 в примере
