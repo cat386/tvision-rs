@@ -99,8 +99,11 @@ impl AnsiWriter {
                     x = start + 1;
                 } else {
                     let ch = if (c.ch as u32) < 0x20 { ' ' } else { c.ch };
-                    out.push(ch);
-                    let w = crate::text::char_width(ch).max(1);
+                    match &c.grapheme {
+                        Some(g) => out.push_str(g),
+                        None => out.push(ch),
+                    }
+                    let w = c.width().max(1);
                     expect_x = Some(start + w);
                     x = start + w;
                 }

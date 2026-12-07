@@ -9,7 +9,7 @@ use crate::color::palettes;
 use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::Rect;
-use crate::text::char_width;
+use crate::text::{attaches_to_previous, ceil_boundary, char_width, floor_boundary, graphemes, next_boundary, prev_boundary};
 use crate::view::{default_handle_event, of, sf, Ctx, DrawCtx, Value, View, ViewState};
 
 use crate::widgets::validate::Validator;
@@ -101,17 +101,18 @@ impl InputLine {
         self.mask.is_some()
     }
 
-    /// Как символ выглядит на экране (в режиме пароля — знак маски).
-    fn shown(&self, c: char) -> char {
-        match self.mask {
-            Some(m) if !self.reveal => m,
-            _ => c,
-        }
-    }
-
     /// Скрыт ли сейчас текст (режим пароля без `reveal`).
     fn hidden(&self) -> bool {
         self.mask.is_some() && !self.reveal
+    }
+
+    fn visible_text(&self) -> String {
+        let text: String = self.data[self.first_pos.min(self.data.len())..].iter().collect();
+        if self.hidden() {
+            graphemes(&text).map(|_| self.mask.unwrap()).collect()
+        } else {
+            text
+        }
     }
 
     /// Автодополнение по списку: пока курсор в конце текста, после него
@@ -157,7 +158,7 @@ impl InputLine {
     pub fn accept_suggestion(&mut self) -> bool {
         match self.suggestion() {
             Some(s) => {
-                self.data = s.chars().take(self.max_len).collect();
+                self.data = self.limited_data(&s);
                 self.set_cursor_pos(self.data.len());
                 self.suggest_idx = 0;
                 true
@@ -189,7 +190,7 @@ impl InputLine {
             self.sel_start = old.3;
             self.sel_end = old.4;
         } else {
-            let new: Vec<char> = s.chars().take(self.max_len).collect();
+            let new = self.limited_data(&s);
             if new != self.data {
                 self.data = new;
                 if self.cur_pos >= old_len && self.data.len() > old_len {
@@ -197,7 +198,7 @@ impl InputLine {
                 }
             }
         }
-        self.cur_pos = self.cur_pos.min(self.data.len());
+        self.cur_pos = ceil_boundary(&self.data, self.cur_pos);
         self.adjust_first();
     }
 
@@ -225,8 +226,15 @@ impl InputLine {
 
     /// Установить текст (курсор в конец, всё выделено — как `setData`).
     pub fn set_text(&mut self, s: &str) {
-        self.data = s.chars().take(self.max_len).collect();
+        self.data = self.limited_data(s);
         self.select_all(true);
+    }
+
+    fn limited_data(&self, s: &str) -> Vec<char> {
+        let mut data: Vec<char> = s.chars().collect();
+        let end = floor_boundary(&data, self.max_len);
+        data.truncate(end);
+        data
     }
 
     /// Позиция курсора (номер символа, `curPos`).
@@ -236,7 +244,7 @@ impl InputLine {
 
     /// Поставить курсор (выделение снимается).
     pub fn set_cursor_pos(&mut self, pos: usize) {
-        self.cur_pos = pos.min(self.data.len());
+        self.cur_pos = floor_boundary(&self.data, pos);
         self.sel_start = 0;
         self.sel_end = 0;
         self.anchor = None;
@@ -260,7 +268,7 @@ impl InputLine {
     fn delete_selection(&mut self) {
         if self.has_selection() {
             self.data.drain(self.sel_start..self.sel_end);
-            self.cur_pos = self.sel_start;
+            self.cur_pos = floor_boundary(&self.data, self.sel_start);
         }
         self.sel_start = 0;
         self.sel_end = 0;
@@ -277,23 +285,29 @@ impl InputLine {
 
     /// Экранная ширина символов `from..to`.
     fn width_of(&self, from: usize, to: usize) -> usize {
-        self.data[from..to].iter().map(|&c| char_width(self.shown(c))).sum()
+        let text: String = self.data[from..to].iter().collect();
+        if self.hidden() {
+            graphemes(&text).count() * char_width(self.mask.unwrap())
+        } else {
+            crate::text::str_width(&text)
+        }
     }
 
     /// Прокручивает текст так, чтобы курсор был виден.
     fn adjust_first(&mut self) {
+        self.first_pos = floor_boundary(&self.data, self.first_pos);
         if self.cur_pos < self.first_pos {
             self.first_pos = self.cur_pos;
         }
         let w = self.view_width();
         while self.first_pos < self.cur_pos && self.width_of(self.first_pos, self.cur_pos) >= w {
-            self.first_pos += 1;
+            self.first_pos = next_boundary(&self.data, self.first_pos);
         }
     }
 
     /// Обновляет выделение после перемещения курсора (с Shift — расширяет).
     fn move_cursor(&mut self, new_pos: usize, extend: bool) {
-        let new_pos = new_pos.min(self.data.len());
+        let new_pos = floor_boundary(&self.data, new_pos);
         if extend {
             let a = *self.anchor.get_or_insert(if self.has_selection() {
                 if self.cur_pos == self.sel_start {
@@ -320,12 +334,13 @@ impl InputLine {
         let mut col = 1;
         let mut i = self.first_pos;
         while i < self.data.len() {
-            let w = char_width(self.shown(self.data[i])) as i32;
+            let end = next_boundary(&self.data, i);
+            let w = self.width_of(i, end) as i32;
             if x < col + w.max(1) {
                 break;
             }
             col += w;
-            i += 1;
+            i = end;
         }
         i
     }
@@ -334,17 +349,16 @@ impl InputLine {
         self.delete_selection();
         // Как в оригинале: флаг CURSOR_INS (блочный курсор) означает режим замены.
         let ins = self.vs.state & sf::CURSOR_INS == 0;
-        for c in s.chars().filter(|c| (*c as u32) >= 0x20) {
-            if !ins && self.cur_pos < self.data.len() {
-                // Режим замены.
-                self.data[self.cur_pos] = c;
-            } else {
-                if self.data.len() >= self.max_len {
-                    break;
-                }
-                self.data.insert(self.cur_pos, c);
+        let text: String = s.chars().filter(|c| !c.is_control()).collect();
+        for g in graphemes(&text) {
+            let replace = !ins && self.cur_pos < self.data.len() && !attaches_to_previous(&self.data[..self.cur_pos], g.chars().next().unwrap());
+            let end = if replace { next_boundary(&self.data, self.cur_pos) } else { self.cur_pos };
+            let count = g.chars().count();
+            if self.data.len() - (end - self.cur_pos) + count > self.max_len {
+                break;
             }
-            self.cur_pos += 1;
+            self.data.splice(self.cur_pos..end, g.chars());
+            self.cur_pos = ceil_boundary(&self.data, self.cur_pos + count);
         }
         self.adjust_first();
     }
@@ -365,7 +379,7 @@ impl View for InputLine {
         let w = self.vs.size.x.max(0) as usize;
         let mut b = DrawBuffer::new(w);
         b.move_char(0, ' ', color, w);
-        let visible: String = self.data[self.first_pos.min(self.data.len())..].iter().map(|&c| self.shown(c)).collect();
+        let visible = self.visible_text();
         b.move_str_limited(1, &visible, color, w.saturating_sub(2));
         // Автодополнение: продолжение варианта бледным цветом после текста.
         if self.vs.is_focused() {
@@ -439,9 +453,9 @@ impl View for InputLine {
                 let x = self.vs.make_local(m.pos).x;
                 // Автопрокрутка при выходе мыши за края.
                 if x < 1 && self.first_pos > 0 {
-                    self.first_pos -= 1;
+                    self.first_pos = prev_boundary(&self.data, self.first_pos);
                 }
-                let p = if x >= self.vs.size.x - 1 { (self.cur_pos + 1).min(self.data.len()) } else { self.pos_at(x) };
+                let p = if x >= self.vs.size.x - 1 { next_boundary(&self.data, self.cur_pos) } else { self.pos_at(x) };
                 self.move_cursor(p, true);
                 ev.clear();
             }
@@ -488,21 +502,21 @@ impl View for InputLine {
                         true
                     }
                     Key::Left if !k.mods.ctrl && !k.mods.alt => {
-                        self.move_cursor(self.cur_pos.saturating_sub(1), shift);
+                        self.move_cursor(prev_boundary(&self.data, self.cur_pos), shift);
                         true
                     }
                     Key::Right if !k.mods.ctrl && !k.mods.alt => {
-                        self.move_cursor(self.cur_pos + 1, shift);
+                        self.move_cursor(next_boundary(&self.data, self.cur_pos), shift);
                         true
                     }
                     Key::Left if k.mods.ctrl => {
                         // Ctrl+← — к началу предыдущего слова (в пароле — к началу).
                         let mut p = if self.hidden() { 0 } else { self.cur_pos };
-                        while p > 0 && self.data[p - 1] == ' ' {
-                            p -= 1;
+                        while p > 0 && self.data[prev_boundary(&self.data, p)] == ' ' {
+                            p = prev_boundary(&self.data, p);
                         }
-                        while p > 0 && self.data[p - 1] != ' ' {
-                            p -= 1;
+                        while p > 0 && self.data[prev_boundary(&self.data, p)] != ' ' {
+                            p = prev_boundary(&self.data, p);
                         }
                         self.move_cursor(p, shift);
                         true
@@ -511,10 +525,10 @@ impl View for InputLine {
                         let mut p = if self.hidden() { self.data.len() } else { self.cur_pos };
                         let n = self.data.len();
                         while p < n && self.data[p] != ' ' {
-                            p += 1;
+                            p = next_boundary(&self.data, p);
                         }
                         while p < n && self.data[p] == ' ' {
-                            p += 1;
+                            p = next_boundary(&self.data, p);
                         }
                         self.move_cursor(p, shift);
                         true
@@ -531,8 +545,9 @@ impl View for InputLine {
                         if self.has_selection() {
                             self.delete_selection();
                         } else if self.cur_pos > 0 {
-                            self.cur_pos -= 1;
-                            self.data.remove(self.cur_pos);
+                            let start = prev_boundary(&self.data, self.cur_pos);
+                            self.data.drain(start..self.cur_pos);
+                            self.cur_pos = floor_boundary(&self.data, start);
                         }
                         self.anchor = None;
                         self.adjust_first();
@@ -542,7 +557,9 @@ impl View for InputLine {
                         if self.has_selection() {
                             self.delete_selection();
                         } else if self.cur_pos < self.data.len() {
-                            self.data.remove(self.cur_pos);
+                            let end = next_boundary(&self.data, self.cur_pos);
+                            self.data.drain(self.cur_pos..end);
+                            self.cur_pos = floor_boundary(&self.data, self.cur_pos);
                         }
                         self.anchor = None;
                         self.adjust_first();
@@ -623,6 +640,7 @@ impl View for InputLine {
         }
         // Курсор: позиция в строке. Режим вставки — обычный курсор,
         // режим замены — блочный (флаг CURSOR_INS переключается клавишей Ins).
+        self.adjust_first();
         let x = 1 + self.width_of(self.first_pos.min(self.cur_pos), self.cur_pos) as i32;
         self.vs.set_cursor(x, 0);
     }
@@ -703,9 +721,9 @@ mod tests {
         il.set_cursor_pos(7);
         key(&mut il, &mut ctx, Key::Left, Mods::CTRL);
         assert_eq!(il.cursor_pos(), 0);
-        assert_eq!(il.shown('x'), '•');
+        assert_eq!(il.visible_text(), "•••••••");
         il.reveal = true;
-        assert_eq!(il.shown('x'), 'x');
+        assert_eq!(il.visible_text(), "сек рет");
     }
 
     #[test]
@@ -731,5 +749,25 @@ mod tests {
         key(&mut il, &mut ctx, Key::Home, Mods::NONE);
         key(&mut il, &mut ctx, Key::Right, Mods::NONE);
         assert_eq!(il.cursor_pos(), 1);
+    }
+
+    #[test]
+    fn grapheme_navigation_delete_and_limit() {
+        let mut il = focused(InputLine::new(Rect::new(0, 0, 20, 1), 40));
+        let mut ctx = Ctx::default();
+        il.set_text("е\u{301}👩🏽‍💻🇷🇺");
+        il.set_cursor_pos(0);
+        key(&mut il, &mut ctx, Key::Right, Mods::SHIFT);
+        assert_eq!(il.selected_text(), "е\u{301}");
+        key(&mut il, &mut ctx, Key::Del, Mods::NONE);
+        assert_eq!(il.text(), "👩🏽‍💻🇷🇺");
+        il.set_cursor_pos(il.data.len());
+        key(&mut il, &mut ctx, Key::Backspace, Mods::NONE);
+        assert_eq!(il.text(), "👩🏽‍💻");
+        assert_eq!(il.pos_at(2), 0);
+        assert_eq!(il.width_of(0, il.data.len()), 2);
+        let mut short = InputLine::new(Rect::new(0, 0, 10, 1), 3);
+        short.set_text("a👩🏽‍💻");
+        assert_eq!(short.text(), "a", "предел не разрывает графему");
     }
 }

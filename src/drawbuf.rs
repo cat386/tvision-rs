@@ -6,20 +6,40 @@
 //! * [`ScreenBuffer`] — весь экран целиком (аналог `TScreen::screenBuffer`).
 
 use crate::color::{Attr, AttrPair};
-use crate::text::char_width;
+use crate::text::{char_width, grapheme_width, graphemes};
+use std::sync::Arc;
 
 /// Одна ячейка экрана.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cell {
     /// Символ. Для второй половины широкого символа (иероглифа) хранится `'\0'`.
     pub ch: char,
     /// Атрибут цвета BIOS.
     pub attr: Attr,
+    /// Целая составная графема; у одиночного `char` и хвоста — `None`.
+    /// Для замены символа используйте `Cell::new`, чтобы сбросить графему.
+    pub grapheme: Option<Arc<str>>,
 }
 
 impl Cell {
     pub const fn new(ch: char, attr: Attr) -> Self {
-        Cell { ch, attr }
+        Cell { ch, attr, grapheme: None }
+    }
+
+    /// Ячейка из первой графемы текста. Управляющие символы не выводятся.
+    pub fn from_grapheme(text: &str, attr: Attr) -> Self {
+        let text = graphemes(text).next().unwrap_or(" ");
+        let mut chars = text.chars();
+        let ch = chars.next().unwrap_or(' ');
+        if ch.is_control() {
+            return Self::new(' ', attr);
+        }
+        Self { ch, attr, grapheme: chars.next().map(|_| Arc::from(text)) }
+    }
+
+    /// Ширина целой графемы (у хвоста — 0).
+    pub fn width(&self) -> usize {
+        self.grapheme.as_deref().map_or_else(|| char_width(self.ch), grapheme_width)
     }
 
     /// Является ли ячейка «хвостом» широкого символа.
@@ -68,6 +88,7 @@ impl DrawBuffer {
             }
             if ch != '\0' {
                 c.ch = ch;
+                c.grapheme = None;
             }
         }
     }
@@ -82,15 +103,15 @@ impl DrawBuffer {
     pub fn move_str_limited(&mut self, indent: usize, s: &str, attr: Attr, max_width: usize) -> usize {
         let mut x = indent;
         let limit = indent.saturating_add(max_width).min(self.cells.len());
-        for ch in s.chars() {
-            let w = char_width(ch);
+        for cluster in graphemes(s) {
+            let w = grapheme_width(cluster);
             if w == 0 {
                 continue;
             }
             if x + w > limit {
                 break;
             }
-            self.cells[x] = Cell::new(ch, if attr != 0 { attr } else { self.cells[x].attr });
+            self.cells[x] = Cell::from_grapheme(cluster, if attr != 0 { attr } else { self.cells[x].attr });
             if w == 2 {
                 self.cells[x + 1] = Cell::new('\0', self.cells[x].attr);
             }
@@ -107,19 +128,28 @@ impl DrawBuffer {
         let (lo, hi) = crate::color::unpair(attrs);
         let mut cur = lo;
         let mut x = indent;
+        let mut plain = String::new();
+        let mut colors = Vec::new();
         for ch in s.chars() {
             if ch == '~' {
                 cur = if cur == lo { hi } else { lo };
-                continue;
+            } else {
+                plain.push(ch);
+                colors.push(cur);
             }
-            let w = char_width(ch);
+        }
+        let mut index = 0;
+        for cluster in graphemes(&plain) {
+            let cur = colors[index];
+            index += cluster.chars().count();
+            let w = grapheme_width(cluster);
             if w == 0 {
                 continue;
             }
             if x + w > self.cells.len() {
                 break;
             }
-            self.cells[x] = Cell::new(ch, cur);
+            self.cells[x] = Cell::from_grapheme(cluster, cur);
             if w == 2 {
                 self.cells[x + 1] = Cell::new('\0', cur);
             }
@@ -136,7 +166,10 @@ impl DrawBuffer {
             if x >= self.cells.len() {
                 break;
             }
-            self.cells[x] = Cell::new(c.ch, if attr != 0 { attr } else { c.attr });
+            self.cells[x] = c.clone();
+            if attr != 0 {
+                self.cells[x].attr = attr;
+            }
         }
     }
 
@@ -144,6 +177,7 @@ impl DrawBuffer {
     pub fn put_char(&mut self, indent: usize, ch: char) {
         if let Some(c) = self.cells.get_mut(indent) {
             c.ch = ch;
+            c.grapheme = None;
         }
     }
 
@@ -170,7 +204,7 @@ impl ScreenBuffer {
 
     /// Ячейка по координатам (без проверки выхода за границы — паникует).
     pub fn get(&self, x: usize, y: usize) -> Cell {
-        self.cells[y * self.width + x]
+        self.cells[y * self.width + x].clone()
     }
 
     pub fn get_mut(&mut self, x: usize, y: usize) -> &mut Cell {
@@ -186,7 +220,17 @@ impl ScreenBuffer {
 
     /// Текст одной строки (для тестов и отладки). Хвосты широких символов пропускаются.
     pub fn line_text(&self, y: usize) -> String {
-        (0..self.width).map(|x| self.get(x, y)).filter(|c| !c.is_wide_tail()).map(|c| c.ch).collect()
+        let mut text = String::new();
+        for c in &self.cells[y * self.width..(y + 1) * self.width] {
+            if c.is_wide_tail() {
+                continue;
+            }
+            match &c.grapheme {
+                Some(g) => text.push_str(g),
+                None => text.push(c.ch),
+            }
+        }
+        text
     }
 
     /// Весь экран как текст (строки через `\n`). Удобно для тестов.

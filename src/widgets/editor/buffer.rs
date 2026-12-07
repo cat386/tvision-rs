@@ -30,7 +30,8 @@ pub(super) mod tag {
     pub const INFO: u16 = 6;
 }
 
-/// Позиция в тексте: номер строки и номер символа в строке.
+/// Позиция в тексте: номер строки и номер кодовой точки в строке.
+/// Пользовательская навигация останавливается только на границах графем.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Pos {
     pub line: usize,
@@ -204,8 +205,17 @@ impl Editor {
 
     /// Выделить диапазон и поставить курсор в его конец (`setSelect`).
     pub fn set_select(&mut self, from: Pos, to: Pos) {
-        self.anchor = Some(from);
-        self.cur = self.clamp(to);
+        use crate::text::{ceil_boundary, floor_boundary};
+        let (from, to) = (self.clamp(from), self.clamp(to));
+        if from == to {
+            self.cur = Pos::new(to.line, floor_boundary(&self.lines[to.line], to.col));
+            self.anchor = None;
+        } else {
+            let (a, b) = (min(from, to), max(from, to));
+            let a = Pos::new(a.line, floor_boundary(&self.lines[a.line], a.col));
+            let b = Pos::new(b.line, ceil_boundary(&self.lines[b.line], b.col));
+            (self.anchor, self.cur) = if from < to { (Some(a), b) } else { (Some(b), a) };
+        }
     }
 
     pub(super) fn clamp(&self, p: Pos) -> Pos {

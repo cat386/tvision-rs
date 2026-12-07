@@ -121,7 +121,9 @@ impl ScreenBuffer {
         let mut out = ScreenBuffer::new(x1 - x0, y1 - y0);
         for y in y0..y1 {
             for x in x0..x1 {
-                *out.get_mut(x - x0, y - y0) = self.get(x, y);
+                let c = self.get(x, y);
+                *out.get_mut(x - x0, y - y0) =
+                    if (x == x0 && c.is_wide_tail()) || (x + 1 == x1 && c.width() == 2) { crate::Cell::new(' ', c.attr) } else { c };
             }
         }
         out
@@ -180,10 +182,10 @@ impl ScreenBuffer {
             while x < self.width {
                 let c = self.get(x, y);
                 let px = x as f32 * CW;
-                if let Some(j) = joints(c.ch) {
+                if let Some(j) = joints(c.ch).filter(|_| c.grapheme.is_none()) {
                     box_path(j, px, py, paths.entry(fg(c.attr)).or_default());
                     x += 1;
-                } else if let Some((dx, dy, bw, bh, op)) = block(c.ch) {
+                } else if let Some((dx, dy, bw, bh, op)) = block(c.ch).filter(|_| c.grapheme.is_none()) {
                     // Одинаковые блоки подряд (фон рабочего стола, полосы) —
                     // один прямоугольник; у половинок по ширине — нет.
                     let mut n = 1;
@@ -225,7 +227,18 @@ impl ScreenBuffer {
                 while x2 < self.width && fg(self.get(x2, y).attr) == color {
                     let c = self.get(x2, y);
                     let wide = x2 + 1 < self.width && self.get(x2 + 1, y).is_wide_tail();
-                    if c.ch != ' ' && !c.is_wide_tail() && joints(c.ch).is_none() && block(c.ch).is_none() {
+                    if let Some(g) = &c.grapheme {
+                        let cx = x2 as f32 * CW + if wide { CW } else { CW / 2.0 };
+                        let mut cluster = String::new();
+                        for ch in g.chars() {
+                            esc(ch, &mut cluster);
+                        }
+                        let _ = writeln!(
+                            out,
+                            "<text y=\"{}\" x=\"{cx}\" fill=\"{color}\" text-anchor=\"middle\" xml:space=\"preserve\">{cluster}</text>",
+                            y as f32 * CH + 13.5
+                        );
+                    } else if c.ch != ' ' && !c.is_wide_tail() && joints(c.ch).is_none() && block(c.ch).is_none() {
                         let cx = x2 as f32 * CW + if wide { CW } else { CW / 2.0 };
                         if !xs.is_empty() {
                             xs.push(' ');

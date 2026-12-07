@@ -2,7 +2,7 @@
 
 use std::cmp::max;
 
-use crate::text::char_width;
+use crate::text::{floor_boundary, grapheme_ranges, grapheme_width, next_boundary, prev_boundary};
 use crate::view::sf;
 use crate::widgets::scrolling::keep_visible;
 
@@ -16,8 +16,11 @@ impl Editor {
     /// Экранный столбец символа `col` в строке `line` (с учётом табуляций).
     pub fn col_to_x(&self, line: usize, col: usize) -> usize {
         let mut x = 0;
-        for &c in self.lines[line].iter().take(col) {
-            x += if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { char_width(c).max(1) };
+        let chars = &self.lines[line];
+        let col = floor_boundary(chars, col);
+        for r in grapheme_ranges(chars).take_while(|r| r.start < col) {
+            let text: String = chars[r.clone()].iter().collect();
+            x += if chars[r.start] == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width(&text).max(1) };
         }
         x
     }
@@ -25,10 +28,12 @@ impl Editor {
     /// Номер символа, ближайшего к экранному столбцу `x`.
     pub fn x_to_col(&self, line: usize, x: usize) -> usize {
         let mut cx = 0;
-        for (i, &c) in self.lines[line].iter().enumerate() {
-            let w = if c == '\t' { TAB_SIZE - cx % TAB_SIZE } else { char_width(c).max(1) };
+        let chars = &self.lines[line];
+        for r in grapheme_ranges(chars) {
+            let text: String = chars[r.clone()].iter().collect();
+            let w = if chars[r.start] == '\t' { TAB_SIZE - cx % TAB_SIZE } else { grapheme_width(&text).max(1) };
             if cx + w > x {
-                return i;
+                return r.start;
             }
             cx += w;
         }
@@ -54,11 +59,12 @@ impl Editor {
         if c >= l.len() {
             return if p.line + 1 < self.lines.len() { Pos::new(p.line + 1, 0) } else { p };
         }
-        while c < l.len() && Self::is_word_char(l[c]) {
-            c += 1;
+        let mut ranges = grapheme_ranges(l).filter(|r| r.start >= p.col).peekable();
+        while ranges.peek().is_some_and(|r| Self::is_word_char(l[r.start])) {
+            c = ranges.next().unwrap().end;
         }
-        while c < l.len() && !Self::is_word_char(l[c]) {
-            c += 1;
+        while ranges.peek().is_some_and(|r| !Self::is_word_char(l[r.start])) {
+            c = ranges.next().unwrap().end;
         }
         Pos::new(p.line, c)
     }
@@ -70,18 +76,19 @@ impl Editor {
         }
         let l = &self.lines[p.line];
         let mut c = p.col;
-        while c > 0 && !Self::is_word_char(l[c - 1]) {
-            c -= 1;
+        let mut starts: Vec<_> = grapheme_ranges(l).take_while(|r| r.start < p.col).map(|r| r.start).collect();
+        while starts.last().is_some_and(|&i| !Self::is_word_char(l[i])) {
+            c = starts.pop().unwrap();
         }
-        while c > 0 && Self::is_word_char(l[c - 1]) {
-            c -= 1;
+        while starts.last().is_some_and(|&i| Self::is_word_char(l[i])) {
+            c = starts.pop().unwrap();
         }
         Pos::new(p.line, c)
     }
 
     pub(super) fn char_left(&self, p: Pos) -> Pos {
         if p.col > 0 {
-            Pos::new(p.line, p.col - 1)
+            Pos::new(p.line, prev_boundary(&self.lines[p.line], p.col))
         } else if p.line > 0 {
             Pos::new(p.line - 1, self.lines[p.line - 1].len())
         } else {
@@ -91,7 +98,7 @@ impl Editor {
 
     pub(super) fn char_right(&self, p: Pos) -> Pos {
         if p.col < self.lines[p.line].len() {
-            Pos::new(p.line, p.col + 1)
+            Pos::new(p.line, next_boundary(&self.lines[p.line], p.col))
         } else if p.line + 1 < self.lines.len() {
             Pos::new(p.line + 1, 0)
         } else {
@@ -115,7 +122,8 @@ impl Editor {
         } else {
             self.anchor = None;
         }
-        self.cur = self.clamp(p);
+        let p = self.clamp(p);
+        self.cur = Pos::new(p.line, floor_boundary(&self.lines[p.line], p.col));
     }
 
     /// Прокрутить так, чтобы курсор был виден (`trackCursor`).

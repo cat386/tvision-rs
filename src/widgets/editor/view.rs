@@ -3,7 +3,7 @@
 use crate::drawbuf::DrawBuffer;
 use crate::event::Event;
 use crate::geometry::Rect;
-use crate::text::char_width;
+use crate::text::{grapheme_ranges, grapheme_width};
 use crate::view::{Ctx, DrawCtx, View};
 
 use super::buffer::{Editor, Pos, TAB_SIZE};
@@ -25,8 +25,11 @@ impl Editor {
                 let dx = self.delta.x.max(0) as usize;
                 // Цвет хвоста строки: выделение, переходящее на следующую строку.
                 let in_sel = |col: usize| sel.map(|(a, b)| Pos::new(li, col) >= a && Pos::new(li, col) < b).unwrap_or(false);
-                for (ci, &c) in line.iter().enumerate() {
-                    let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { char_width(c).max(1) };
+                for range in grapheme_ranges(line) {
+                    let ci = range.start;
+                    let c = line[ci];
+                    let cluster: String = line[range].iter().collect();
+                    let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width(&cluster).max(1) };
                     let attr = if in_sel(ci) { selected } else { normal };
                     // Видимая часть символа на экране: [x, x + cw) ∩ [dx, dx + w).
                     let vis_a = x.max(dx);
@@ -36,8 +39,7 @@ impl Editor {
                             // Табуляция или широкий символ, обрезанный краем, — пробелы.
                             b.move_char(vis_a - dx, ' ', attr, vis_b - vis_a);
                         } else {
-                            let mut tmp = [0u8; 4];
-                            b.move_str(x - dx, c.encode_utf8(&mut tmp), attr);
+                            b.move_str(x - dx, &cluster, attr);
                         }
                     }
                     x += cw;

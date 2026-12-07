@@ -17,7 +17,6 @@ use crate::drawbuf::{Cell, DrawBuffer, ScreenBuffer};
 use crate::event::{Event, Info, Message};
 use crate::geometry::{Point, Rect};
 use crate::group::Group;
-use crate::text::char_width;
 
 /// Уникальный идентификатор представления. В C++ представления
 /// сравнивались по указателям; в Rust вместо указателей используются id.
@@ -810,12 +809,13 @@ impl<'a> DrawCtx<'a> {
         let (ux, uy) = (x as usize, y as usize);
         // Не оставляем «половинок» широких символов на экране.
         let old = self.screen.get(ux, uy);
-        if old.is_wide_tail() && ux > 0 {
+        if old.is_wide_tail() && ux > 0 && !cell.is_wide_tail() {
             let head = self.screen.get_mut(ux - 1, uy);
-            if !head.is_wide_tail() && char_width(head.ch) == 2 {
+            if !head.is_wide_tail() && head.width() == 2 {
                 head.ch = ' ';
+                head.grapheme = None;
             }
-        } else if char_width(old.ch) == 2 && ux + 1 < w && !cell.is_wide_tail() {
+        } else if old.width() == 2 && ux + 1 < w && !cell.is_wide_tail() {
             let tail = self.screen.get_mut(ux + 1, uy);
             if tail.is_wide_tail() {
                 tail.ch = ' ';
@@ -823,8 +823,9 @@ impl<'a> DrawCtx<'a> {
         }
         let mut c = cell;
         // Широкий символ, вторая половина которого обрезана, заменяем пробелом.
-        if char_width(c.ch) == 2 && !self.clip.contains(Point::new(x + 1, y)) {
+        if c.width() == 2 && !self.clip.contains(Point::new(x + 1, y)) {
             c.ch = ' ';
+            c.grapheme = None;
         }
         // «Хвост», голова которого обрезана, — тоже пробел.
         if c.is_wide_tail() && !self.clip.contains(Point::new(x - 1, y)) {
@@ -838,7 +839,7 @@ impl<'a> DrawCtx<'a> {
     pub fn write_line(&mut self, x: i32, y: i32, w: i32, h: i32, buf: &DrawBuffer) {
         for dy in 0..h {
             for dx in 0..w.min(buf.len() as i32) {
-                let cell = buf.cells[dx as usize];
+                let cell = buf.cells[dx as usize].clone();
                 self.put_abs(self.origin.x + x + dx, self.origin.y + y + dy, cell);
             }
         }
@@ -859,7 +860,7 @@ impl<'a> DrawCtx<'a> {
     /// Выводит ячейки (аналог `writeBuf` для одной строки).
     pub fn write_cells(&mut self, x: i32, y: i32, cells: &[Cell]) {
         for (dx, c) in cells.iter().enumerate() {
-            self.put_abs(self.origin.x + x + dx as i32, self.origin.y + y, *c);
+            self.put_abs(self.origin.x + x + dx as i32, self.origin.y + y, c.clone());
         }
     }
 
@@ -873,12 +874,12 @@ impl<'a> DrawCtx<'a> {
     /// Выводит строку (аналог `writeStr`). Возвращает ширину.
     pub fn write_str(&mut self, x: i32, y: i32, s: &str, attr: Attr) -> i32 {
         let mut cx = x;
-        for ch in s.chars() {
-            let w = char_width(ch) as i32;
+        for cluster in crate::text::graphemes(s) {
+            let w = crate::text::grapheme_width(cluster) as i32;
             if w == 0 {
                 continue;
             }
-            self.put_abs(self.origin.x + cx, self.origin.y + y, Cell::new(ch, attr));
+            self.put_abs(self.origin.x + cx, self.origin.y + y, Cell::from_grapheme(cluster, attr));
             if w == 2 {
                 self.put_abs(self.origin.x + cx + 1, self.origin.y + y, Cell::new('\0', attr));
             }

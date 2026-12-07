@@ -148,11 +148,11 @@ impl Editor {
                     let l = &self.lines[p.line];
                     let mut a = p.col;
                     let mut b = p.col;
-                    while a > 0 && Self::is_word_char(l[a - 1]) {
-                        a -= 1;
+                    while a > 0 && Self::is_word_char(l[crate::text::prev_boundary(l, a)]) {
+                        a = crate::text::prev_boundary(l, a);
                     }
                     while b < l.len() && Self::is_word_char(l[b]) {
-                        b += 1;
+                        b = crate::text::next_boundary(l, b);
                     }
                     self.set_select(Pos::new(p.line, a), Pos::new(p.line, b));
                 } else {

@@ -4,6 +4,11 @@
 //! подсвечивается и служит горячей клавишей (Alt+F). Здесь — порт функций
 //! `cstrlen()`, `hotKey()` и `strwidth()` из `source/tvision/` и `ttext.cpp`.
 
+mod grapheme;
+mod grapheme_data;
+pub(crate) use grapheme::attaches_to_previous;
+pub use grapheme::{ceil_boundary, floor_boundary, grapheme_ranges, grapheme_width, graphemes, next_boundary, prev_boundary};
+
 /// Ширина символа в ячейках терминала: 0 (комбинирующие/управляющие),
 /// 1 (обычные) или 2 (широкие — иероглифы, эмодзи).
 ///
@@ -13,9 +18,8 @@
 /// форматирования). Оригинальный tvision использует системную функцию или
 /// свою таблицу (`platform/winwidth.cpp`).
 ///
-/// Ограничение: ширина считается по одному символу. Последовательности
-/// эмодзи с ZWJ и флаги из двух региональных индикаторов терминалы
-/// рисуют одной картинкой, а здесь они займут сумму ширин частей.
+/// Эта функция измеряет одну кодовую точку. Для пользовательского текста
+/// используйте [`str_width`] и [`grapheme_width`]: они учитывают графемы.
 pub fn char_width(c: char) -> usize {
     let u = c as u32;
     // Управляющие символы — нулевая ширина (на экран мы их не выводим).
@@ -299,13 +303,13 @@ pub const WIDE: &[(u32, u32)] = &[
 
 /// Ширина строки на экране (аналог `strwidth()`).
 pub fn str_width(s: &str) -> usize {
-    s.chars().map(char_width).sum()
+    graphemes(s).map(grapheme_width).sum()
 }
 
 /// Ширина «C-строки» без тильд (аналог `cstrlen()`).
 /// `"~O~pen"` → 4.
 pub fn cstr_width(s: &str) -> usize {
-    s.chars().filter(|&c| c != '~').map(char_width).sum()
+    str_width(&strip_tildes(s))
 }
 
 /// Горячая клавиша C-строки — первый символ после `~`, в верхнем регистре
@@ -404,12 +408,14 @@ pub fn strip_tildes(s: &str) -> String {
 /// Обрезает строку так, чтобы её экранная ширина не превышала `max`.
 pub fn truncate_width(s: &str, max: usize) -> &str {
     let mut w = 0;
-    for (i, c) in s.char_indices() {
-        let cw = char_width(c);
+    let mut i = 0;
+    for cluster in graphemes(s) {
+        let cw = grapheme_width(cluster);
         if w + cw > max {
             return &s[..i];
         }
         w += cw;
+        i += cluster.len();
     }
     s
 }
@@ -471,12 +477,12 @@ pub(crate) fn fit_width(s: &str, w: usize, align: crate::widgets::Align) -> Stri
         }
         let mut out = String::new();
         let mut used = 0;
-        for c in s.chars() {
-            let cw = char_width(c);
+        for cluster in graphemes(s) {
+            let cw = grapheme_width(cluster);
             if used + cw > w - 1 {
                 break;
             }
-            out.push(c);
+            out.push_str(cluster);
             used += cw;
         }
         out.push('…');

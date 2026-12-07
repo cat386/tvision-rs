@@ -106,8 +106,12 @@ impl Editor {
         if let Some(r) = self.undo.last_mut() {
             r.typing = false;
         }
-        self.anchor = if select { Some(at) } else { None };
-        self.cur = end;
+        if select {
+            self.set_select(at, end);
+        } else {
+            self.anchor = None;
+            self.cur = Pos::new(end.line, crate::text::ceil_boundary(&self.lines[end.line], end.col));
+        }
         self.goal_x = None;
     }
 
@@ -117,7 +121,7 @@ impl Editor {
             let before = self.cur;
             let text = self.raw_delete(a, b);
             self.push_undo(Edit::Delete { at: a, text }, before, false);
-            self.cur = a;
+            self.cur = Pos::new(a.line, crate::text::floor_boundary(&self.lines[a.line], a.col));
             self.anchor = None;
         }
     }
@@ -131,27 +135,36 @@ impl Editor {
         let before = self.cur;
         let text = self.raw_delete(a, b);
         self.push_undo(Edit::Delete { at: a, text }, before, false);
-        self.cur = a;
+        self.cur = Pos::new(a.line, crate::text::floor_boundary(&self.lines[a.line], a.col));
         self.anchor = None;
         self.goal_x = None;
     }
 
     /// Набор одного символа (с учётом режима замены).
     pub(super) fn type_char(&mut self, c: char) {
-        if self.selection().is_some() {
-            self.delete_select();
-        }
         let before = self.cur;
-        if self.overwrite && self.cur.col < self.lines[self.cur.line].len() {
-            let at = self.cur;
-            let old = self.raw_delete(at, Pos::new(at.line, at.col + 1));
-            self.push_undo(Edit::Delete { at, text: old }, before, false);
-        }
-        let at = self.cur;
+        let replace = self.overwrite
+            && self.cur.col < self.lines[self.cur.line].len()
+            && !crate::text::attaches_to_previous(&self.lines[self.cur.line][..self.cur.col], c);
         let mut tmp = [0u8; 4];
         let s = c.encode_utf8(&mut tmp);
+        if self.selection().is_some() || replace {
+            if self.selection().is_none() {
+                self.set_select(self.cur, self.char_right(self.cur));
+            }
+            let serial = self.undo_serial;
+            self.insert_text(s, false);
+            if self.undo_serial != serial {
+                if let Some(rec) = self.undo.last_mut() {
+                    rec.cursor_before = before;
+                }
+            }
+            return;
+        }
+        let at = self.cur;
         self.cur = self.raw_insert(at, s);
         self.push_undo(Edit::Insert { at, text: s.to_string() }, before, !self.overwrite);
+        self.cur.col = crate::text::ceil_boundary(&self.lines[self.cur.line], self.cur.col);
         self.anchor = None;
         self.goal_x = None;
     }
