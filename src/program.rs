@@ -68,6 +68,9 @@ pub struct Program {
     /// Контекст событий (очередь, команды, буфер обмена...).
     pub ctx: Ctx,
     backend: Box<dyn Backend>,
+    proxy: crate::EventProxy,
+    proxy_events: std::sync::mpsc::Receiver<Event>,
+    proxy_streak: usize,
     screen: ScreenBuffer,
     /// Палитра приложения: по умолчанию [`palettes::GRUVBOX`]; классическая
     /// цветная — [`palettes::APP_COLOR`], а также ч/б и монохромная.
@@ -148,6 +151,7 @@ impl Program {
     /// Аналог конструктора `TProgram` с `initMenuBar`, `initStatusLine`, `initDesktop`.
     pub fn new(backend: Box<dyn Backend>, menu: Option<Menu>, status: Option<Vec<StatusDef>>) -> Self {
         let size = backend.size();
+        let (proxy, proxy_events) = crate::EventProxy::channel(backend.waker());
         let mut group = Group::new(Rect::new(0, 0, size.x, size.y));
         group.vs.state = sf::VISIBLE | sf::SELECTED | sf::FOCUSED | sf::ACTIVE | sf::MODAL | sf::EXPOSED;
 
@@ -172,6 +176,9 @@ impl Program {
             group,
             ctx,
             backend,
+            proxy,
+            proxy_events,
+            proxy_streak: 0,
             screen: ScreenBuffer::new(size.x.max(1) as usize, size.y.max(1) as usize),
             palette: palettes::GRUVBOX.to_vec(),
             desktop_id,
@@ -286,6 +293,12 @@ impl Program {
     /// Поставить событие в очередь.
     pub fn put_event(&mut self, ev: Event) {
         self.ctx.put_event(ev);
+    }
+
+    /// Отправитель событий из фоновых потоков. После уничтожения Program
+    /// отправка возвращает `TrySendError::Disconnected`.
+    pub fn event_proxy(&self) -> crate::EventProxy {
+        self.proxy.clone()
     }
 
     /// Выход в оболочку ОС (`TApplication::dosShell`): терминал возвращается
@@ -588,12 +601,23 @@ impl Program {
         if let Some(e) = self.ctx.queue.pop_front() {
             return e;
         }
+        if self.proxy_streak < 32 {
+            if let Ok(e) = self.proxy_events.try_recv() {
+                self.proxy_streak += 1;
+                return e;
+            }
+        }
         // Пока кнопка мыши нажата — короткий тайм-аут для автоповтора.
         let mut timeout = if self.mouse_buttons != 0 { Duration::from_millis(60) } else { Duration::from_millis(100) };
         // Не ждём ввода дольше, чем до ближайшего таймера.
         if let Some(t) = self.ctx.next_timer_in() {
             timeout = timeout.min(t);
         }
+        // Поток сообщений не должен мешать клавиатуре, мыши и выходу.
+        if self.proxy_streak >= 32 {
+            timeout = Duration::ZERO;
+        }
+        self.proxy_streak = 0;
         match self.backend.read(timeout) {
             Some(RawEvent::Key(k)) => Event::KeyDown(k),
             Some(RawEvent::Paste(text)) => Event::Paste(text),
@@ -604,6 +628,10 @@ impl Program {
             }
             Some(RawEvent::Command(c)) => Event::Command(Message::new(c)),
             None => {
+                if let Ok(e) = self.proxy_events.try_recv() {
+                    self.proxy_streak = 1;
+                    return e;
+                }
                 if self.mouse_buttons != 0 {
                     Event::MouseAuto(self.last_mouse)
                 } else {

@@ -12,6 +12,7 @@
 
 use std::io;
 use std::os::raw::c_void;
+use std::sync::Arc;
 use std::time::Duration;
 
 use super::ansi::{AnsiWriter, ENTER_SEQ, LEAVE_SEQ};
@@ -94,7 +95,7 @@ extern "system" {
     fn GetConsoleMode(h: HANDLE, mode: *mut DWORD) -> BOOL;
     fn SetConsoleMode(h: HANDLE, mode: DWORD) -> BOOL;
     fn GetConsoleScreenBufferInfo(h: HANDLE, info: *mut CONSOLE_SCREEN_BUFFER_INFO) -> BOOL;
-    fn WaitForSingleObject(h: HANDLE, ms: DWORD) -> DWORD;
+    fn WaitForMultipleObjects(count: DWORD, handles: *const HANDLE, wait_all: BOOL, ms: DWORD) -> DWORD;
     fn GetNumberOfConsoleInputEvents(h: HANDLE, n: *mut DWORD) -> BOOL;
     fn ReadConsoleInputW(h: HANDLE, buf: *mut INPUT_RECORD, len: DWORD, read: *mut DWORD) -> BOOL;
     fn WriteConsoleW(h: HANDLE, buf: *const u16, len: DWORD, written: *mut DWORD, reserved: *mut c_void) -> BOOL;
@@ -119,10 +120,12 @@ pub struct WindowsBackend {
     high_surrogate: Option<u16>,
     /// Готовые события (одна запись консоли может дать несколько событий).
     pending: std::collections::VecDeque<RawEvent>,
+    wake: Arc<super::wake::WakeSignal>,
 }
 
 impl WindowsBackend {
     pub fn new() -> io::Result<Self> {
+        let wake = Arc::new(super::wake::WakeSignal::new()?);
         // SAFETY: дескрипторы стандартных ввода и вывода; режимы читаются в
         // переменные на стеке.
         unsafe {
@@ -150,6 +153,7 @@ impl WindowsBackend {
                 writer: AnsiWriter::new(),
                 high_surrogate: None,
                 pending: Default::default(),
+                wake,
             };
             b.write_str(ENTER_SEQ);
             b.size = b.query_size();
@@ -320,6 +324,14 @@ impl WindowsBackend {
 }
 
 impl Backend for WindowsBackend {
+    fn waker(&self) -> Option<super::BackendWaker> {
+        let wake = Arc::downgrade(&self.wake);
+        Some(Arc::new(move || {
+            if let Some(wake) = wake.upgrade() {
+                wake.wake();
+            }
+        }))
+    }
     fn size(&self) -> Point {
         self.size
     }
@@ -332,7 +344,12 @@ impl Backend for WindowsBackend {
         // SAFETY: `hin` — дескриптор ввода консоли; `recs` — буфер на стеке,
         // его длина передаётся в `ReadConsoleInputW`.
         unsafe {
-            if WaitForSingleObject(self.hin, ms) != WAIT_OBJECT_0 {
+            let handles = [self.hin, self.wake.handle()];
+            let ready = WaitForMultipleObjects(handles.len() as DWORD, handles.as_ptr(), 0, ms);
+            if ready == WAIT_OBJECT_0 + 1 {
+                return None;
+            }
+            if ready != WAIT_OBJECT_0 {
                 // Размер мог измениться и без события (например, при смене шрифта).
                 let s = self.query_size();
                 if s != self.size {

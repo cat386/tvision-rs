@@ -8,6 +8,7 @@
 use std::io::{self, Write};
 use std::os::raw::{c_int, c_ulong, c_void};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::ansi::{AnsiWriter, InputParser, Parsed, ENTER_SEQ, LEAVE_SEQ};
@@ -162,11 +163,15 @@ pub struct UnixBackend {
     parser: InputParser,
     /// Прочитанные, но ещё не разобранные байты.
     inbuf: Vec<u8>,
+    wake: Arc<super::wake::WakeSignal>,
+    woken: bool,
+    incomplete_since: Option<Instant>,
 }
 
 impl UnixBackend {
     /// Переводит терминал в полноэкранный «сырой» режим.
     pub fn new() -> io::Result<Self> {
+        let wake = Arc::new(super::wake::WakeSignal::new()?);
         // SAFETY: `saved` и `raw` — буферы не меньше `struct termios` с
         // выравниванием 8; функции termios получают на них корректные указатели.
         unsafe {
@@ -182,7 +187,16 @@ impl UnixBackend {
             if tcsetattr(STDIN, TCSANOW, &raw) != 0 {
                 return Err(io::Error::last_os_error());
             }
-            let mut b = UnixBackend { saved, size: Point::new(80, 25), writer: AnsiWriter::new(), parser: InputParser::new(), inbuf: Vec::new() };
+            let mut b = UnixBackend {
+                saved,
+                size: Point::new(80, 25),
+                writer: AnsiWriter::new(),
+                parser: InputParser::new(),
+                inbuf: Vec::new(),
+                wake,
+                woken: false,
+                incomplete_since: None,
+            };
             b.size = b.query_size();
             super::set_terminal_restore(restore_on_panic(saved));
             arm_signals(saved);
@@ -208,10 +222,14 @@ impl UnixBackend {
 
     /// Ждёт данных на stdin не дольше `ms` миллисекунд и дочитывает их в буфер.
     fn fill(&mut self, ms: i32) -> bool {
-        let mut pfd = PollFd { fd: STDIN, events: POLLIN, revents: 0 };
-        // SAFETY: один `pollfd` на стеке, `nfds` = 1.
-        let r = unsafe { poll(&mut pfd, 1, ms) };
-        if r <= 0 || pfd.revents & POLLIN == 0 {
+        let mut fds = [PollFd { fd: STDIN, events: POLLIN, revents: 0 }, PollFd { fd: self.wake.fd(), events: POLLIN, revents: 0 }];
+        // SAFETY: два живых дескриптора и массив из двух pollfd на стеке.
+        let r = unsafe { poll(fds.as_mut_ptr(), fds.len() as NfdsT, ms) };
+        if r > 0 && fds[1].revents & POLLIN != 0 {
+            self.wake.drain();
+            self.woken = true;
+        }
+        if r <= 0 || fds[0].revents & POLLIN == 0 {
             return false;
         }
         let mut tmp = [0u8; 1024];
@@ -229,20 +247,32 @@ impl UnixBackend {
     fn take_event(&mut self) -> Option<RawEvent> {
         loop {
             if self.inbuf.is_empty() {
+                self.incomplete_since = None;
                 return None;
             }
             match self.parser.parse(&self.inbuf) {
                 Parsed::Event(e, n) => {
+                    self.incomplete_since = None;
                     self.inbuf.drain(..n);
                     return Some(e);
                 }
                 Parsed::Skip(n) => {
+                    self.incomplete_since = None;
                     self.inbuf.drain(..n.max(1));
                 }
                 Parsed::Incomplete => {
-                    // Даём терминалу 30 мс дослать хвост последовательности.
-                    if self.fill(30) {
+                    // Дедлайн сохраняется между пробуждениями EventProxy:
+                    // непрерывные сообщения не должны откладывать Esc навсегда.
+                    let since = *self.incomplete_since.get_or_insert_with(Instant::now);
+                    let left = Duration::from_millis(30).saturating_sub(since.elapsed());
+                    if self.woken && !left.is_zero() {
+                        return None;
+                    }
+                    if !left.is_zero() && self.fill(left.as_millis().max(1) as i32) {
                         continue;
+                    }
+                    if self.woken && since.elapsed() < Duration::from_millis(30) {
+                        return None;
                     }
                     if self.parser.in_paste() {
                         return None;
@@ -250,10 +280,12 @@ impl UnixBackend {
                     // Не дослал: одиночный ESC — это клавиша Esc.
                     if self.inbuf[0] == 0x1b {
                         self.inbuf.drain(..1);
+                        self.incomplete_since = None;
                         return Some(RawEvent::Key(KeyEvent::new(Key::Esc, Mods::NONE)));
                     }
                     // Обрывок UTF-8 — выбрасываем.
                     self.inbuf.drain(..1);
+                    self.incomplete_since = None;
                 }
             }
         }
@@ -261,6 +293,14 @@ impl UnixBackend {
 }
 
 impl Backend for UnixBackend {
+    fn waker(&self) -> Option<super::BackendWaker> {
+        let wake = Arc::downgrade(&self.wake);
+        Some(Arc::new(move || {
+            if let Some(wake) = wake.upgrade() {
+                wake.wake();
+            }
+        }))
+    }
     fn size(&self) -> Point {
         self.size
     }
@@ -279,9 +319,16 @@ impl Backend for UnixBackend {
             if let Some(e) = self.take_event() {
                 return Some(e);
             }
+            if self.woken {
+                self.woken = false;
+                return None;
+            }
             let now = Instant::now();
             if now >= deadline {
-                return None;
+                self.fill(0);
+                let event = self.take_event();
+                self.woken = false;
+                return event;
             }
             // Ждём порциями не больше 100 мс, чтобы вовремя заметить изменение размера.
             let left = (deadline - now).as_millis().min(100) as i32;

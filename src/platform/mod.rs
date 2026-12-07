@@ -25,6 +25,7 @@ pub mod script;
 pub mod time;
 #[cfg(unix)]
 pub mod unix;
+mod wake;
 #[cfg(windows)]
 pub mod windows;
 
@@ -48,6 +49,9 @@ pub enum RawEvent {
     Command(u16),
 }
 
+/// Потокобезопасное пробуждение блокирующего `Backend::read`.
+pub type BackendWaker = std::sync::Arc<dyn Fn() + Send + Sync>;
+
 /// Интерфейс терминала.
 pub trait Backend {
     /// Текущий размер экрана в ячейках.
@@ -55,6 +59,13 @@ pub trait Backend {
 
     /// Ждёт событие не дольше `timeout`. `None` — событий не было.
     fn read(&mut self, timeout: Duration) -> Option<RawEvent>;
+
+    /// Пробудить чтение из другого потока. `read` возвращает `None`, после
+    /// чего Program проверяет очередь EventProxy. У сторонних backend без
+    /// этого метода доставка происходит после обычного тайм-аута чтения.
+    fn waker(&self) -> Option<BackendWaker> {
+        None
+    }
 
     /// Выводит экранный буфер. `cursor` — позиция видимого курсора
     /// (`None` — курсор скрыт), `insert` — режим вставки (блочный курсор).
