@@ -2,7 +2,7 @@
 
 use crate::Point;
 use std::{
-    ffi::{CStr, OsStr},
+    ffi::{c_char, CStr, OsStr},
     fs::{File, OpenOptions},
     io,
     os::{
@@ -20,7 +20,7 @@ extern "C" {
     fn posix_openpt(flags: i32) -> i32;
     fn grantpt(fd: i32) -> i32;
     fn unlockpt(fd: i32) -> i32;
-    fn ptsname_r(fd: i32, name: *mut i8, len: usize) -> i32;
+    fn ptsname_r(fd: i32, name: *mut c_char, len: usize) -> i32;
     fn setsid() -> i32;
     fn ioctl(fd: i32, request: std::os::raw::c_ulong, ...) -> i32;
     fn kill(pid: i32, signal: i32) -> i32;
@@ -50,7 +50,7 @@ impl Native {
         if unsafe { grantpt(fd) } != 0 || unsafe { unlockpt(fd) } != 0 {
             return Err(io::Error::last_os_error());
         }
-        let mut name = [0i8; 256];
+        let mut name: [c_char; 256] = [0; 256];
         // SAFETY: буфер writable, размер соответствует массиву.
         let result = unsafe { ptsname_r(fd, name.as_mut_ptr(), name.len()) };
         if result != 0 {
