@@ -33,6 +33,10 @@ use tvision::layout::Alignment;
 /// Версия формата файла.
 pub const FORMAT_VERSION: i64 = 1;
 
+/// Значки пружины и промежутка в палитре и дереве объектов.
+pub const STRETCH_ICON: char = '↔';
+pub const SPACE_ICON: char = '·';
+
 /// Общий предел записей и байт журнала для файла и редактора свойств.
 pub(crate) const LOG_MAX: i64 = 1_000_000_000;
 
@@ -115,6 +119,15 @@ impl LayoutKind {
             LayoutKind::Form => "Form",
         }
     }
+    /// Значок в палитре и дереве объектов (см. [`WidgetKind::icon`]).
+    pub fn icon(self) -> char {
+        match self {
+            LayoutKind::HBox => '═',
+            LayoutKind::VBox => '║',
+            LayoutKind::Grid => '╪',
+            LayoutKind::Form => 'Ξ',
+        }
+    }
     pub fn from_key(s: &str) -> Option<LayoutKind> {
         LayoutKind::ALL.into_iter().find(|k| k.key() == s || k.rust().eq_ignore_ascii_case(s))
     }
@@ -186,6 +199,42 @@ impl WidgetKind {
             WidgetKind::LogView => "log",
             WidgetKind::TimePicker => "time",
             WidgetKind::DurationEdit => "duration",
+        }
+    }
+    /// Значок в палитре и дереве объектов: один символ шириной в клетку,
+    /// который есть в Consolas, Cascadia Mono и Lucida Console (почти все —
+    /// из набора CP437). Без emoji и символов двойной ширины.
+    pub fn icon(self) -> char {
+        match self {
+            WidgetKind::Label => 'A',
+            WidgetKind::StaticText => '…',
+            WidgetKind::InputLine => '▬',
+            WidgetKind::Button => '■',
+            WidgetKind::CheckBoxes => '√',
+            WidgetKind::RadioButtons => '○',
+            WidgetKind::ListBox => '≡',
+            WidgetKind::Table => '┼',
+            WidgetKind::ProgressBar => '▓',
+            WidgetKind::Line => '─',
+            WidgetKind::Slider => '♦',
+            WidgetKind::InputLong => '№',
+            WidgetKind::DatePicker => '☼',
+            WidgetKind::Calendar => '╬',
+            WidgetKind::Memo => '¶',
+            WidgetKind::Combo => '▼',
+            WidgetKind::History => '↓',
+            WidgetKind::MultiCheckBoxes => '±',
+            WidgetKind::TreeView => '├',
+            WidgetKind::Outline => '╞',
+            WidgetKind::Markdown => '#',
+            WidgetKind::Sparkline => '≈',
+            WidgetKind::BarChart => '▄',
+            WidgetKind::Spinner => '◙',
+            WidgetKind::Breadcrumbs => '»',
+            WidgetKind::TreeTable => '╟',
+            WidgetKind::LogView => '‼',
+            WidgetKind::TimePicker => 'Θ',
+            WidgetKind::DurationEdit => 'Δ',
         }
     }
     /// Название для человека (палитра, дерево объектов).
@@ -534,6 +583,16 @@ impl Node {
         match self.kind {
             NodeKind::Layout { kind, .. } => Some(kind),
             _ => None,
+        }
+    }
+
+    /// Значок узла в дереве объектов.
+    pub fn icon(&self) -> char {
+        match &self.kind {
+            NodeKind::Layout { kind, .. } => kind.icon(),
+            NodeKind::Widget(w) => w.kind.icon(),
+            NodeKind::Stretch(_) => STRETCH_ICON,
+            NodeKind::Space(_) => SPACE_ICON,
         }
     }
 
@@ -1170,6 +1229,21 @@ pub fn command_value(doc: &FormDoc, cmd: &str) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn icons_are_distinct_and_narrow() {
+        let mut all: Vec<char> = WidgetKind::ALL.iter().map(|k| k.icon()).collect();
+        all.extend(LayoutKind::ALL.iter().map(|k| k.icon()));
+        all.extend([STRETCH_ICON, SPACE_ICON]);
+        for &c in &all {
+            assert_eq!(tvision::text::char_width(c), 1, "значок {c:?} шире клетки");
+            assert!(!c.is_whitespace(), "пустой значок");
+        }
+        let n = all.len();
+        all.sort();
+        all.dedup();
+        assert_eq!(all.len(), n, "значки повторяются");
+    }
 
     fn sample() -> FormDoc {
         let mut d = FormDoc::new("LoginDialog");

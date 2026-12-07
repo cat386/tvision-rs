@@ -5,14 +5,14 @@ use super::*;
 /// Пункты палитры: раскладки, распорки, виджеты.
 pub fn palette_items() -> Vec<String> {
     let mut v: Vec<String> = vec![
-        "▤ Строка (HBox)".into(),
-        "▥ Столбец (VBox)".into(),
-        "▦ Сетка (Grid)".into(),
-        "☰ Форма (Form)".into(),
-        "↔ Пружина (stretch)".into(),
-        "· Промежуток (space)".into(),
+        format!("{} Строка (HBox)", LayoutKind::HBox.icon()),
+        format!("{} Столбец (VBox)", LayoutKind::VBox.icon()),
+        format!("{} Сетка (Grid)", LayoutKind::Grid.icon()),
+        format!("{} Форма (Form)", LayoutKind::Form.icon()),
+        format!("{STRETCH_ICON} Пружина (stretch)"),
+        format!("{SPACE_ICON} Промежуток (space)"),
     ];
-    v.extend(WidgetKind::ALL.iter().map(|k| format!("  {}", k.title())));
+    v.extend(WidgetKind::ALL.iter().map(|k| format!("{} {}", k.icon(), k.title())));
     v
 }
 

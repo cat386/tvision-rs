@@ -337,3 +337,23 @@ fn combo_after_input_links_itself() {
     ide.apply_prop(&mut app, "w.name", "city").unwrap();
     assert_eq!(ide.doc.node(&[0, 1]).unwrap().as_widget().unwrap().link, "city");
 }
+
+#[test]
+fn icons_in_palette_and_tree() {
+    let items = palette_items();
+    assert_eq!(items[3], "Ξ Форма (Form)");
+    for (i, k) in WidgetKind::ALL.iter().enumerate() {
+        assert_eq!(items[6 + i], format!("{} {}", k.icon(), k.title()));
+    }
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("forms/login.tvui");
+    let doc = FormDoc::load(&path).unwrap();
+    let mut app = Program::new(Box::new(HeadlessBackend::new(140, 40)), Some(menu()), Some(status()));
+    let _ide = Ide::new(&mut app, doc, Some(path));
+    app.redraw();
+    let s = app.screen_text();
+    // Значки видны в палитре и в дереве объектов перед именами узлов.
+    for w in ["═ Строка (HBox)", "A Подпись (Label)", "▬ Строка ввода (InputLine)", "Ξ Form", "▬ user — Строка ввода", "· промежуток 1"]
+    {
+        assert!(s.contains(w), "нет «{}»:\n{}", w, s);
+    }
+}

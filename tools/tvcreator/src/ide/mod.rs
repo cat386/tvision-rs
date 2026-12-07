@@ -134,7 +134,7 @@ fn tree_to_sel(t: &[usize]) -> Option<Sel> {
 }
 
 fn tree_of(n: &Node) -> TreeNode {
-    TreeNode::new(&n.caption()).expanded(true).children(n.children.iter().map(tree_of).collect())
+    TreeNode::new(&n.caption()).icon(n.icon()).expanded(true).children(n.children.iter().map(tree_of).collect())
 }
 
 impl Ide {
