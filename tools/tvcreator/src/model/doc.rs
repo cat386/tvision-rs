@@ -188,13 +188,10 @@ impl FormDoc {
             if w.kind == WidgetKind::Button && command_value(self, &w.command).is_none() {
                 out.push(format!("Кнопка «{}»: команда «{}» — нужна OK, CANCEL, YES, NO, CLOSE, HELP или своя CM_ИМЯ.", w.name, w.command));
             }
-            if w.kind == WidgetKind::TimePicker && w.text.parse::<tvision::TimeOfDay>().is_err() {
+            if w.kind == WidgetKind::TimePicker && !valid_time(&w.text) {
                 out.push(format!("«{}»: нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.", w.name));
             }
-            if w.kind == WidgetKind::DurationEdit
-                && !tvision::parse_duration(&w.text)
-                    .is_some_and(|d| w.min >= 0 && w.max >= w.min && (w.min as u64..=w.max as u64).contains(&d.as_secs()))
-            {
+            if w.kind == WidgetKind::DurationEdit && !(w.min >= 0 && w.max >= w.min && valid_duration(&w.text, w.min as u64, w.max as u64)) {
                 out.push(format!("«{}»: нужна длительность ЧЧ:ММ:СС в заданном диапазоне.", w.name));
             }
         }

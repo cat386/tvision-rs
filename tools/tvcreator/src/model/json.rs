@@ -205,8 +205,7 @@ pub(super) fn node_from_json(j: &Json) -> Result<Node, String> {
             w.max_bytes = w.max_bytes.clamp(1, LOG_MAX);
         }
         if kind == WidgetKind::DurationEdit {
-            w.min = w.min.max(0);
-            w.max = w.max.max(w.min);
+            (w.min, w.max) = duration_bounds(w.min, w.max);
         }
         let flag = |k: &str| j.get(k).and_then(Json::as_bool).unwrap_or(false);
         w.vertical = flag("vertical");

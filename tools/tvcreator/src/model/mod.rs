@@ -45,6 +45,8 @@ mod json;
 mod kinds;
 mod names;
 mod node;
+mod values;
+pub(crate) use values::{duration_bounds, valid_duration, valid_time};
 #[cfg(test)]
 mod tests;
 

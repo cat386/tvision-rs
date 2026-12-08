@@ -145,7 +145,10 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
         WidgetKind::TreeTable => format!("TreeTable::new(Rect::default(), &[{}], Vec::new(), None, None)", items()),
         WidgetKind::LogView => format!("LogView::new(Rect::default(), None, None, {}, {})", w.max, w.max_bytes),
         WidgetKind::TimePicker => format!("TimePicker::new(Rect::default(), {}.parse().unwrap_or_default())", lit(&w.text)),
-        WidgetKind::DurationEdit => format!("DurationEdit::new(Rect::default(), parse_duration({}).unwrap_or_default()).with_range(std::time::Duration::from_secs({}), std::time::Duration::from_secs({}))", lit(&w.text), w.min.max(0), w.max.max(w.min).max(0)),
+        WidgetKind::DurationEdit => {
+            let (min, max) = duration_bounds(w.min, w.max);
+            format!("DurationEdit::new(Rect::default(), parse_duration({}).unwrap_or_default()).with_range(std::time::Duration::from_secs({}), std::time::Duration::from_secs({}))", lit(&w.text), min, max)
+        }
     }
 }
 

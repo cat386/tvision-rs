@@ -1,6 +1,26 @@
 use super::*;
 
 #[test]
+fn duration_import_validation_and_build_keep_distinct_policies() {
+    let text = r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"duration","name":"duration","text":"00:00:30","min":-10,"max":20}]}}"#;
+    let doc = FormDoc::parse(text).unwrap();
+    let widget = doc.widgets()[0];
+    assert_eq!((widget.min, widget.max), (0, 20));
+    assert_eq!(widget.text, "00:00:30");
+    assert_eq!(doc.problems().len(), 1);
+    let built = crate::build::make_widget(&doc, widget, None);
+    assert_eq!(built.get_data(), tvision::Value::Str("00:00:20".into()));
+    let mut invalid = widget.clone();
+    invalid.text = "ошибка".into();
+    invalid.min = 10;
+    let built = crate::build::make_widget(&doc, &invalid, None);
+    assert_eq!(built.get_data(), tvision::Value::Str("00:00:10".into()));
+    invalid.kind = WidgetKind::TimePicker;
+    let built = crate::build::make_widget(&doc, &invalid, None);
+    assert_eq!(built.get_data(), tvision::Value::Str("00:00:00".into()));
+}
+
+#[test]
 fn icons_are_distinct_and_narrow() {
     let mut all: Vec<char> = WidgetKind::ALL.iter().map(|k| k.icon()).collect();
     all.extend(LayoutKind::ALL.iter().map(|k| k.icon()));

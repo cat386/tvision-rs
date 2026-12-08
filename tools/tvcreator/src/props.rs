@@ -380,11 +380,10 @@ fn rename_widget(doc: &mut FormDoc, path: &[usize], v: &str) -> Result<(), Strin
 fn set_widget_prop(w: &mut Widget, key: &str, v: &str) -> Result<(), String> {
     match key {
         "w.text" => {
-            if w.kind == WidgetKind::TimePicker && v.parse::<tvision::TimeOfDay>().is_err() {
+            if w.kind == WidgetKind::TimePicker && !valid_time(v) {
                 return Err("Нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.".into());
             }
-            if w.kind == WidgetKind::DurationEdit && !tvision::parse_duration(v).is_some_and(|d| (w.min as u64..=w.max as u64).contains(&d.as_secs()))
-            {
+            if w.kind == WidgetKind::DurationEdit && !valid_duration(v, w.min as u64, w.max as u64) {
                 return Err("Нужна длительность ЧЧ:ММ:СС в заданном диапазоне.".into());
             }
             w.text = if w.kind.multiline_text() { v.replace("\\n", "\n") } else { v.to_string() };
@@ -549,7 +548,9 @@ mod tests {
         let time = d.insert(&[], Node::widget(Widget::new(WidgetKind::TimePicker, "time")));
         let duration = d.insert(&[], Node::widget(Widget::new(WidgetKind::DurationEdit, "duration")));
         let t = Sel::Node(time.clone());
+        let before = d.clone();
         assert!(set_prop(&mut d, &t, "w.text", "24:00:00").is_err());
+        assert_eq!(d, before);
         set_prop(&mut d, &t, "w.text", "23:59:59").unwrap();
         let s = Sel::Node(duration.clone());
         set_prop(&mut d, &s, "w.max", "60").unwrap();
@@ -557,7 +558,9 @@ mod tests {
         set_prop(&mut d, &s, "w.min", "30").unwrap();
         assert!(set_prop(&mut d, &s, "w.max", "29").is_err());
         assert_eq!(d.node(&duration).unwrap().as_widget().unwrap().max, 60);
+        let before = d.clone();
         assert!(set_prop(&mut d, &s, "w.text", "00:00:20").is_err());
+        assert_eq!(d, before);
         assert!(d.problems().is_empty());
         assert_eq!(FormDoc::parse(&d.to_text()).unwrap(), d);
     }
