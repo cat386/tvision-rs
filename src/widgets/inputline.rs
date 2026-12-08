@@ -53,6 +53,14 @@ pub struct InputLine {
 /// Функция подсказок автодополнения: текст → варианты.
 pub type Completer = Box<dyn Fn(&str) -> Vec<String>>;
 
+/// Данные, которые валидатор восстанавливает при отклонении правки.
+struct EditSnapshot {
+    data: Vec<char>,
+    cursor: usize,
+    first: usize,
+    selection: (usize, usize),
+}
+
 /// `text` начинается с `prefix` без учёта регистра (по символам).
 fn starts_with_ci(text: &str, prefix: &str) -> bool {
     let mut t = text.chars().flat_map(char::to_lowercase);
@@ -175,20 +183,27 @@ impl InputLine {
 
     /// Проверка после правки (`checkValid`): некорректная правка откатывается,
     /// автозаполнение маски дописывает литералы.
-    fn check_valid(&mut self, no_auto_fill: bool, old: &(Vec<char>, usize, usize, usize, usize)) {
+    fn snapshot(&self) -> EditSnapshot {
+        EditSnapshot { data: self.data.clone(), cursor: self.cur_pos, first: self.first_pos, selection: (self.sel_start, self.sel_end) }
+    }
+
+    fn restore(&mut self, saved: &EditSnapshot) {
+        self.data.clone_from(&saved.data);
+        self.cur_pos = saved.cursor;
+        self.first_pos = saved.first;
+        (self.sel_start, self.sel_end) = saved.selection;
+    }
+
+    fn check_valid(&mut self, no_auto_fill: bool, old: &EditSnapshot) {
         let v = match &self.validator {
             Some(v) => v,
             None => return,
         };
-        let old_len = old.0.len();
+        let old_len = old.data.len();
         let mut s: String = self.data.iter().collect();
         if !v.is_valid_input(&mut s, no_auto_fill) {
             // Откат к состоянию до правки (`restoreState`).
-            self.data = old.0.clone();
-            self.cur_pos = old.1;
-            self.first_pos = old.2;
-            self.sel_start = old.3;
-            self.sel_end = old.4;
+            self.restore(old);
         } else {
             let new = self.limited_data(&s);
             if new != self.data {
@@ -639,7 +654,7 @@ impl View for InputLine {
             Event::Paste(text) if self.vs.is_focused() => {
                 let text: String = text.chars().filter(|c| !c.is_control()).collect();
                 if !text.is_empty() {
-                    let saved = (self.data.clone(), self.cur_pos, self.first_pos, self.sel_start, self.sel_end);
+                    let saved = self.snapshot();
                     self.insert_str(&text);
                     self.suggest_idx = 0;
                     self.check_valid(false, &saved);
@@ -648,12 +663,12 @@ impl View for InputLine {
             }
             Event::KeyDown(k) if self.vs.is_focused() => {
                 let k = *k;
-                let saved = (self.data.clone(), self.cur_pos, self.first_pos, self.sel_start, self.sel_end);
+                let saved = self.snapshot();
                 let deleting = matches!(k.key, Key::Backspace | Key::Del)
                     || (k.mods.ctrl && matches!(k.key, Key::Char('x') | Key::Char('X') | Key::Char('y') | Key::Char('Y')));
                 let handled = self.handle_key(k, ctx);
                 if handled {
-                    if self.data != saved.0 {
+                    if self.data != saved.data {
                         self.suggest_idx = 0;
                         self.check_valid(deleting, &saved);
                     }
@@ -727,6 +742,37 @@ mod tests {
     fn typ(il: &mut InputLine, ctx: &mut Ctx, s: &str) {
         for c in s.chars() {
             key(il, ctx, Key::Char(c), Mods::NONE);
+        }
+    }
+
+    #[test]
+    fn rejected_key_and_paste_restore_selection_and_scroll() {
+        struct RejectX;
+        impl Validator for RejectX {
+            fn is_valid_input(&self, text: &mut String, _: bool) -> bool {
+                !text.contains('x')
+            }
+            fn error_message(&self) -> String {
+                "Недопустимый символ".into()
+            }
+        }
+        for mut event in [Event::Paste("x".into()), Event::KeyDown(KeyEvent::new(Key::Char('x'), Mods::NONE))] {
+            let mut ctx = Ctx::new();
+            let mut il = focused(InputLine::new(Rect::new(0, 0, 8, 1), 40).with_validator(RejectX));
+            il.set_text("длинная строка е\u{301}");
+            il.set_cursor_pos(il.cursor_pos());
+            key(&mut il, &mut ctx, Key::Left, Mods::SHIFT);
+            let cursor = il.cursor_pos();
+            let first = il.first_pos;
+            let visible = il.visible_text();
+            assert_eq!(il.selected_text(), "е\u{301}");
+            assert!(first > 0);
+            il.handle_event(&mut event, &mut ctx);
+            assert_eq!(il.text(), "длинная строка е\u{301}");
+            assert_eq!(il.selected_text(), "е\u{301}");
+            assert_eq!(il.cursor_pos(), cursor);
+            assert_eq!(il.first_pos, first);
+            assert_eq!(il.visible_text(), visible);
         }
     }
 
