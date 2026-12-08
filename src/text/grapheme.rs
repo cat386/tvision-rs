@@ -42,10 +42,23 @@ pub(crate) struct Boundary {
 
 impl Boundary {
     pub(crate) fn push(&mut self, c: char) -> bool {
-        let b = gcb(c);
+        // ASCII не бывает Extended_Pictographic или InCB. Управляющие
+        // категории сохраняем явно, в том числе особое правило CR × LF.
+        let (b, pic, indic) = if c.is_ascii() {
+            (
+                match c {
+                    '\r' => 1,
+                    '\n' => 2,
+                    '\0'..='\u{1f}' | '\u{7f}' => 3,
+                    _ => 0,
+                },
+                false,
+                0,
+            )
+        } else {
+            (gcb(c), property(c, PICTOGRAPHIC) != 0, property(c, INCB))
+        };
         let a = self.prev;
-        let pic = property(c, PICTOGRAPHIC) != 0;
-        let indic = property(c, INCB);
         let boundary = if a == 1 && b == 2 {
             // GB3
             false
@@ -141,12 +154,18 @@ pub(crate) fn attaches_to_previous(chars: &[char], c: char) -> bool {
 /// keycap и emoji с VS16 занимают две ячейки; комбинирующие знаки — ноль.
 /// Реальный шрифт и эмулятор терминала могут выбирать другую ширину.
 pub fn grapheme_width(cluster: &str) -> usize {
+    if cluster.len() == 1 {
+        return super::char_width(cluster.as_bytes()[0] as char);
+    }
     let presentation = cluster.contains('\u{FE0F}') || cluster.contains('\u{20E3}');
     cluster_width(cluster.chars(), presentation)
 }
 
 /// Та же ширина для уже сегментированного char-диапазона, без UTF-8-копии.
 pub(crate) fn grapheme_width_chars(cluster: &[char]) -> usize {
+    if cluster.len() == 1 && cluster[0].is_ascii() {
+        return super::char_width(cluster[0]);
+    }
     let presentation = cluster.contains(&'\u{FE0F}') || cluster.contains(&'\u{20E3}');
     cluster_width(cluster.iter().copied(), presentation)
 }
@@ -164,6 +183,23 @@ fn cluster_width(chars: impl Iterator<Item = char> + Clone, presentation: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ascii_classification_and_width_match_unicode_tables() {
+        for byte in 0..=127u8 {
+            let c = byte as char;
+            let mut state = Boundary::default();
+            state.push(c);
+            assert_eq!(state.prev, property(c, GCB), "GCB для {byte}");
+            assert_eq!(state.pictographic, property(c, PICTOGRAPHIC) != 0);
+            assert_eq!(state.indic, property(c, INCB));
+            let mut buf = [0; 4];
+            let text = c.encode_utf8(&mut buf);
+            let reference = cluster_width(text.chars(), false);
+            assert_eq!(grapheme_width(text), reference);
+            assert_eq!(grapheme_width_chars(&[c]), reference);
+        }
+    }
 
     #[test]
     fn unicode17_conformance() {
