@@ -127,7 +127,7 @@
 
 | Файл или каталог | Что внутри | Главные типы |
 |------------------|------------|--------------|
-| `filedlg.rs` | диалоги «Открыть», «Сохранить», смены каталога и диска | `FileDialog`, `ChDirDialog`, `DriveDialog` |
+| `filedlg/` | диалоги «Открыть», «Сохранить», смены каталога и диска (см. ниже) | `FileDialog`, `ChDirDialog`, `DriveDialog` |
 | `filepanel/` | файловые панели в духе lfm (см. ниже) | `FilePanel`, `DualPanel` |
 | `colorsel.rs` | диалоги цветов (16 и 256) | `ColorDialog`, `Color256Dialog` |
 | `editor/` | текстовый редактор (см. ниже) | `Editor`, `FileEditor`, `EditWindow` |
@@ -206,6 +206,19 @@
 | `panel.rs` | `FilePanel`: вкладки, история, выделение, сортировка, чтение каталогов, `HISTORY_LIMIT` |
 | `view.rs` | отрисовка, события, режим поиска Ctrl+S, строка сведений |
 | `dual.rs` | `DualPanel` |
+| `tests.rs` | модульные тесты |
+
+### Файловые диалоги: `src/widgets/filedlg/`
+
+| Файл | Что внутри |
+|------|------------|
+| `mod.rs` | описание, флаги `fd`, тексты `FileDialogText`, реэкспорт |
+| `entries.rs` | `wild_match`, `is_wild`, `FileEntry`, `read_directory`, `civil_time` |
+| `list.rs` | `FileList` |
+| `info.rs` | `FileInfoPane` |
+| `dialog.rs` | `FileDialog`, `normalize` |
+| `chdir.rs` | `DirListBox`, `ChDirDialog`, флаги `cd` |
+| `drive.rs` | `DriveDialog`, `root_of`, `current_drive` |
 | `tests.rs` | модульные тесты |
 
 ## Данные: `src/mvc/` и `src/sql/`
