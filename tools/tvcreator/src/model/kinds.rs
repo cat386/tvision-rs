@@ -18,40 +18,58 @@ pub enum LayoutKind {
     Form,
 }
 
-/// Вид виджета.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WidgetKind {
-    Label,
-    StaticText,
-    InputLine,
-    Button,
-    CheckBoxes,
-    RadioButtons,
-    ListBox,
-    Table,
-    ProgressBar,
-    Line,
-    // Поля ввода.
-    Slider,
-    InputLong,
-    DatePicker,
-    Calendar,
-    Memo,
-    Combo,
-    History,
-    MultiCheckBoxes,
-    // Показ данных.
-    TreeView,
-    Outline,
-    Markdown,
-    Sparkline,
-    BarChart,
-    Spinner,
-    Breadcrumbs,
-    TreeTable,
-    LogView,
-    TimePicker,
-    DurationEdit,
+// Одна строка задаёт вид и его неизменяемые метаданные в порядке палитры.
+macro_rules! widget_kinds {
+    ($count:literal; $($kind:ident => ($key:literal, $icon:literal, $title:literal, $prefix:literal)),+ $(,)?) => {
+        /// Вид виджета.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum WidgetKind { $($kind),+ }
+
+        impl WidgetKind {
+            /// Все виды в порядке палитры.
+            pub const ALL: [WidgetKind; $count] = [$(WidgetKind::$kind),+];
+            /// Имя в файле.
+            pub fn key(self) -> &'static str { match self { $(Self::$kind => $key),+ } }
+            /// Одноклеточный значок в палитре и дереве объектов.
+            pub fn icon(self) -> char { match self { $(Self::$kind => $icon),+ } }
+            /// Название для человека.
+            pub fn title(self) -> &'static str { match self { $(Self::$kind => $title),+ } }
+            /// Приставка для имён новых виджетов.
+            pub fn prefix(self) -> &'static str { match self { $(Self::$kind => $prefix),+ } }
+        }
+    };
+}
+
+widget_kinds! { 29;
+    Label => ("label", 'A', "Подпись (Label)", "label"),
+    StaticText => ("text", '…', "Текст (StaticText)", "text"),
+    InputLine => ("input", '▬', "Строка ввода (InputLine)", "input"),
+    Button => ("button", '■', "Кнопка (Button)", "button"),
+    CheckBoxes => ("checkboxes", '√', "Флажки (CheckBoxes)", "checks"),
+    RadioButtons => ("radiobuttons", '○', "Переключатели (RadioButtons)", "radios"),
+    ListBox => ("listbox", '≡', "Список (ListBox)", "list"),
+    Table => ("table", '┼', "Таблица (Table)", "table"),
+    ProgressBar => ("progress", '▓', "Полоса выполнения (ProgressBar)", "progress"),
+    Line => ("line", '─', "Линия (Line)", "line"),
+    Slider => ("slider", '♦', "Ползунок (Slider)", "slider"),
+    InputLong => ("inputlong", '№', "Поле числа (InputLong)", "number"),
+    DatePicker => ("datepicker", '☼', "Поле даты (DatePicker)", "date"),
+    Calendar => ("calendar", '╬', "Календарь (Calendar)", "calendar"),
+    Memo => ("memo", '¶', "Многострочное поле (Memo)", "memo"),
+    Combo => ("combo", '▼', "Выпадающий список (Combo)", "combo"),
+    History => ("history", '↓', "История ввода (History)", "history"),
+    MultiCheckBoxes => ("multicheckboxes", '±', "Флажки с состояниями (MultiCheckBoxes)", "states"),
+    TreeView => ("tree", '├', "Дерево (TreeView)", "tree"),
+    Outline => ("outline", '╞', "Структура (Outline)", "outline"),
+    Markdown => ("markdown", '#', "Markdown (MarkdownViewer)", "markdown"),
+    Sparkline => ("sparkline", '≈', "Мини-график (Sparkline)", "spark"),
+    BarChart => ("barchart", '▄', "Столбчатая диаграмма (BarChart)", "chart"),
+    Spinner => ("spinner", '◙', "Индикатор занятости (Spinner)", "spinner"),
+    Breadcrumbs => ("breadcrumbs", '»', "Путь (Breadcrumbs)", "path"),
+    TreeTable => ("treetable", '╟', "Дерево-таблица (TreeTable)", "treetable"),
+    LogView => ("log", '‼', "Журнал (LogView)", "log"),
+    TimePicker => ("time", 'Θ', "Время (TimePicker)", "time"),
+    DurationEdit => ("duration", 'Δ', "Длительность (DurationEdit)", "duration"),
 }
 
 impl LayoutKind {
@@ -90,177 +108,6 @@ impl LayoutKind {
 }
 
 impl WidgetKind {
-    /// Все виды в порядке палитры.
-    pub const ALL: [WidgetKind; 29] = [
-        WidgetKind::Label,
-        WidgetKind::StaticText,
-        WidgetKind::InputLine,
-        WidgetKind::Button,
-        WidgetKind::CheckBoxes,
-        WidgetKind::RadioButtons,
-        WidgetKind::ListBox,
-        WidgetKind::Table,
-        WidgetKind::ProgressBar,
-        WidgetKind::Line,
-        WidgetKind::Slider,
-        WidgetKind::InputLong,
-        WidgetKind::DatePicker,
-        WidgetKind::Calendar,
-        WidgetKind::Memo,
-        WidgetKind::Combo,
-        WidgetKind::History,
-        WidgetKind::MultiCheckBoxes,
-        WidgetKind::TreeView,
-        WidgetKind::Outline,
-        WidgetKind::Markdown,
-        WidgetKind::Sparkline,
-        WidgetKind::BarChart,
-        WidgetKind::Spinner,
-        WidgetKind::Breadcrumbs,
-        WidgetKind::TreeTable,
-        WidgetKind::LogView,
-        WidgetKind::TimePicker,
-        WidgetKind::DurationEdit,
-    ];
-
-    /// Имя в файле.
-    pub fn key(self) -> &'static str {
-        match self {
-            WidgetKind::Label => "label",
-            WidgetKind::StaticText => "text",
-            WidgetKind::InputLine => "input",
-            WidgetKind::Button => "button",
-            WidgetKind::CheckBoxes => "checkboxes",
-            WidgetKind::RadioButtons => "radiobuttons",
-            WidgetKind::ListBox => "listbox",
-            WidgetKind::Table => "table",
-            WidgetKind::ProgressBar => "progress",
-            WidgetKind::Line => "line",
-            WidgetKind::Slider => "slider",
-            WidgetKind::InputLong => "inputlong",
-            WidgetKind::DatePicker => "datepicker",
-            WidgetKind::Calendar => "calendar",
-            WidgetKind::Memo => "memo",
-            WidgetKind::Combo => "combo",
-            WidgetKind::History => "history",
-            WidgetKind::MultiCheckBoxes => "multicheckboxes",
-            WidgetKind::TreeView => "tree",
-            WidgetKind::Outline => "outline",
-            WidgetKind::Markdown => "markdown",
-            WidgetKind::Sparkline => "sparkline",
-            WidgetKind::BarChart => "barchart",
-            WidgetKind::Spinner => "spinner",
-            WidgetKind::Breadcrumbs => "breadcrumbs",
-            WidgetKind::TreeTable => "treetable",
-            WidgetKind::LogView => "log",
-            WidgetKind::TimePicker => "time",
-            WidgetKind::DurationEdit => "duration",
-        }
-    }
-    /// Значок в палитре и дереве объектов: один символ шириной в клетку,
-    /// который есть в Consolas, Cascadia Mono и Lucida Console (почти все —
-    /// из набора CP437). Без emoji и символов двойной ширины.
-    pub fn icon(self) -> char {
-        match self {
-            WidgetKind::Label => 'A',
-            WidgetKind::StaticText => '…',
-            WidgetKind::InputLine => '▬',
-            WidgetKind::Button => '■',
-            WidgetKind::CheckBoxes => '√',
-            WidgetKind::RadioButtons => '○',
-            WidgetKind::ListBox => '≡',
-            WidgetKind::Table => '┼',
-            WidgetKind::ProgressBar => '▓',
-            WidgetKind::Line => '─',
-            WidgetKind::Slider => '♦',
-            WidgetKind::InputLong => '№',
-            WidgetKind::DatePicker => '☼',
-            WidgetKind::Calendar => '╬',
-            WidgetKind::Memo => '¶',
-            WidgetKind::Combo => '▼',
-            WidgetKind::History => '↓',
-            WidgetKind::MultiCheckBoxes => '±',
-            WidgetKind::TreeView => '├',
-            WidgetKind::Outline => '╞',
-            WidgetKind::Markdown => '#',
-            WidgetKind::Sparkline => '≈',
-            WidgetKind::BarChart => '▄',
-            WidgetKind::Spinner => '◙',
-            WidgetKind::Breadcrumbs => '»',
-            WidgetKind::TreeTable => '╟',
-            WidgetKind::LogView => '‼',
-            WidgetKind::TimePicker => 'Θ',
-            WidgetKind::DurationEdit => 'Δ',
-        }
-    }
-    /// Название для человека (палитра, дерево объектов).
-    pub fn title(self) -> &'static str {
-        match self {
-            WidgetKind::Label => "Подпись (Label)",
-            WidgetKind::StaticText => "Текст (StaticText)",
-            WidgetKind::InputLine => "Строка ввода (InputLine)",
-            WidgetKind::Button => "Кнопка (Button)",
-            WidgetKind::CheckBoxes => "Флажки (CheckBoxes)",
-            WidgetKind::RadioButtons => "Переключатели (RadioButtons)",
-            WidgetKind::ListBox => "Список (ListBox)",
-            WidgetKind::Table => "Таблица (Table)",
-            WidgetKind::ProgressBar => "Полоса выполнения (ProgressBar)",
-            WidgetKind::Line => "Линия (Line)",
-            WidgetKind::Slider => "Ползунок (Slider)",
-            WidgetKind::InputLong => "Поле числа (InputLong)",
-            WidgetKind::DatePicker => "Поле даты (DatePicker)",
-            WidgetKind::Calendar => "Календарь (Calendar)",
-            WidgetKind::Memo => "Многострочное поле (Memo)",
-            WidgetKind::Combo => "Выпадающий список (Combo)",
-            WidgetKind::History => "История ввода (History)",
-            WidgetKind::MultiCheckBoxes => "Флажки с состояниями (MultiCheckBoxes)",
-            WidgetKind::TreeView => "Дерево (TreeView)",
-            WidgetKind::Outline => "Структура (Outline)",
-            WidgetKind::Markdown => "Markdown (MarkdownViewer)",
-            WidgetKind::Sparkline => "Мини-график (Sparkline)",
-            WidgetKind::BarChart => "Столбчатая диаграмма (BarChart)",
-            WidgetKind::Spinner => "Индикатор занятости (Spinner)",
-            WidgetKind::Breadcrumbs => "Путь (Breadcrumbs)",
-            WidgetKind::TreeTable => "Дерево-таблица (TreeTable)",
-            WidgetKind::LogView => "Журнал (LogView)",
-            WidgetKind::TimePicker => "Время (TimePicker)",
-            WidgetKind::DurationEdit => "Длительность (DurationEdit)",
-        }
-    }
-    /// Приставка для имён новых виджетов: `button1`, `input2`…
-    pub fn prefix(self) -> &'static str {
-        match self {
-            WidgetKind::Label => "label",
-            WidgetKind::StaticText => "text",
-            WidgetKind::InputLine => "input",
-            WidgetKind::Button => "button",
-            WidgetKind::CheckBoxes => "checks",
-            WidgetKind::RadioButtons => "radios",
-            WidgetKind::ListBox => "list",
-            WidgetKind::Table => "table",
-            WidgetKind::ProgressBar => "progress",
-            WidgetKind::Line => "line",
-            WidgetKind::Slider => "slider",
-            WidgetKind::InputLong => "number",
-            WidgetKind::DatePicker => "date",
-            WidgetKind::Calendar => "calendar",
-            WidgetKind::Memo => "memo",
-            WidgetKind::Combo => "combo",
-            WidgetKind::History => "history",
-            WidgetKind::MultiCheckBoxes => "states",
-            WidgetKind::TreeView => "tree",
-            WidgetKind::Outline => "outline",
-            WidgetKind::Markdown => "markdown",
-            WidgetKind::Sparkline => "spark",
-            WidgetKind::BarChart => "chart",
-            WidgetKind::Spinner => "spinner",
-            WidgetKind::Breadcrumbs => "path",
-            WidgetKind::TreeTable => "treetable",
-            WidgetKind::LogView => "log",
-            WidgetKind::TimePicker => "time",
-            WidgetKind::DurationEdit => "duration",
-        }
-    }
     pub fn from_key(s: &str) -> Option<WidgetKind> {
         WidgetKind::ALL.into_iter().find(|k| k.key() == s)
     }

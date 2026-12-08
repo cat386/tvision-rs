@@ -1,0 +1,29 @@
+Label	label	A	Подпись (Label)	label
+StaticText	text	…	Текст (StaticText)	text
+InputLine	input	▬	Строка ввода (InputLine)	input
+Button	button	■	Кнопка (Button)	button
+CheckBoxes	checkboxes	√	Флажки (CheckBoxes)	checks
+RadioButtons	radiobuttons	○	Переключатели (RadioButtons)	radios
+ListBox	listbox	≡	Список (ListBox)	list
+Table	table	┼	Таблица (Table)	table
+ProgressBar	progress	▓	Полоса выполнения (ProgressBar)	progress
+Line	line	─	Линия (Line)	line
+Slider	slider	♦	Ползунок (Slider)	slider
+InputLong	inputlong	№	Поле числа (InputLong)	number
+DatePicker	datepicker	☼	Поле даты (DatePicker)	date
+Calendar	calendar	╬	Календарь (Calendar)	calendar
+Memo	memo	¶	Многострочное поле (Memo)	memo
+Combo	combo	▼	Выпадающий список (Combo)	combo
+History	history	↓	История ввода (History)	history
+MultiCheckBoxes	multicheckboxes	±	Флажки с состояниями (MultiCheckBoxes)	states
+TreeView	tree	├	Дерево (TreeView)	tree
+Outline	outline	╞	Структура (Outline)	outline
+Markdown	markdown	#	Markdown (MarkdownViewer)	markdown
+Sparkline	sparkline	≈	Мини-график (Sparkline)	spark
+BarChart	barchart	▄	Столбчатая диаграмма (BarChart)	chart
+Spinner	spinner	◙	Индикатор занятости (Spinner)	spinner
+Breadcrumbs	breadcrumbs	»	Путь (Breadcrumbs)	path
+TreeTable	treetable	╟	Дерево-таблица (TreeTable)	treetable
+LogView	log	‼	Журнал (LogView)	log
+TimePicker	time	Θ	Время (TimePicker)	time
+DurationEdit	duration	Δ	Длительность (DurationEdit)	duration

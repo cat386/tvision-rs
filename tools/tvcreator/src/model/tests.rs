@@ -1,6 +1,20 @@
 use super::*;
 
 #[test]
+fn widget_metadata_remains_compatible() {
+    let rows: Vec<_> = include_str!("../../tests/data/widget-kinds.tsv").lines().collect();
+    assert_eq!(WidgetKind::ALL.len(), rows.len());
+    for (index, (kind, row)) in WidgetKind::ALL.into_iter().zip(rows).enumerate() {
+        let expected: Vec<_> = row.split('\t').collect();
+        assert_eq!(format!("{kind:?}"), expected[0]);
+        assert_eq!(kind as usize, index);
+        assert_eq!([kind.key().to_string(), kind.icon().to_string(), kind.title().to_string(), kind.prefix().to_string()], expected[1..]);
+        assert_eq!(WidgetKind::from_key(kind.key()), Some(kind));
+        assert_eq!(WidgetKind::from_key(&kind.key().to_uppercase()), None);
+    }
+}
+
+#[test]
 fn duration_import_validation_and_build_keep_distinct_policies() {
     let text = r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"duration","name":"duration","text":"00:00:30","min":-10,"max":20}]}}"#;
     let doc = FormDoc::parse(text).unwrap();

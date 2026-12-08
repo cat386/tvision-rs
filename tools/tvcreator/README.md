@@ -349,7 +349,8 @@ mod login_dialog {
 Новый публичный виджет библиотеки добавляют в TVCreator в том же PR
 (или пишут в PR, почему он не подходит для форм):
 
-1. `model/` — в `kinds.rs` вид в `WidgetKind` и в `ALL`, `key`, `title`, `prefix`,
+1. `model/` — в `kinds.rs` строка в `widget_kinds!` (и число видов в заголовке):
+   она задаёт `WidgetKind`, порядок `ALL`, `key`, `icon`, `title`, `prefix`;
    `icon` (значок в палитре и дереве объектов: один символ шириной в
    клетку, который есть в Consolas, Cascadia Mono и Lucida Console; без
    emoji, не повторяет другие значки);
