@@ -78,3 +78,4 @@ SQLite, MVC), раскладок, дизайнера форм, тем и нас�
 * [TimePicker и DurationEdit](time-fields.md) — время суток и длительность.
 * [TrueColor](truecolor.md) — RGB, откат и совместимость типов атрибутов.
 * [Интерактивный терминал](interactive-terminal.md) — PTY/ConPTY, VT и пример оболочки.
+* [Производительность](performance.md) — измерения Windows/Linux, оптимизации и ограничения стенда.
