@@ -214,8 +214,34 @@ impl TerminalScreen {
         let width = self.buffer.width;
         let attr = self.effective_attr();
         for _ in 0..count.min(self.bottom - self.top) {
-            if up && self.top == 0 && self.bottom == self.buffer.height && self.alternate.is_none() && self.history_limit > 0 {
-                let row = self.buffer.cells[..width].to_vec();
+            let record = up && self.top == 0 && self.bottom == self.buffer.height && self.alternate.is_none() && self.history_limit > 0;
+            let history_row = if up && self.top == 0 && self.bottom == self.buffer.height && self.bottom > 1 {
+                // Drain сдвигает оставшиеся клетки одним перемещением и
+                // переносит владение графемами в историю без клонирования Arc.
+                let first = self.buffer.cells.drain(..width);
+                let row = if record {
+                    Some(first.collect::<Vec<_>>())
+                } else {
+                    drop(first);
+                    None
+                };
+                self.buffer.cells.resize_with(width * self.buffer.height, || Cell::new(' ', attr));
+                row
+            } else {
+                let row = record.then(|| self.buffer.cells[..width].to_vec());
+                let region = &mut self.buffer.cells[self.top * width..self.bottom * width];
+                if up {
+                    region.rotate_left(width);
+                } else {
+                    region.rotate_right(width);
+                }
+                let blank = if up { self.bottom - 1 } else { self.top };
+                for cell in &mut self.buffer.cells[blank * width..(blank + 1) * width] {
+                    *cell = Cell::new(' ', attr);
+                }
+                row
+            };
+            if let Some(row) = history_row {
                 let bytes = row.iter().map(|c| std::mem::size_of::<Cell>() + c.grapheme.as_ref().map_or(0, |g| g.len())).sum::<usize>();
                 self.history.push_back((row, bytes));
                 self.history_bytes += bytes;
@@ -224,16 +250,6 @@ impl TerminalScreen {
                         self.history_bytes -= n;
                     }
                 }
-            }
-            let region = &mut self.buffer.cells[self.top * width..self.bottom * width];
-            if up {
-                region.rotate_left(width);
-            } else {
-                region.rotate_right(width);
-            }
-            let row = if up { self.bottom - 1 } else { self.top };
-            for cell in &mut self.buffer.cells[row * width..(row + 1) * width] {
-                *cell = Cell::new(' ', attr);
             }
         }
         self.last = None;
@@ -377,4 +393,114 @@ fn resized(old: &ScreenBuffer, size: Point) -> ScreenBuffer {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Независимая модель: сдвигает клетки по одной, не используя rotate/drain.
+    fn reference(t: &mut TerminalScreen, up: bool, count: usize) {
+        let width = t.buffer.width;
+        let attr = t.effective_attr();
+        for _ in 0..count.min(t.bottom - t.top) {
+            if up && t.top == 0 && t.bottom == t.buffer.height && t.alternate.is_none() && t.history_limit > 0 {
+                let row = t.buffer.cells[..width].to_vec();
+                let bytes = row.iter().map(|c| std::mem::size_of::<Cell>() + c.grapheme.as_ref().map_or(0, |g| g.len())).sum();
+                t.history.push_back((row, bytes));
+                t.history_bytes += bytes;
+                while t.history.len() > t.history_limit || t.history_bytes > 4 * 1024 * 1024 {
+                    let (_, bytes) = t.history.pop_front().unwrap();
+                    t.history_bytes -= bytes;
+                }
+            }
+            if up {
+                for y in t.top..t.bottom - 1 {
+                    for x in 0..width {
+                        *t.buffer.get_mut(x, y) = t.buffer.get(x, y + 1);
+                    }
+                }
+            } else {
+                for y in (t.top + 1..t.bottom).rev() {
+                    for x in 0..width {
+                        *t.buffer.get_mut(x, y) = t.buffer.get(x, y - 1);
+                    }
+                }
+            }
+            let y = if up { t.bottom - 1 } else { t.top };
+            for x in 0..width {
+                *t.buffer.get_mut(x, y) = Cell::new(' ', attr);
+            }
+        }
+        t.last = None;
+    }
+
+    fn seeded(size: Point, limit: usize, alternate: bool) -> TerminalScreen {
+        let mut t = TerminalScreen::new(size, limit).unwrap();
+        t.set_alternate(alternate);
+        t.attr = color::rgb(0x123456, 0xabcdef) | color::UNDERLINE;
+        t.inverse = true;
+        for y in 0..size.y as usize {
+            let mut x = 0;
+            while x < size.x as usize {
+                let wide = x % 4 == 0 && x + 1 < size.x as usize;
+                *t.buffer.get_mut(x, y) = Cell::from_grapheme(if wide { "👩🏽‍💻" } else { "е\u{301}" }, t.attr + y as u64);
+                if wide {
+                    *t.buffer.get_mut(x + 1, y) = Cell::new('\0', t.attr + y as u64);
+                }
+                x += if wide { 2 } else { 1 };
+            }
+        }
+        t.last = Some(Point::default());
+        t
+    }
+
+    #[test]
+    fn scroll_matches_reference() {
+        for size in [Point::new(1, 1), Point::new(3, 2), Point::new(8, 4)] {
+            for limit in [0, 2, 2000] {
+                for alternate in [false, true] {
+                    for up in [false, true] {
+                        for partial in [0, 1, 2] {
+                            for count in [0, 1, 2, size.y as usize + 1] {
+                                let mut actual = seeded(size, limit, alternate);
+                                let mut expected = seeded(size, limit, alternate);
+                                if partial == 1 && size.y > 2 {
+                                    actual.top = 1;
+                                    expected.top = 1;
+                                }
+                                if partial == 2 && size.y > 2 {
+                                    actual.bottom -= 1;
+                                    expected.bottom -= 1;
+                                }
+                                actual.scroll(up, count);
+                                reference(&mut expected, up, count);
+                                assert_eq!(actual.buffer, expected.buffer, "{size:?} {limit} {alternate} {up} {partial} {count}");
+                                assert_eq!(actual.history, expected.history);
+                                assert_eq!(actual.history_bytes, expected.history_bytes);
+                                assert_eq!(actual.last, expected.last);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn scroll_preserves_history_byte_limit_with_shared_graphemes() {
+        let size = Point::new(64, 20);
+        let mut actual = seeded(size, 2000, false);
+        let mut expected = seeded(size, 2000, false);
+        let cluster = Cell::from_grapheme(&format!("e{}", "\u{301}".repeat(2000)), 7);
+        actual.buffer.cells.fill(cluster.clone());
+        expected.buffer.cells.fill(cluster);
+        actual.scroll(true, 20);
+        reference(&mut expected, true, 20);
+        assert_eq!(actual.buffer, expected.buffer);
+        assert_eq!(actual.history, expected.history);
+        assert_eq!(actual.history_bytes, expected.history_bytes);
+        assert!(actual.history_bytes <= 4 * 1024 * 1024);
+        assert!(actual.history.len() < 20);
+    }
 }
