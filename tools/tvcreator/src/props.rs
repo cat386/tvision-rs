@@ -73,17 +73,7 @@ fn opt(v: Option<i32>) -> String {
 /// Свойства выбранного.
 pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
     let path = match sel {
-        Sel::Form => {
-            return vec![
-                p("form.name", "Имя типа", &doc.name, PropKind::Text),
-                p("form.title", "Заголовок", &doc.title, PropKind::Text),
-                p("form.kind", "Вид", if doc.kind == FormKind::Dialog { "Dialog" } else { "Window" }, PropKind::Choice(vec!["Dialog", "Window"])),
-                p("form.width", "Ширина", doc.size.0.to_string(), PropKind::Int(16, 250)),
-                p("form.height", "Высота", doc.size.1.to_string(), PropKind::Int(6, 100)),
-                p("form.auto_size", "Размер по содержимому", yes(doc.auto_size), PropKind::Bool),
-                p("form.command_base", "Свои команды с номера", doc.command_base.to_string(), PropKind::Int(100, 250)),
-            ];
-        }
+        Sel::Form => return form_props(doc),
         Sel::Node(p) => p,
     };
     let Some(n) = doc.node(path) else { return vec![] };
@@ -105,76 +95,95 @@ pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
         NodeKind::Widget(w) => {
             out.push(p("w.name", "Имя", &w.name, PropKind::Text));
             out.push(p("w.class", "Класс", w.kind.title(), PropKind::Choice(vec![])));
-            match w.kind {
-                WidgetKind::Label => {
-                    out.push(p("w.text", "Текст (~буква~ — горячая)", &w.text, PropKind::Text));
-                    out.push(p("w.link", "Подписывает (имя виджета)", &w.link, PropKind::Text));
-                }
-                WidgetKind::StaticText => out.push(p("w.text", "Текст (\\n — новая строка)", w.text.replace('\n', "\\n"), PropKind::Text)),
-                WidgetKind::Button => {
-                    out.push(p("w.text", "Надпись", &w.text, PropKind::Text));
-                    out.push(p("w.command", "Команда (OK, CANCEL… или CM_ИМЯ)", &w.command, PropKind::Text));
-                    out.push(p("w.default", "По умолчанию (Enter)", yes(w.default), PropKind::Bool));
-                }
-                WidgetKind::InputLine => out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 255))),
-                WidgetKind::CheckBoxes | WidgetKind::RadioButtons | WidgetKind::ListBox => {
-                    out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List))
-                }
-                WidgetKind::Table => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
-                WidgetKind::ProgressBar => out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(1, 1_000_000_000))),
-                WidgetKind::Line => {
-                    out.push(p("w.vertical", "Вертикальная", yes(w.vertical), PropKind::Bool));
-                    out.push(p("w.double", "Двойная", yes(w.double), PropKind::Bool));
-                    out.push(p("w.to_frame", "До рамки окна", yes(w.to_frame), PropKind::Bool));
-                }
-                WidgetKind::Slider => {
-                    out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(-NUM, NUM)));
-                    out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(-NUM, NUM)));
-                }
-                WidgetKind::InputLong => {
-                    out.push(p("w.text", "Название (в сообщениях об ошибке)", &w.text, PropKind::Text));
-                    out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 20)));
-                    out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(i32::MIN as i64, u32::MAX as i64)));
-                    out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(i32::MIN as i64, u32::MAX as i64)));
-                }
-                WidgetKind::Combo => {
-                    out.push(p("w.link", "Строка ввода (имя)", &w.link, PropKind::Text));
-                    out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List));
-                }
-                WidgetKind::History => {
-                    out.push(p("w.link", "Строка ввода (имя)", &w.link, PropKind::Text));
-                    out.push(p("w.history_id", "Номер истории", w.history_id.to_string(), PropKind::Int(0, u16::MAX as i64)));
-                }
-                WidgetKind::MultiCheckBoxes => {
-                    out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List));
-                    out.push(p("w.states", "Значки состояний (символ на состояние)", &w.states, PropKind::Text));
-                }
-                WidgetKind::Markdown => out.push(p("w.text", "Текст Markdown (\\n — новая строка)", w.text.replace('\n', "\\n"), PropKind::Text)),
-                WidgetKind::BarChart => out.push(p("w.items", "Столбики (через ;)", w.items.join("; "), PropKind::List)),
-                WidgetKind::Spinner => out.push(p("w.text", "Надпись", &w.text, PropKind::Text)),
-                WidgetKind::Breadcrumbs => out.push(p("w.text", "Путь (через /)", &w.text, PropKind::Text)),
-                WidgetKind::TreeTable => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
-                WidgetKind::LogView => {
-                    out.push(p("w.max", "Записей не больше", w.max.to_string(), PropKind::Int(1, LOG_MAX)));
-                    out.push(p("w.max_bytes", "Байт сообщений не больше", w.max_bytes.to_string(), PropKind::Int(1, LOG_MAX)));
-                }
-                WidgetKind::TimePicker => out.push(p("w.text", "Время (ЧЧ:ММ:СС)", &w.text, PropKind::Text)),
-                WidgetKind::DurationEdit => {
-                    out.push(p("w.text", "Длительность (ЧЧ:ММ:СС)", &w.text, PropKind::Text));
-                    out.push(p("w.min", "Минимум (секунд)", w.min.to_string(), PropKind::Int(0, NUM)));
-                    out.push(p("w.max", "Максимум (секунд)", w.max.to_string(), PropKind::Int(0, NUM)));
-                }
-                WidgetKind::DatePicker
-                | WidgetKind::Calendar
-                | WidgetKind::Memo
-                | WidgetKind::TreeView
-                | WidgetKind::Outline
-                | WidgetKind::Sparkline => {}
-            }
+            widget_props(&mut out, w);
         }
         NodeKind::Stretch(f) => out.push(p("stretch.factor", "Коэффициент", f.to_string(), PropKind::Int(1, 100))),
         NodeKind::Space(s) => out.push(p("space.size", "Клеток", s.to_string(), PropKind::Int(0, 100))),
     }
+    item_props(&mut out, doc, path, n);
+    out
+}
+
+/// Свойства самой формы.
+fn form_props(doc: &FormDoc) -> Vec<Prop> {
+    vec![
+        p("form.name", "Имя типа", &doc.name, PropKind::Text),
+        p("form.title", "Заголовок", &doc.title, PropKind::Text),
+        p("form.kind", "Вид", if doc.kind == FormKind::Dialog { "Dialog" } else { "Window" }, PropKind::Choice(vec!["Dialog", "Window"])),
+        p("form.width", "Ширина", doc.size.0.to_string(), PropKind::Int(16, 250)),
+        p("form.height", "Высота", doc.size.1.to_string(), PropKind::Int(6, 100)),
+        p("form.auto_size", "Размер по содержимому", yes(doc.auto_size), PropKind::Bool),
+        p("form.command_base", "Свои команды с номера", doc.command_base.to_string(), PropKind::Int(100, 250)),
+    ]
+}
+
+/// Свойства виджета своего вида.
+fn widget_props(out: &mut Vec<Prop>, w: &Widget) {
+    match w.kind {
+        WidgetKind::Label => {
+            out.push(p("w.text", "Текст (~буква~ — горячая)", &w.text, PropKind::Text));
+            out.push(p("w.link", "Подписывает (имя виджета)", &w.link, PropKind::Text));
+        }
+        WidgetKind::StaticText => out.push(p("w.text", "Текст (\\n — новая строка)", w.text.replace('\n', "\\n"), PropKind::Text)),
+        WidgetKind::Button => {
+            out.push(p("w.text", "Надпись", &w.text, PropKind::Text));
+            out.push(p("w.command", "Команда (OK, CANCEL… или CM_ИМЯ)", &w.command, PropKind::Text));
+            out.push(p("w.default", "По умолчанию (Enter)", yes(w.default), PropKind::Bool));
+        }
+        WidgetKind::InputLine => out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 255))),
+        WidgetKind::CheckBoxes | WidgetKind::RadioButtons | WidgetKind::ListBox => {
+            out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List))
+        }
+        WidgetKind::Table => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
+        WidgetKind::ProgressBar => out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(1, 1_000_000_000))),
+        WidgetKind::Line => {
+            out.push(p("w.vertical", "Вертикальная", yes(w.vertical), PropKind::Bool));
+            out.push(p("w.double", "Двойная", yes(w.double), PropKind::Bool));
+            out.push(p("w.to_frame", "До рамки окна", yes(w.to_frame), PropKind::Bool));
+        }
+        WidgetKind::Slider => {
+            out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(-NUM, NUM)));
+            out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(-NUM, NUM)));
+        }
+        WidgetKind::InputLong => {
+            out.push(p("w.text", "Название (в сообщениях об ошибке)", &w.text, PropKind::Text));
+            out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 20)));
+            out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(i32::MIN as i64, u32::MAX as i64)));
+            out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(i32::MIN as i64, u32::MAX as i64)));
+        }
+        WidgetKind::Combo => {
+            out.push(p("w.link", "Строка ввода (имя)", &w.link, PropKind::Text));
+            out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List));
+        }
+        WidgetKind::History => {
+            out.push(p("w.link", "Строка ввода (имя)", &w.link, PropKind::Text));
+            out.push(p("w.history_id", "Номер истории", w.history_id.to_string(), PropKind::Int(0, u16::MAX as i64)));
+        }
+        WidgetKind::MultiCheckBoxes => {
+            out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List));
+            out.push(p("w.states", "Значки состояний (символ на состояние)", &w.states, PropKind::Text));
+        }
+        WidgetKind::Markdown => out.push(p("w.text", "Текст Markdown (\\n — новая строка)", w.text.replace('\n', "\\n"), PropKind::Text)),
+        WidgetKind::BarChart => out.push(p("w.items", "Столбики (через ;)", w.items.join("; "), PropKind::List)),
+        WidgetKind::Spinner => out.push(p("w.text", "Надпись", &w.text, PropKind::Text)),
+        WidgetKind::Breadcrumbs => out.push(p("w.text", "Путь (через /)", &w.text, PropKind::Text)),
+        WidgetKind::TreeTable => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
+        WidgetKind::LogView => {
+            out.push(p("w.max", "Записей не больше", w.max.to_string(), PropKind::Int(1, LOG_MAX)));
+            out.push(p("w.max_bytes", "Байт сообщений не больше", w.max_bytes.to_string(), PropKind::Int(1, LOG_MAX)));
+        }
+        WidgetKind::TimePicker => out.push(p("w.text", "Время (ЧЧ:ММ:СС)", &w.text, PropKind::Text)),
+        WidgetKind::DurationEdit => {
+            out.push(p("w.text", "Длительность (ЧЧ:ММ:СС)", &w.text, PropKind::Text));
+            out.push(p("w.min", "Минимум (секунд)", w.min.to_string(), PropKind::Int(0, NUM)));
+            out.push(p("w.max", "Максимум (секунд)", w.max.to_string(), PropKind::Int(0, NUM)));
+        }
+        WidgetKind::DatePicker | WidgetKind::Calendar | WidgetKind::Memo | WidgetKind::TreeView | WidgetKind::Outline | WidgetKind::Sparkline => {}
+    }
+}
+
+/// Место узла в родительской раскладке.
+fn item_props(out: &mut Vec<Prop>, doc: &FormDoc, path: &[usize], n: &Node) {
     // Место в родительской раскладке.
     if !path.is_empty() && !matches!(n.kind, NodeKind::Stretch(_) | NodeKind::Space(_)) {
         let it = &n.item;
@@ -203,7 +212,6 @@ pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
             out.push(p("item.wide", "На всю ширину формы", yes(it.wide), PropKind::Bool));
         }
     }
-    out
 }
 
 /// Следующее значение для Enter: «да» ↔ «нет», следующий вариант.
@@ -251,39 +259,12 @@ fn list(s: &str) -> Vec<String> {
 pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<(), String> {
     let v = value;
     if let Sel::Form = sel {
-        match key {
-            "form.name" => {
-                if !is_type_name(v.trim()) {
-                    return Err("Имя типа — латиницей, с заглавной буквы, без пробелов: LoginDialog.".into());
-                }
-                doc.name = v.trim().to_string();
-            }
-            "form.title" => doc.title = v.to_string(),
-            "form.kind" => doc.kind = if v == "Window" { FormKind::Window } else { FormKind::Dialog },
-            "form.width" => doc.size.0 = int_in(v, 16, 250)? as i32,
-            "form.height" => doc.size.1 = int_in(v, 6, 100)? as i32,
-            "form.auto_size" => doc.auto_size = v == "да",
-            "form.command_base" => doc.command_base = int_in(v, 100, 250)? as u16,
-            _ => return Err(format!("Нет свойства {}.", key)),
-        }
-        return Ok(());
+        return set_form_prop(doc, key, v);
     }
     let Sel::Node(path) = sel else { unreachable!() };
     // Имя проверяем до заимствования узла: нужен весь документ.
     if key == "w.name" {
-        let new = v.trim();
-        let old = doc.node(path).and_then(|n| n.as_widget()).map(|w| w.name.clone()).ok_or("Это не виджет.")?;
-        if new == old {
-            return Ok(());
-        }
-        if !is_ident(new) {
-            return Err("Имя — латиницей в нижнем регистре, цифры и _, не ключевое слово Rust: user_name.".into());
-        }
-        if doc.widgets().iter().any(|w| w.name == new) {
-            return Err(format!("Имя «{}» уже занято.", new));
-        }
-        doc.rename(&old, new);
-        return Ok(());
+        return rename_widget(doc, path, v);
     }
     if key == "w.link" && !v.trim().is_empty() {
         let me = doc.node(path).and_then(|n| n.as_widget()).map(|w| w.kind).ok_or("Это не виджет.")?;
@@ -353,81 +334,120 @@ pub fn set_prop(doc: &mut FormDoc, sel: &Sel, key: &str, value: &str) -> Result<
             n.item.span = (x[0] as usize, x[1] as usize);
         }
         "item.wide" => n.item.wide = v == "да",
-        _ => {
-            let w = n.as_widget_mut().ok_or("Это не виджет.")?;
-            match key {
-                "w.text" => {
-                    if w.kind == WidgetKind::TimePicker && v.parse::<tvision::TimeOfDay>().is_err() {
-                        return Err("Нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.".into());
-                    }
-                    if w.kind == WidgetKind::DurationEdit
-                        && !tvision::parse_duration(v).is_some_and(|d| (w.min as u64..=w.max as u64).contains(&d.as_secs()))
-                    {
-                        return Err("Нужна длительность ЧЧ:ММ:СС в заданном диапазоне.".into());
-                    }
-                    w.text = if w.kind.multiline_text() { v.replace("\\n", "\n") } else { v.to_string() };
-                }
-                "w.link" => w.link = v.trim().to_string(),
-                "w.command" => w.command = v.trim().to_string(),
-                "w.default" => w.default = v == "да",
-                "w.max_len" => w.max_len = int_in(v, 1, 255)? as usize,
-                "w.items" => {
-                    let l = list(v);
-                    if l.is_empty() {
-                        return Err("Нужен хотя бы один пункт.".into());
-                    }
-                    if l.len() > 32 && matches!(w.kind, WidgetKind::CheckBoxes | WidgetKind::RadioButtons) {
-                        return Err("Не больше 32 пунктов.".into());
-                    }
-                    if w.kind == WidgetKind::MultiCheckBoxes {
-                        check_states(l.len(), &w.states)?;
-                    }
-                    w.items = l;
-                }
-                "w.max" => {
-                    let m = match w.kind {
-                        WidgetKind::Slider => int_in(v, -NUM, NUM)?,
-                        WidgetKind::InputLong => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
-                        WidgetKind::LogView => int_in(v, 1, LOG_MAX)?,
-                        WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
-                        _ => int_in(v, 1, NUM)?,
-                    };
-                    if matches!(w.kind, WidgetKind::Slider | WidgetKind::InputLong) && m <= w.min {
-                        return Err(format!("Максимум должен быть больше минимума ({}).", w.min));
-                    }
-                    if w.kind == WidgetKind::DurationEdit && m < w.min {
-                        return Err("Максимум меньше минимума.".into());
-                    }
-                    w.max = m;
-                }
-                "w.min" => {
-                    let m = match w.kind {
-                        WidgetKind::Slider => int_in(v, -NUM, NUM)?,
-                        WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
-                        _ => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
-                    };
-                    if m > w.max || (m == w.max && w.kind != WidgetKind::DurationEdit) {
-                        return Err(format!("Минимум должен быть меньше максимума ({}).", w.max));
-                    }
-                    w.min = m;
-                }
-                "w.max_bytes" => w.max_bytes = int_in(v, 1, LOG_MAX)?,
-                "w.history_id" => w.history_id = int_in(v, 0, u16::MAX as i64)? as u16,
-                "w.states" => {
-                    check_states(w.items.len(), v)?;
-                    w.states = v.to_string();
-                }
-                "w.vertical" => w.vertical = v == "да",
-                "w.double" => w.double = v == "да",
-                "w.to_frame" => w.to_frame = v == "да",
-                "w.class" => {}
-                _ => return Err(format!("Нет свойства {}.", key)),
+        _ => set_widget_prop(n.as_widget_mut().ok_or("Это не виджет.")?, key, v)?,
+    }
+    Ok(())
+}
+
+/// Поменять свойство самой формы.
+fn set_form_prop(doc: &mut FormDoc, key: &str, v: &str) -> Result<(), String> {
+    match key {
+        "form.name" => {
+            if !is_type_name(v.trim()) {
+                return Err("Имя типа — латиницей, с заглавной буквы, без пробелов: LoginDialog.".into());
             }
-            if w.kind == WidgetKind::DurationEdit && matches!(key, "w.min" | "w.max") {
-                if let Some(value) = tvision::parse_duration(&w.text) {
-                    w.text = tvision::format_duration(std::time::Duration::from_secs(value.as_secs().clamp(w.min as u64, w.max as u64)));
-                }
+            doc.name = v.trim().to_string();
+        }
+        "form.title" => doc.title = v.to_string(),
+        "form.kind" => doc.kind = if v == "Window" { FormKind::Window } else { FormKind::Dialog },
+        "form.width" => doc.size.0 = int_in(v, 16, 250)? as i32,
+        "form.height" => doc.size.1 = int_in(v, 6, 100)? as i32,
+        "form.auto_size" => doc.auto_size = v == "да",
+        "form.command_base" => doc.command_base = int_in(v, 100, 250)? as u16,
+        _ => return Err(format!("Нет свойства {}.", key)),
+    }
+    Ok(())
+}
+
+/// Переименовать виджет: имя проверяется по всему документу.
+fn rename_widget(doc: &mut FormDoc, path: &[usize], v: &str) -> Result<(), String> {
+    let new = v.trim();
+    let old = doc.node(path).and_then(|n| n.as_widget()).map(|w| w.name.clone()).ok_or("Это не виджет.")?;
+    if new == old {
+        return Ok(());
+    }
+    if !is_ident(new) {
+        return Err("Имя — латиницей в нижнем регистре, цифры и _, не ключевое слово Rust: user_name.".into());
+    }
+    if doc.widgets().iter().any(|w| w.name == new) {
+        return Err(format!("Имя «{}» уже занято.", new));
+    }
+    doc.rename(&old, new);
+    Ok(())
+}
+
+/// Поменять свойство виджета.
+fn set_widget_prop(w: &mut Widget, key: &str, v: &str) -> Result<(), String> {
+    match key {
+        "w.text" => {
+            if w.kind == WidgetKind::TimePicker && v.parse::<tvision::TimeOfDay>().is_err() {
+                return Err("Нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.".into());
             }
+            if w.kind == WidgetKind::DurationEdit && !tvision::parse_duration(v).is_some_and(|d| (w.min as u64..=w.max as u64).contains(&d.as_secs()))
+            {
+                return Err("Нужна длительность ЧЧ:ММ:СС в заданном диапазоне.".into());
+            }
+            w.text = if w.kind.multiline_text() { v.replace("\\n", "\n") } else { v.to_string() };
+        }
+        "w.link" => w.link = v.trim().to_string(),
+        "w.command" => w.command = v.trim().to_string(),
+        "w.default" => w.default = v == "да",
+        "w.max_len" => w.max_len = int_in(v, 1, 255)? as usize,
+        "w.items" => {
+            let l = list(v);
+            if l.is_empty() {
+                return Err("Нужен хотя бы один пункт.".into());
+            }
+            if l.len() > 32 && matches!(w.kind, WidgetKind::CheckBoxes | WidgetKind::RadioButtons) {
+                return Err("Не больше 32 пунктов.".into());
+            }
+            if w.kind == WidgetKind::MultiCheckBoxes {
+                check_states(l.len(), &w.states)?;
+            }
+            w.items = l;
+        }
+        "w.max" => {
+            let m = match w.kind {
+                WidgetKind::Slider => int_in(v, -NUM, NUM)?,
+                WidgetKind::InputLong => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
+                WidgetKind::LogView => int_in(v, 1, LOG_MAX)?,
+                WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
+                _ => int_in(v, 1, NUM)?,
+            };
+            if matches!(w.kind, WidgetKind::Slider | WidgetKind::InputLong) && m <= w.min {
+                return Err(format!("Максимум должен быть больше минимума ({}).", w.min));
+            }
+            if w.kind == WidgetKind::DurationEdit && m < w.min {
+                return Err("Максимум меньше минимума.".into());
+            }
+            w.max = m;
+        }
+        "w.min" => {
+            let m = match w.kind {
+                WidgetKind::Slider => int_in(v, -NUM, NUM)?,
+                WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
+                _ => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
+            };
+            if m > w.max || (m == w.max && w.kind != WidgetKind::DurationEdit) {
+                return Err(format!("Минимум должен быть меньше максимума ({}).", w.max));
+            }
+            w.min = m;
+        }
+        "w.max_bytes" => w.max_bytes = int_in(v, 1, LOG_MAX)?,
+        "w.history_id" => w.history_id = int_in(v, 0, u16::MAX as i64)? as u16,
+        "w.states" => {
+            check_states(w.items.len(), v)?;
+            w.states = v.to_string();
+        }
+        "w.vertical" => w.vertical = v == "да",
+        "w.double" => w.double = v == "да",
+        "w.to_frame" => w.to_frame = v == "да",
+        "w.class" => {}
+        _ => return Err(format!("Нет свойства {}.", key)),
+    }
+    if w.kind == WidgetKind::DurationEdit && matches!(key, "w.min" | "w.max") {
+        if let Some(value) = tvision::parse_duration(&w.text) {
+            w.text = tvision::format_duration(std::time::Duration::from_secs(value.as_secs().clamp(w.min as u64, w.max as u64)));
         }
     }
     Ok(())

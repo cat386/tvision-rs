@@ -1,0 +1,154 @@
+use super::*;
+
+#[test]
+fn icons_are_distinct_and_narrow() {
+    let mut all: Vec<char> = WidgetKind::ALL.iter().map(|k| k.icon()).collect();
+    all.extend(LayoutKind::ALL.iter().map(|k| k.icon()));
+    all.extend([STRETCH_ICON, SPACE_ICON]);
+    for &c in &all {
+        assert_eq!(tvision::text::char_width(c), 1, "значок {c:?} шире клетки");
+        assert!(!c.is_whitespace(), "пустой значок");
+    }
+    let n = all.len();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), n, "значки повторяются");
+}
+
+fn sample() -> FormDoc {
+    let mut d = FormDoc::new("LoginDialog");
+    let form = d.insert(&[], Node::layout(LayoutKind::Form));
+    let mut lbl = Widget::new(WidgetKind::Label, "label1");
+    lbl.link = "user".into();
+    d.insert(&form, Node::widget(lbl));
+    d.insert(&form, Node::widget(Widget::new(WidgetKind::InputLine, "user")));
+    d.insert(&[], Node::stretch(1));
+    let row = d.insert(&[], Node::layout(LayoutKind::HBox));
+    d.insert(&row, Node::stretch(1));
+    let mut ok = Widget::new(WidgetKind::Button, "ok");
+    ok.command = "CM_LOGIN".into();
+    ok.default = true;
+    d.insert(&row, Node::widget(ok));
+    d
+}
+
+#[test]
+fn log_limits_from_file() {
+    for (limit, expected) in [(-1, 1), (0, 1), (1, 1), (4096, 4096), (i64::MAX, 1_000_000_000)] {
+        let text = format!(
+            r#"{{"tvcreator": 1, "layout": {{"type": "vbox", "items": [
+                {{"type": "log", "name": "events", "max": {limit}, "max_bytes": {limit}}}
+            ]}}}}"#
+        );
+        let doc = FormDoc::parse(&text).unwrap();
+        let w = doc.widgets()[0];
+        assert_eq!((w.max, w.max_bytes), (expected, expected), "предел из файла: {limit}");
+        assert_eq!(FormDoc::parse(&doc.to_text()).unwrap(), doc);
+    }
+}
+
+#[test]
+fn roundtrip_file() {
+    let d = sample();
+    let text = d.to_text();
+    assert!(text.contains("\"type\": \"form\"") && text.contains("\"link\": \"user\""), "{}", text);
+    assert_eq!(FormDoc::parse(&text).unwrap(), d);
+    assert!(FormDoc::parse("{\"name\": 1}").is_err());
+    assert!(FormDoc::parse("{\"tvcreator\": 1, \"layout\": {\"type\": \"button\", \"name\": \"b\"}}").is_err());
+}
+
+/// Каждый вид виджета сохраняется и читается без потерь — и с
+/// заданными свойствами, и со значениями по умолчанию.
+#[test]
+fn every_kind_roundtrips() {
+    let mut d = FormDoc::new("All");
+    let col = d.insert(&[], Node::layout(LayoutKind::VBox));
+    for (i, k) in WidgetKind::ALL.into_iter().enumerate() {
+        let mut w = Widget::new(k, &format!("w{}", i));
+        match k {
+            WidgetKind::Slider | WidgetKind::InputLong => {
+                w.min = -5;
+                w.max = 50;
+            }
+            WidgetKind::History => w.history_id = 7,
+            WidgetKind::MultiCheckBoxes => w.states = "-+?x".into(),
+            WidgetKind::LogView => {
+                w.max = 50;
+                w.max_bytes = 4096;
+            }
+            _ => {}
+        }
+        d.insert(&col, Node::widget(w));
+    }
+    let back = FormDoc::parse(&d.to_text()).unwrap();
+    assert_eq!(back, d);
+    // Файл без необязательных ключей даёт значения по умолчанию.
+    for k in WidgetKind::ALL {
+        let j = format!("{{\"tvcreator\": 1, \"layout\": {{\"type\": \"vbox\", \"items\": [{{\"type\": \"{}\", \"name\": \"x\"}}]}}}}", k.key());
+        let doc = FormDoc::parse(&j).unwrap();
+        assert_eq!(doc.widgets()[0], &Widget::new(k, "x"), "{:?}", k);
+    }
+}
+
+#[test]
+fn links_and_states() {
+    use WidgetKind::*;
+    assert!(Label.can_link_to(InputLine) && Label.can_link_to(Slider) && !Label.can_link_to(Combo));
+    assert!(Combo.can_link_to(InputLong) && !Combo.can_link_to(Memo) && !History.can_link_to(Label));
+    assert!(!Button.can_link_to(InputLine));
+    assert!(check_states(2, " X").is_ok());
+    assert!(check_states(16, " +-").is_ok(), "16 пунктов × 2 бита");
+    assert!(check_states(17, " +-").is_err());
+    assert!(check_states(1, "x").is_err());
+    assert_eq!(state_bits(5), (4, "FOUR_BITS"));
+    let mut d = FormDoc::new("T");
+    let row = d.insert(&[], Node::layout(LayoutKind::HBox));
+    d.insert(&row, Node::widget(Widget::new(Combo, "c")));
+    assert!(d.problems().iter().any(|p| p.contains("не связан")), "{:?}", d.problems());
+    d.insert(&[0, 0], Node::widget(Widget::new(InputLine, "i")));
+    d.node_mut(&[0, 0]).unwrap().as_widget_mut().unwrap().link = "i".into();
+    assert!(d.problems().is_empty(), "{:?}", d.problems());
+}
+
+#[test]
+fn insert_remove_shift_wrap() {
+    let mut d = sample();
+    // Выбран виджет — новый встаёт после него.
+    let user = d.find_widget("user").unwrap();
+    assert_eq!(user, vec![0, 1]);
+    let p = d.insert(&user, Node::widget(Widget::new(WidgetKind::Button, "b2")));
+    assert_eq!(p, vec![0, 2]);
+    // Вверх и вниз.
+    assert_eq!(d.shift(&p, -1), Some(vec![0, 1]));
+    assert_eq!(d.shift(&[0, 0], -1), None);
+    // Обернуть в строку: уточнения переходят к обёртке.
+    d.node_mut(&[0, 1]).unwrap().item.stretch = 2;
+    let w = d.wrap(&[0, 1], LayoutKind::HBox);
+    assert_eq!(d.node(&w).unwrap().layout_kind(), Some(LayoutKind::HBox));
+    assert_eq!(d.node(&w).unwrap().item.stretch, 2);
+    assert_eq!(d.node(&[0, 1, 0]).unwrap().as_widget().unwrap().name, "b2");
+    // Удалить: выбирается сосед.
+    assert_eq!(d.remove(&[0, 1]), Some(vec![0, 1]));
+    assert_eq!(d.remove(&[]), None);
+}
+
+#[test]
+fn names_and_commands() {
+    let mut d = sample();
+    assert_eq!(d.unique_name("button"), "button1");
+    assert_eq!(command_value(&d, "OK"), Some(tvision::cm::OK));
+    assert_eq!(custom_commands(&d), vec![("CM_LOGIN".to_string(), 100)]);
+    d.rename("user", "login");
+    assert_eq!(d.widgets()[0].link, "login");
+    assert!(d.problems().is_empty(), "{:?}", d.problems());
+    d.node_mut(&[0, 1]).unwrap().as_widget_mut().unwrap().name = "ok".into();
+    d.node_mut(&[2, 1]).unwrap().as_widget_mut().unwrap().command = "save".into();
+    let p = d.problems();
+    assert!(
+        p.iter().any(|x| x.contains("дважды")) && p.iter().any(|x| x.contains("команда")) && p.iter().any(|x| x.contains("несуществующий")),
+        "{:?}",
+        p
+    );
+    assert!(is_ident("user_name2") && !is_ident("Name") && !is_ident("fn") && !is_ident("2a"));
+    assert!(is_type_name("LoginDialog") && !is_type_name("login"));
+}

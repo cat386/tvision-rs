@@ -349,18 +349,20 @@ mod login_dialog {
 Новый публичный виджет библиотеки добавляют в TVCreator в том же PR
 (или пишут в PR, почему он не подходит для форм):
 
-1. `model.rs` — вид в `WidgetKind` и в `ALL`, `key`, `title`, `prefix`,
+1. `model/` — в `kinds.rs` вид в `WidgetKind` и в `ALL`, `key`, `title`, `prefix`,
    `icon` (значок в палитре и дереве объектов: один символ шириной в
    клетку, который есть в Consolas, Cascadia Mono и Lucida Console; без
    emoji, не повторяет другие значки);
    `selectable`, `has_data`, при связи по имени — `links` и
-   `can_link_to`; значения по умолчанию в `Widget::new`; свои ключи в
+   `can_link_to`; в `node.rs` значения по умолчанию в `Widget::new` и
+   при нужде мин. размер в `Node::widget`; в `json.rs` свои ключи в
    `node_to_json` и `node_from_json` (необязательные — старые файлы
-   должны открываться); при нужде — мин. размер в `Node::widget`.
+   должны открываться).
 2. `build.rs` — `make_widget`: настоящий виджет для холста.
 3. `codegen.rs` — `widget_ctor`: тот же виджет в коде, теми же
    аргументами.
-4. `props.rs` — свойства в `props` и их проверка в `set_prop`.
+4. `props.rs` — свойства виджета в `widget_props` и их проверка в
+   `set_widget_prop`.
 5. Пример: вид должен встретиться в одной из `forms/*.tvui` (обычно
    `widgets.tvui`); код к форме — `cargo run -p tvcreator -- --gen
    forms/widgets.tvui -o examples/forms/widgets.rs`.
@@ -376,7 +378,7 @@ mod login_dialog {
 
 | Модуль | Что делает |
 |--------|-----------|
-| `model` | документ формы, правка дерева, файл `.tvui` |
+| `model` | документ формы, правка дерева, файл `.tvui` (каталог `model/`): `kinds` — виды форм, раскладок и виджетов, `node` — узлы и документ, `doc` — методы документа, `json` — чтение и запись узлов, `names` — имена и команды |
 | `build` | сборка формы из настоящих виджетов (для холста и предпросмотра) |
 | `codegen` | генерация Rust-кода |
 | `props` | свойства узлов, проверка значений |
