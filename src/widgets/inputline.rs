@@ -181,8 +181,6 @@ impl InputLine {
         self
     }
 
-    /// Проверка после правки (`checkValid`): некорректная правка откатывается,
-    /// автозаполнение маски дописывает литералы.
     fn snapshot(&self) -> EditSnapshot {
         EditSnapshot { data: self.data.clone(), cursor: self.cur_pos, first: self.first_pos, selection: (self.sel_start, self.sel_end) }
     }
@@ -194,6 +192,8 @@ impl InputLine {
         (self.sel_start, self.sel_end) = saved.selection;
     }
 
+    /// Проверка после правки (`checkValid`): некорректная правка откатывается,
+    /// автозаполнение маски дописывает литералы.
     fn check_valid(&mut self, no_auto_fill: bool, old: &EditSnapshot) {
         let v = match &self.validator {
             Some(v) => v,
