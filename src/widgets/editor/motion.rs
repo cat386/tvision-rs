@@ -2,7 +2,7 @@
 
 use std::cmp::max;
 
-use crate::text::{floor_boundary, grapheme_ranges, grapheme_width, next_boundary, prev_boundary};
+use crate::text::{floor_boundary, grapheme_ranges, grapheme_width_chars, next_boundary, prev_boundary};
 use crate::view::sf;
 use crate::widgets::scrolling::keep_visible;
 
@@ -19,8 +19,7 @@ impl Editor {
         let chars = &self.lines[line];
         let col = floor_boundary(chars, col);
         for r in grapheme_ranges(chars).take_while(|r| r.start < col) {
-            let text: String = chars[r.clone()].iter().collect();
-            x += if chars[r.start] == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width(&text).max(1) };
+            x += if chars[r.start] == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width_chars(&chars[r]).max(1) };
         }
         x
     }
@@ -30,8 +29,7 @@ impl Editor {
         let mut cx = 0;
         let chars = &self.lines[line];
         for r in grapheme_ranges(chars) {
-            let text: String = chars[r.clone()].iter().collect();
-            let w = if chars[r.start] == '\t' { TAB_SIZE - cx % TAB_SIZE } else { grapheme_width(&text).max(1) };
+            let w = if chars[r.start] == '\t' { TAB_SIZE - cx % TAB_SIZE } else { grapheme_width_chars(&chars[r.clone()]).max(1) };
             if cx + w > x {
                 return r.start;
             }

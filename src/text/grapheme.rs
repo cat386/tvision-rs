@@ -141,13 +141,23 @@ pub(crate) fn attaches_to_previous(chars: &[char], c: char) -> bool {
 /// keycap и emoji с VS16 занимают две ячейки; комбинирующие знаки — ноль.
 /// Реальный шрифт и эмулятор терминала могут выбирать другую ширину.
 pub fn grapheme_width(cluster: &str) -> usize {
-    let regional = cluster.chars().any(|c| matches!(c, '\u{1F1E6}'..='\u{1F1FF}'));
     let presentation = cluster.contains('\u{FE0F}') || cluster.contains('\u{20E3}');
-    let emoji = regional || (presentation && cluster.chars().any(|c| property(c, PICTOGRAPHIC) != 0 || matches!(c, '#' | '*' | '0'..='9')));
+    cluster_width(cluster.chars(), presentation)
+}
+
+/// Та же ширина для уже сегментированного char-диапазона, без UTF-8-копии.
+pub(crate) fn grapheme_width_chars(cluster: &[char]) -> usize {
+    let presentation = cluster.contains(&'\u{FE0F}') || cluster.contains(&'\u{20E3}');
+    cluster_width(cluster.iter().copied(), presentation)
+}
+
+fn cluster_width(chars: impl Iterator<Item = char> + Clone, presentation: bool) -> usize {
+    let regional = chars.clone().any(|c| matches!(c, '\u{1F1E6}'..='\u{1F1FF}'));
+    let emoji = regional || (presentation && chars.clone().any(|c| property(c, PICTOGRAPHIC) != 0 || matches!(c, '#' | '*' | '0'..='9')));
     if emoji {
         2
     } else {
-        cluster.chars().map(super::char_width).max().unwrap_or(0)
+        chars.map(super::char_width).max().unwrap_or(0)
     }
 }
 
@@ -177,6 +187,8 @@ mod tests {
             let actual: Vec<_> = std::iter::once(0).chain(grapheme_ranges(&chars).map(|r| r.end)).collect();
             assert_eq!(actual, boundaries, "{line}");
             let text: String = chars.iter().collect();
+            let widths: Vec<_> = grapheme_ranges(&chars).map(|r| grapheme_width_chars(&chars[r])).collect();
+            assert_eq!(widths, graphemes(&text).map(grapheme_width).collect::<Vec<_>>(), "ширина char-диапазонов: {line}");
             let lengths: Vec<_> = graphemes(&text).map(|g| g.chars().count()).collect();
             assert_eq!(lengths, boundaries.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>());
         }

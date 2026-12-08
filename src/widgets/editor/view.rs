@@ -3,7 +3,7 @@
 use crate::drawbuf::DrawBuffer;
 use crate::event::Event;
 use crate::geometry::Rect;
-use crate::text::{grapheme_ranges, grapheme_width};
+use crate::text::{grapheme_ranges, grapheme_width_chars};
 use crate::view::{Ctx, DrawCtx, View};
 
 use super::buffer::{Editor, Pos, TAB_SIZE};
@@ -29,8 +29,8 @@ impl Editor {
                 for range in grapheme_ranges(line) {
                     let ci = range.start;
                     let c = line[ci];
-                    let cluster: String = line[range].iter().collect();
-                    let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width(&cluster).max(1) };
+                    let cluster = &line[range];
+                    let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width_chars(cluster).max(1) };
                     // Видимая часть символа на экране: [x, x + cw) ∩ [dx, dx + w).
                     let vis_a = x.max(dx);
                     let vis_b = (x + cw).min(dx + w);
@@ -45,7 +45,8 @@ impl Editor {
                             // Табуляция или широкий символ, обрезанный краем, — пробелы.
                             b.move_char(vis_a - dx, ' ', attr, vis_b - vis_a);
                         } else {
-                            b.move_str(x - dx, &cluster, attr);
+                            let text: String = cluster.iter().collect();
+                            b.move_str(x - dx, &text, attr);
                         }
                     }
                     x += cw;
