@@ -504,25 +504,7 @@ pub fn normalize(p: &Path) -> PathBuf {
 impl View for FileDialog {
     crate::impl_group_core!(dlg.win.group);
 
-    fn as_window(&self) -> Option<&crate::widgets::Window> {
-        Some(&self.dlg.win)
-    }
-
-    fn as_window_mut(&mut self) -> Option<&mut crate::widgets::Window> {
-        Some(&mut self.dlg.win)
-    }
-
-    fn draw(&self, dc: &mut DrawCtx) {
-        self.dlg.draw(dc);
-    }
-
-    fn palette(&self) -> &'static [u8] {
-        self.dlg.palette()
-    }
-
-    fn set_state(&mut self, flag: u16, enable: bool) {
-        self.dlg.set_state(flag, enable);
-    }
+    crate::view::impl_window_wrapper!(dialog dlg);
 
     fn size_limits(&self, owner: Point) -> (Point, Point) {
         (Point::new(49, 19), owner)
@@ -803,25 +785,7 @@ impl ChDirDialog {
 impl View for ChDirDialog {
     crate::impl_group_basics!(dlg.win.group);
 
-    fn as_window(&self) -> Option<&crate::widgets::Window> {
-        Some(&self.dlg.win)
-    }
-
-    fn as_window_mut(&mut self) -> Option<&mut crate::widgets::Window> {
-        Some(&mut self.dlg.win)
-    }
-
-    fn draw(&self, dc: &mut DrawCtx) {
-        self.dlg.draw(dc);
-    }
-
-    fn palette(&self) -> &'static [u8] {
-        self.dlg.palette()
-    }
-
-    fn set_state(&mut self, flag: u16, enable: bool) {
-        self.dlg.set_state(flag, enable);
-    }
+    crate::view::impl_window_wrapper!(dialog dlg);
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         self.dlg.handle_event(ev, ctx);
@@ -977,25 +941,7 @@ impl DriveDialog {
 impl View for DriveDialog {
     crate::impl_group_basics!(dlg.win.group);
 
-    fn as_window(&self) -> Option<&crate::widgets::Window> {
-        Some(&self.dlg.win)
-    }
-
-    fn as_window_mut(&mut self) -> Option<&mut crate::widgets::Window> {
-        Some(&mut self.dlg.win)
-    }
-
-    fn draw(&self, dc: &mut DrawCtx) {
-        self.dlg.draw(dc);
-    }
-
-    fn palette(&self) -> &'static [u8] {
-        self.dlg.palette()
-    }
-
-    fn set_state(&mut self, flag: u16, enable: bool) {
-        self.dlg.set_state(flag, enable);
-    }
+    crate::view::impl_window_wrapper!(dialog dlg);
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         self.dlg.handle_event(ev, ctx);

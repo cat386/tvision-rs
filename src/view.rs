@@ -1239,3 +1239,46 @@ macro_rules! impl_view_basics_field {
         }
     };
 }
+
+/// Пять одинаковых методов окна-обёртки (внутренний макрос библиотеки):
+/// `as_window`, `as_window_mut`, `draw`, `palette`, `set_state`.
+///
+/// * `impl_window_wrapper!(win)` — у типа есть поле `win: Window`;
+/// * `impl_window_wrapper!(dialog dlg)` — поле `dlg: Dialog`.
+macro_rules! impl_window_wrapper {
+    ($w:ident) => {
+        fn as_window(&self) -> Option<&$crate::widgets::Window> {
+            Some(&self.$w)
+        }
+        fn as_window_mut(&mut self) -> Option<&mut $crate::widgets::Window> {
+            Some(&mut self.$w)
+        }
+        fn draw(&self, dc: &mut $crate::view::DrawCtx) {
+            self.$w.draw_window(dc);
+        }
+        fn palette(&self) -> &'static [u8] {
+            self.$w.palette
+        }
+        fn set_state(&mut self, flag: u16, enable: bool) {
+            self.$w.set_window_state(flag, enable);
+        }
+    };
+    (dialog $d:ident) => {
+        fn as_window(&self) -> Option<&$crate::widgets::Window> {
+            Some(&self.$d.win)
+        }
+        fn as_window_mut(&mut self) -> Option<&mut $crate::widgets::Window> {
+            Some(&mut self.$d.win)
+        }
+        fn draw(&self, dc: &mut $crate::view::DrawCtx) {
+            self.$d.draw(dc);
+        }
+        fn palette(&self) -> &'static [u8] {
+            self.$d.palette()
+        }
+        fn set_state(&mut self, flag: u16, enable: bool) {
+            self.$d.set_state(flag, enable);
+        }
+    };
+}
+pub(crate) use impl_window_wrapper;

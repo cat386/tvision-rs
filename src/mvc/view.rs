@@ -3,7 +3,7 @@
 use super::data::{FieldKind, Record, Schema};
 use super::model::ModelRef;
 use super::CM_RECORD_EDIT;
-use crate::view::{gf, Ctx, DrawCtx, Value, View, ViewId};
+use crate::view::{gf, Ctx, Value, View, ViewId};
 use crate::widgets::*;
 use crate::{cm, Event, Info, Key, Mods, Rect};
 
@@ -135,25 +135,7 @@ impl ModelWindow {
 impl View for ModelWindow {
     crate::impl_group_basics!(win.group);
 
-    fn as_window(&self) -> Option<&Window> {
-        Some(&self.win)
-    }
-
-    fn as_window_mut(&mut self) -> Option<&mut Window> {
-        Some(&mut self.win)
-    }
-
-    fn draw(&self, dc: &mut DrawCtx) {
-        self.win.draw_window(dc);
-    }
-
-    fn palette(&self) -> &'static [u8] {
-        self.win.palette
-    }
-
-    fn set_state(&mut self, flag: u16, enable: bool) {
-        self.win.set_window_state(flag, enable);
-    }
+    crate::view::impl_window_wrapper!(win);
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         self.sync();

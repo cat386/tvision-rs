@@ -429,21 +429,7 @@ impl CalendarPopup {
 impl View for CalendarPopup {
     crate::impl_group_basics!(dlg.win.group);
 
-    fn as_window(&self) -> Option<&crate::widgets::Window> {
-        Some(&self.dlg.win)
-    }
-    fn as_window_mut(&mut self) -> Option<&mut crate::widgets::Window> {
-        Some(&mut self.dlg.win)
-    }
-    fn draw(&self, dc: &mut DrawCtx) {
-        self.dlg.draw(dc);
-    }
-    fn palette(&self) -> &'static [u8] {
-        self.dlg.palette()
-    }
-    fn set_state(&mut self, flag: u16, enable: bool) {
-        self.dlg.set_state(flag, enable);
-    }
+    crate::view::impl_window_wrapper!(dialog dlg);
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         let modal = self.dlg.win.group.vs.state & sf::MODAL != 0;
