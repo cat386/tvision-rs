@@ -315,8 +315,18 @@ impl InputLine {
             self.first_pos = self.cur_pos;
         }
         let w = self.view_width();
-        while self.first_pos < self.cur_pos && self.width_of(self.first_pos, self.cur_pos) >= w {
-            self.first_pos = next_boundary(&self.data, self.first_pos);
+        // Два линейных прохода вместо пересчёта каждого суффикса и поиска
+        // каждой следующей границы от начала всей строки.
+        let text: String = self.data[self.first_pos..self.cur_pos].iter().collect();
+        let mask_width = self.hidden().then(|| char_width(self.mask.unwrap()));
+        let width = |cluster: &str| mask_width.unwrap_or_else(|| crate::text::grapheme_width(cluster));
+        let mut remaining: usize = graphemes(&text).map(width).sum();
+        for cluster in graphemes(&text) {
+            if remaining < w {
+                break;
+            }
+            remaining -= width(cluster);
+            self.first_pos += cluster.chars().count();
         }
     }
 
@@ -727,6 +737,39 @@ impl View for InputLine {
 mod tests {
     use super::*;
     use crate::event::KeyEvent;
+
+    #[test]
+    fn viewport_matches_reference_for_unicode_masks_and_sizes() {
+        for text in ["", "ascii words 012345", "е\u{301}👩🏽‍💻🇷🇺1️⃣abc", "\u{301}\u{200d}\r\na界\u{301}🇦🇧🇨"] {
+            let chars: Vec<_> = text.chars().collect();
+            let cursors: Vec<_> = std::iter::once(0).chain(crate::text::grapheme_ranges(&chars).map(|r| r.end)).collect();
+            for width in [0, 1, 2, 3, 7, 18, 40] {
+                for mask in [None, Some('•'), Some('界'), Some('\u{301}')] {
+                    for reveal in [false, true] {
+                        let mut il = InputLine::new(Rect::new(0, 0, width, 1), 100);
+                        il.data = chars.clone();
+                        il.mask = mask;
+                        il.reveal = reveal;
+                        for &cursor in &cursors {
+                            for first in 0..chars.len() + 2 {
+                                il.cur_pos = cursor;
+                                il.first_pos = first;
+                                let mut expected = floor_boundary(&chars, first).min(cursor);
+                                while expected < cursor && il.width_of(expected, cursor) >= il.view_width() {
+                                    expected = next_boundary(&chars, expected);
+                                }
+                                il.adjust_first();
+                                assert_eq!(
+                                    il.first_pos, expected,
+                                    "{text:?}, width={width}, mask={mask:?}, reveal={reveal}, cursor={cursor}, first={first}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     fn focused(il: InputLine) -> InputLine {
         let mut il = il;
