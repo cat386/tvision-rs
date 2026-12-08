@@ -58,6 +58,16 @@ pub fn clear_history() {
     HISTORY.with(|h| h.borrow_mut().clear());
 }
 
+/// Следить, в фокусе ли связанная строка ввода (общая часть History и
+/// Combo): `cm::RECEIVED_FOCUS` / `cm::RELEASED_FOCUS` с её id.
+pub(crate) fn track_link_focus(focused: &mut bool, link: ViewId, m: &crate::Message) {
+    match (m.command, &m.info) {
+        (cm::RECEIVED_FOCUS, &Info::Id(x)) => *focused = x == link,
+        (cm::RELEASED_FOCUS, &Info::Id(x)) if x == link => *focused = false,
+        _ => {}
+    }
+}
+
 /// Значок истории рядом со строкой ввода (`THistory`).
 pub struct History {
     pub vs: ViewState,
@@ -130,11 +140,7 @@ impl View for History {
                 self.open(ctx);
                 ev.clear();
             }
-            Event::Broadcast(m) => match (&m.command, &m.info) {
-                (&cm::RECEIVED_FOCUS, Info::Id(x)) => self.link_focused = *x == self.link,
-                (&cm::RELEASED_FOCUS, Info::Id(x)) if *x == self.link => self.link_focused = false,
-                _ => {}
-            },
+            Event::Broadcast(m) => track_link_focus(&mut self.link_focused, self.link, m),
             _ => {}
         }
     }

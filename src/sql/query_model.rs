@@ -64,10 +64,7 @@ impl SqlQueryModel {
     /// Свой заголовок столбца (вместо имени столбца результата).
     pub fn set_header(&self, col: usize, title: &str) {
         let mut s = self.0.borrow_mut();
-        if s.headers.len() <= col {
-            s.headers.resize(col + 1, None);
-        }
-        s.headers[col] = Some(title.to_string());
+        put_header(&mut s.headers, col, title);
         s.revision += 1;
     }
 
@@ -111,6 +108,22 @@ impl SqlQueryModel {
 }
 
 /// Текст значения для ячейки.
+/// Свой заголовок столбца `col` (общий для обеих SQL-моделей).
+pub(crate) fn put_header(headers: &mut Vec<Option<String>>, col: usize, title: &str) {
+    if headers.len() <= col {
+        headers.resize(col + 1, None);
+    }
+    headers[col] = Some(title.to_string());
+}
+
+/// Заголовок столбца: свой, если задан, иначе — имя столбца из `name`.
+pub(crate) fn header_or(headers: &[Option<String>], col: usize, name: impl FnOnce() -> Option<String>) -> String {
+    match headers.get(col) {
+        Some(Some(h)) => h.clone(),
+        _ => name().unwrap_or_default(),
+    }
+}
+
 pub(crate) fn show(v: &SqlValue, null_text: &str) -> String {
     match v {
         SqlValue::Null => null_text.to_string(),
@@ -136,10 +149,7 @@ impl TableModel for SqlQueryModel {
 
     fn header(&self, col: usize) -> String {
         let s = self.0.borrow();
-        match s.headers.get(col) {
-            Some(Some(h)) => h.clone(),
-            _ => s.rs.columns().get(col).map(|c| c.name.clone()).unwrap_or_default(),
-        }
+        header_or(&s.headers, col, || s.rs.columns().get(col).map(|c| c.name.clone()))
     }
 
     /// Сортировка загруженных строк в памяти (при `truncated` — только их).

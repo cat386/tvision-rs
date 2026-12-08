@@ -21,6 +21,7 @@ use crate::event::{cm, Event, Info, Key, Mods};
 use crate::geometry::{Point, Rect};
 use crate::program::Program;
 use crate::view::{of, sf, Ctx, DrawCtx, Value, View, ViewId, ViewState};
+use crate::widgets::history::track_link_focus;
 use crate::widgets::inputline::InputLine;
 use crate::widgets::inputlong::InputLong;
 use crate::widgets::listbox::ListBox;
@@ -280,11 +281,7 @@ impl View for Combo {
                     _ => {}
                 }
             }
-            Event::Broadcast(m) => match (&m.command, &m.info) {
-                (&cm::RECEIVED_FOCUS, Info::Id(x)) => self.link_focused = *x == self.link,
-                (&cm::RELEASED_FOCUS, Info::Id(x)) if *x == self.link => self.link_focused = false,
-                _ => {}
-            },
+            Event::Broadcast(m) => track_link_focus(&mut self.link_focused, self.link, m),
             _ => {}
         }
     }

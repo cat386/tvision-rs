@@ -9,7 +9,7 @@ use crate::TableModel;
 
 use crate::sql::database::Database;
 use crate::sql::error::{ErrorKind, Result, SqlError};
-use crate::sql::query_model::show;
+use crate::sql::query_model::{header_or, put_header, show};
 use crate::sql::value::{Affinity, ColumnInfo, Row, SqlValue, ToSql};
 
 /// Когда правки уходят в базу.
@@ -212,10 +212,7 @@ impl SqlTableModel {
 
     pub fn set_header(&self, col: usize, title: &str) {
         let mut s = self.0.borrow_mut();
-        if s.headers.len() <= col {
-            s.headers.resize(col + 1, None);
-        }
-        s.headers[col] = Some(title.to_string());
+        put_header(&mut s.headers, col, title);
         s.revision += 1;
     }
 
@@ -449,10 +446,7 @@ impl TableModel for SqlTableModel {
 
     fn header(&self, col: usize) -> String {
         let s = self.0.borrow();
-        match s.headers.get(col) {
-            Some(Some(h)) => h.clone(),
-            _ => s.cols.get(col).map(|c| c.name.clone()).unwrap_or_default(),
-        }
+        header_or(&s.headers, col, || s.cols.get(col).map(|c| c.name.clone()))
     }
 
     fn editable(&self, _row: usize, col: usize) -> bool {

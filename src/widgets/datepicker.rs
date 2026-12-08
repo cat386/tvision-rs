@@ -185,6 +185,19 @@ pub fn month_name(m: u32) -> &'static str {
     }
 }
 
+/// Дата, подрезанная под необязательные границы (Calendar и DatePicker).
+fn clamp_date(d: Date, min: Option<Date>, max: Option<Date>) -> Date {
+    let d = min.map_or(d, |m| d.max(m));
+    max.map_or(d, |m| d.min(m))
+}
+
+/// Сообщить `cm::DATE_CHANGED`, если дата изменилась.
+fn notify_date_change(old: Date, new: Date, id: ViewId, ctx: &mut Ctx) {
+    if new != old {
+        ctx.message(cm::DATE_CHANGED, Info::Text { id, text: new.to_string() });
+    }
+}
+
 /// Короткие названия дней недели, начиная с понедельника.
 pub fn weekday_names() -> [&'static str; 7] {
     match language() {
@@ -233,22 +246,13 @@ impl Calendar {
 
     /// Выбрать дату без сообщения (подрезается под `min`/`max`).
     pub fn set_date(&mut self, d: Date) {
-        let mut d = d;
-        if let Some(m) = self.min {
-            d = d.max(m);
-        }
-        if let Some(m) = self.max {
-            d = d.min(m);
-        }
-        self.date = d;
+        self.date = clamp_date(d, self.min, self.max);
     }
 
     fn change(&mut self, d: Date, ctx: &mut Ctx) {
         let old = self.date;
         self.set_date(d);
-        if self.date != old {
-            ctx.message(cm::DATE_CHANGED, Info::Text { id: self.vs.id, text: self.date.to_string() });
-        }
+        notify_date_change(old, self.date, self.vs.id, ctx);
     }
 
     /// Дата в клетке сетки `(col, row)` (row 0 — первая неделя) или `None`,
@@ -504,22 +508,13 @@ impl DatePicker {
     }
 
     pub fn set_date(&mut self, d: Date) {
-        let mut d = d;
-        if let Some(m) = self.min {
-            d = d.max(m);
-        }
-        if let Some(m) = self.max {
-            d = d.min(m);
-        }
-        self.date = d;
+        self.date = clamp_date(d, self.min, self.max);
     }
 
     fn change(&mut self, d: Date, ctx: &mut Ctx) {
         let old = self.date;
         self.set_date(d);
-        if self.date != old {
-            ctx.message(cm::DATE_CHANGED, Info::Text { id: self.vs.id, text: self.date.to_string() });
-        }
+        notify_date_change(old, self.date, self.vs.id, ctx);
     }
 
     /// Открыть календарь под полем (или над ним, если снизу нет места).
