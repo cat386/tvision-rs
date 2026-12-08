@@ -42,7 +42,7 @@
 | `drawbuf.rs` | 220 | ячейка экрана, буфер строки для отрисовки, экранный буфер | `Cell`, `DrawBuffer`, `ScreenBuffer` |
 | `color.rs` | 870 | атрибуты BIOS и 256 цветов, палитры всех элементов, цепочка палитр, перевод в ANSI | `ColorMode`, функции `attr`, `attr256`, `shade_bg`; модуль `palettes` |
 | `boxdraw.rs` | 250 | символы рамок и соединение линий (`┼`, `├`…) | `Segment`, `Joints` |
-| `view.rs` | 1230 | трейт `View`, состояние `ViewState`, контексты событий `Ctx` и отрисовки `DrawCtx`, данные `Value`, таймеры, макрос `impl_view_basics!` | `View`, `ViewState`, `Ctx`, `DrawCtx`, `Value`, `CommandSet` |
+| `view/` | 1300 | трейт `View`, флаги, макросы `impl_view_basics!` и др. (`mod.rs`); состояние `ViewState` и данные `Value` (`state.rs`); контекст событий `Ctx`, запросы, команды, таймеры (`ctx.rs`); контекст отрисовки `DrawCtx` (`draw.rs`) | `View`, `ViewState`, `Ctx`, `DrawCtx`, `Value`, `CommandSet` |
 | `group.rs` | 830 | группа представлений: дети, фокус, порядок Tab, раздача событий по фазам, обмен данными | `Group` |
 | `program/` | 1130 | программа: рабочий стол, меню и строка состояния, цикл событий, модальные окна, таймеры, уведомления. `mod.rs` — `Program`, создание и доступ к частям; `run.rs` — главный цикл и `exec_view`; `input.rs` — получение событий, таймеры, мышь; `dispatch.rs` — доставка событий, модальный режим, запросы, меню; `notify.rs` — уведомления и подсказки; `draw.rs` — отрисовка | `Program`, `AppHandler`, `NoHandler` |
 | `layout/` | 1280 | раскладки в духе Qt: ряды, столбцы, сетка, форма, растяжки, политики размера. `policy.rs` — политики, выравнивание, поля; `item.rs` — элемент и распорка; `axis.rs` — раздача места по оси; `build.rs` — построители и публичные методы; `place.rs` — измерение и расстановка | `HBox`, `VBox`, `Grid`, `Form`, `SizePolicy`, `Layout` |
@@ -287,7 +287,7 @@ rustdoc --edition 2021 --test docs/guide/<глава>.md     --extern tvision=ta
 
 | Нужно… | Файлы |
 |--------|-------|
-| понять, как событие доходит до элемента | `program/` (`run.rs`, `input.rs`, `dispatch.rs`), `group.rs` (фазы и фокус), `view.rs` (`Ctx`) |
+| понять, как событие доходит до элемента | `program/` (`run.rs`, `input.rs`, `dispatch.rs`), `group.rs` (фазы и фокус), `view/ctx.rs` (`Ctx`) |
 | добавить свой виджет | `view.rs` (трейт `View`), любой простой пример: `button.rs`, `slider.rs` |
 | поменять цвета элемента | `color.rs` (`palettes`), функция `palette` элемента |
 | поправить прокрутку или клавиши списка | `widgets/scrolling.rs`, `widgets/listnav.rs`, затем сам элемент |
