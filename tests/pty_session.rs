@@ -100,3 +100,59 @@ fn closing_with_pending_input_does_not_deadlock() {
     drop(session);
     assert!(start.elapsed() < Duration::from_secs(5));
 }
+
+#[test]
+fn closing_with_full_event_proxy_queue_does_not_deadlock() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    use tvision::{platform::HeadlessBackend, Event, Program};
+    let app = Program::new(Box::new(HeadlessBackend::new(20, 5)), None, None);
+    let proxy = app.event_proxy();
+    for _ in 0..tvision::event_proxy::EVENT_PROXY_CAPACITY {
+        proxy.send(Event::command_event(200)).unwrap();
+    }
+    #[cfg(windows)]
+    let mut session = PtySession::spawn("cmd.exe", &["/D", "/Q", "/c", "echo TVISION_FULL_PROXY"], Point::new(80, 24)).unwrap();
+    #[cfg(target_os = "linux")]
+    let mut session = PtySession::spawn("/bin/sh", &["-c", "printf TVISION_FULL_PROXY"], Point::new(80, 24)).unwrap();
+    session.set_event_proxy(proxy, 1);
+    std::thread::sleep(Duration::from_millis(100));
+    let start = Instant::now();
+    drop(session);
+    assert!(start.elapsed() < Duration::from_secs(5));
+    drop(app);
+}
+
+#[test]
+fn resizing_while_process_exits_preserves_output() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    #[cfg(windows)]
+    let mut session = PtySession::spawn("cmd.exe", &["/D", "/Q", "/c", "echo TVISION_EXIT_RESIZE"], Point::new(80, 24)).unwrap();
+    #[cfg(target_os = "linux")]
+    let mut session = PtySession::spawn("/bin/sh", &["-c", "printf TVISION_EXIT_RESIZE"], Point::new(80, 24)).unwrap();
+    for width in 80..100 {
+        session.resize(Point::new(width, 24)).unwrap();
+        session.try_wait().unwrap();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(collect(&mut session).contains("TVISION_EXIT_RESIZE"));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while session.try_wait().unwrap().is_none() {
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn screen_and_session_reject_the_same_invalid_dimensions() {
+    for size in [Point::new(0, 1), Point::new(1, -1), Point::new(1001, 1), Point::new(1, 1001), Point::new(1000, 101), Point::new(i32::MAX, i32::MAX)]
+    {
+        let screen = tvision::vt::TerminalScreen::new(size, 0).err().unwrap();
+        let session = PtySession::spawn("tvision_missing_program_86f9", &[], size).err().unwrap();
+        assert_eq!(screen.kind(), std::io::ErrorKind::InvalidInput);
+        assert_eq!(screen.kind(), session.kind());
+        assert_eq!(screen.to_string(), session.to_string());
+    }
+    for size in [Point::new(1, 1), Point::new(1000, 100), Point::new(100, 1000)] {
+        assert!(tvision::vt::TerminalScreen::new(size, 0).is_ok());
+    }
+}

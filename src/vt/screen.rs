@@ -46,7 +46,7 @@ pub struct TerminalScreen {
 
 impl TerminalScreen {
     pub fn new(size: Point, scrollback_lines: usize) -> io::Result<Self> {
-        crate::pty::valid_size(size)?;
+        super::valid_size(size)?;
         Ok(Self {
             buffer: ScreenBuffer::new(size.x as usize, size.y as usize),
             cursor: Point::default(),
@@ -116,7 +116,7 @@ impl TerminalScreen {
         self.parser = parser;
     }
     pub fn resize(&mut self, size: Point) -> io::Result<()> {
-        crate::pty::valid_size(size)?;
+        super::valid_size(size)?;
         if self.buffer.width == size.x as usize && self.buffer.height == size.y as usize {
             return Ok(());
         }

@@ -1,6 +1,7 @@
 //! Сессия дочернего процесса: PTY Linux или ConPTY Windows.
 //! Ввод и вывод обслуживаются отдельными потоками и ограниченными очередями.
 
+use crate::vt::valid_size;
 use crate::{Event, EventProxy, Info, Message, Point, ViewId};
 use std::{
     ffi::OsStr,
@@ -26,6 +27,8 @@ use windows::Native;
 mod unsupported;
 #[cfg(not(any(target_os = "linux", windows)))]
 use unsupported::Native;
+
+mod workers;
 
 pub const MAX_INPUT_BYTES: usize = 1024 * 1024;
 type Notify = Arc<Mutex<Option<(EventProxy, ViewId)>>>;
@@ -67,14 +70,6 @@ fn post(tx: &SyncSender<PtyEvent>, mut event: PtyEvent, stop: &AtomicBool, targe
     }
 }
 
-pub(crate) fn valid_size(size: Point) -> io::Result<Point> {
-    if size.x < 1 || size.y < 1 || size.x > 1000 || size.y > 1000 || size.x as i64 * size.y as i64 > 100_000 {
-        Err(io::Error::new(io::ErrorKind::InvalidInput, "размер терминала: 1..1000, не более 100000 ячеек"))
-    } else {
-        Ok(size)
-    }
-}
-
 /// Владеет дочерним процессом, каналами и потоками. Drop закрывает сессию
 /// и дожидается потоков; UI никогда не выполняет блокирующую запись в pipe.
 pub struct PtySession {
@@ -94,7 +89,7 @@ impl PtySession {
     /// не подставляется. Размер — в клетках, проверяется до запуска процесса.
     pub fn spawn(program: impl AsRef<OsStr>, args: &[&str], size: Point) -> io::Result<Self> {
         valid_size(size)?;
-        let (native, mut read, mut write) = Native::spawn(program.as_ref(), args, size)?;
+        let (native, read, write) = Native::spawn(program.as_ref(), args, size)?;
         let (out_tx, output) = mpsc::sync_channel(64);
         let (input, in_rx) = mpsc::sync_channel::<Vec<u8>>(16);
         let stop = Arc::new(AtomicBool::new(false));
@@ -104,80 +99,15 @@ impl PtySession {
         let monitor_tx = out_tx.clone();
         let (reader_stop, reader_notify, tx) = (session.stop.clone(), session.notify.clone(), out_tx.clone());
         session.reader = Some(thread::Builder::new().name("tvision-pty-read".into()).spawn(move || {
-            let mut bytes = [0; 8192];
-            loop {
-                // ConPTY при закрытии должен дочитать финальный кадр, иначе
-                // ClosePseudoConsole может заблокироваться в Windows до 24H2.
-                if cfg!(not(windows)) && reader_stop.load(Ordering::Acquire) {
-                    break;
-                }
-                match read.read(&mut bytes) {
-                    Ok(0) => break,
-                    Ok(n) => post(&tx, PtyEvent::Output(bytes[..n].to_vec()), &reader_stop, &reader_notify),
-                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(2)),
-                    Err(e) if e.kind() == io::ErrorKind::BrokenPipe || (cfg!(target_os = "linux") && e.raw_os_error() == Some(5)) => break,
-                    Err(e) => {
-                        post(&tx, PtyEvent::Error(e.to_string()), &reader_stop, &reader_notify);
-                        break;
-                    }
-                }
-            }
-            post(&tx, PtyEvent::Closed, &reader_stop, &reader_notify);
+            workers::read_output(read, tx, reader_stop, reader_notify);
         })?);
         let (writer_stop, writer_notify) = (session.stop.clone(), session.notify.clone());
         session.writer = Some(thread::Builder::new().name("tvision-pty-write".into()).spawn(move || {
-            while !writer_stop.load(Ordering::Acquire) {
-                let data = match in_rx.recv_timeout(Duration::from_millis(20)) {
-                    Ok(data) => data,
-                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                    Err(_) => break,
-                };
-                let mut offset = 0;
-                while offset < data.len() && !writer_stop.load(Ordering::Acquire) {
-                    match write.write(&data[offset..]) {
-                        Ok(0) => {
-                            post(&out_tx, PtyEvent::Error("закрыт ввод терминала".into()), &writer_stop, &writer_notify);
-                            return;
-                        }
-                        Ok(n) => offset += n,
-                        Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(2)),
-                        Err(e) => {
-                            post(&out_tx, PtyEvent::Error(e.to_string()), &writer_stop, &writer_notify);
-                            return;
-                        }
-                    }
-                }
-                self::notify(&writer_notify, Some(&writer_stop));
-            }
+            workers::write_input(write, in_rx, out_tx, writer_stop, writer_notify);
         })?);
         let (monitor_native, monitor_stop, monitor_notify) = (session.native.clone(), session.stop.clone(), session.notify.clone());
         session.monitor = Some(thread::Builder::new().name("tvision-pty-exit".into()).spawn(move || {
-            while !monitor_stop.load(Ordering::Acquire) {
-                let (result, cleanup) = {
-                    let mut native = monitor_native.lock().unwrap_or_else(|p| p.into_inner());
-                    let result = native.try_wait();
-                    let cleanup = if matches!(result, Ok(Some(_))) { native.close_exited() } else { None };
-                    (result, cleanup)
-                };
-                // ClosePseudoConsole может ждать свободного output pipe;
-                // не держим Mutex, нужный UI для resize/try_wait.
-                if let Some(cleanup) = cleanup {
-                    cleanup();
-                }
-                match result {
-                    Ok(Some(code)) => {
-                        post(&monitor_tx, PtyEvent::Exit(code), &monitor_stop, &monitor_notify);
-                        break;
-                    }
-                    Err(e) => {
-                        post(&monitor_tx, PtyEvent::Error(e.to_string()), &monitor_stop, &monitor_notify);
-                        break;
-                    }
-                    Ok(None) => thread::sleep(Duration::from_millis(25)),
-                }
-            }
+            workers::monitor_exit(monitor_native, monitor_tx, monitor_stop, monitor_notify);
         })?);
         Ok(session)
     }

@@ -56,8 +56,8 @@
 | `svg.rs` | 300 | снимок экрана в SVG (для документации) | методы `ScreenBuffer::to_svg`, `crop` |
 | `fuzz.rs` | 190 | только тесты: случайный ввод в разборщики терминала | — |
 | `sqlite.rs` | 550 | (`--features sqlite`) обёртка над системной `libsqlite3` | `Connection`, `Rows`, `SqlValue` |
-| `pty/` | 730 | ограниченные очереди ввода/вывода и фоновые потоки (`mod.rs`), PTY Linux (`linux.rs`), ConPTY Windows (`windows.rs`), отказ на остальных ОС (`unsupported.rs`) | `PtySession`, `PtyEvent` |
-| `vt/` | 800 | чистая модель терминального экрана (`screen.rs`), потоковый VT-парсер (`parser.rs`), кодирование клавиш (`keys.rs`) | `TerminalScreen`, `encode_key` |
+| `pty/` | 750 | запуск сессии, очереди и порядок закрытия (`mod.rs`), циклы чтения/записи/наблюдения (`workers.rs`), PTY Linux (`linux.rs`), ConPTY Windows (`windows.rs`), отказ на остальных ОС (`unsupported.rs`) | `PtySession`, `PtyEvent` |
+| `vt/` | 820 | чистая модель экрана (`screen.rs`), потоковый VT-парсер (`parser.rs`), клавиши (`keys.rs`), общие ограничения размеров экрана и сессии (`size.rs`) | `TerminalScreen`, `encode_key` |
 
 ## Платформа: `src/platform/`
 

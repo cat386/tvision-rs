@@ -351,9 +351,9 @@ mod login_dialog {
 
 1. `model/` — в `kinds.rs` строка в `widget_kinds!` (и число видов в заголовке):
    она задаёт `WidgetKind`, порядок `ALL`, `key`, `icon`, `title`, `prefix`;
-   `icon` (значок в палитре и дереве объектов: один символ шириной в
+   значок в палитре и дереве объектов — один символ шириной в
    клетку, который есть в Consolas, Cascadia Mono и Lucida Console; без
-   emoji, не повторяет другие значки);
+   emoji, не повторяет другие значки;
    `selectable`, `has_data`, при связи по имени — `links` и
    `can_link_to`; в `node.rs` значения по умолчанию в `Widget::new` и
    при нужде мин. размер в `Node::widget`; в `json.rs` свои ключи в
