@@ -699,6 +699,34 @@ fn theme_palette(i: usize, themes: &[(String, Theme)]) -> Vec<crate::color::Attr
 }
 
 fn run_dialog(app: &mut Program, s: &Settings, themes: &[(String, Theme)]) -> (u16, Values) {
+    let (d, ids) = build_dialog(s, themes);
+    // Живой предпросмотр: тема, цвета терминала, узор.
+    let mut shown = (usize::MAX, u32::MAX, u32::MAX);
+    let (cmd, d) = app.exec_dialog_idle(d, |app, _| {
+        preview(app, &ids, themes, &mut shown);
+        None
+    });
+    (cmd, read_values(&d.win.group, &ids))
+}
+
+/// Элементы диалога настроек и то, что нужно знать о начальных значениях.
+struct Ids {
+    list: crate::view::ViewId,
+    about: crate::view::ViewId,
+    colors: crate::view::ViewId,
+    pattern: crate::view::ViewId,
+    lang: crate::view::ViewId,
+    wins: crate::view::ViewId,
+    opts: crate::view::ViewId,
+    dbl: crate::view::ViewId,
+    /// Тема из настроек в списке; `None` — её там нет.
+    theme_idx: Option<usize>,
+    /// Узор из настроек в списке; `None` — свой узор.
+    pattern_idx: Option<usize>,
+}
+
+/// Диалог настроек со значениями из `s`.
+fn build_dialog(s: &Settings, themes: &[(String, Theme)]) -> (crate::Dialog, Ids) {
     use crate::layout::{item, HBox, VBox};
     use crate::widgets::validate::RangeValidator;
     use crate::*;
@@ -803,50 +831,66 @@ fn run_dialog(app: &mut Program, s: &Settings, themes: &[(String, Theme)]) -> (u
         l.set_text(&s.double_click_ms.to_string());
     }
     d.select(list_id);
-
-    // Живой предпросмотр: тема, цвета терминала, узор.
-    let mut shown = (usize::MAX, u32::MAX, u32::MAX);
-    let (cmd, d) = app.exec_dialog_idle(d, |app, _| {
-        let t = app.find::<ListBox>(list_id).map(|l| l.focused).unwrap_or(0);
-        let c = app.find::<Cluster>(colors_id).map(|c| c.value).unwrap_or(0);
-        let p = app.find::<Cluster>(pattern_id).map(|c| c.value).unwrap_or(0);
-        if (t, c, p) != shown {
-            if c != shown.1 {
-                set_color_mode(ColorChoice::at(c as usize).mode());
-            }
-            if t != shown.0 || c != shown.1 {
-                app.palette = theme_palette(t, themes);
-                let text = match t.checked_sub(1).and_then(|k| themes.get(k)) {
-                    Some((_, th)) => th.description.clone(),
-                    None => tr("The program's own colors.").to_string(),
-                };
-                if let Some(a) = app.find_mut::<StaticText>(about) {
-                    a.text = text;
-                }
-            }
-            if p != shown.2 {
-                app.desktop_mut().set_pattern(PATTERNS[(p as usize).min(PATTERNS.len() - 1)]);
-            }
-            shown = (t, c, p);
-        }
-        None
-    });
-
-    let g = &d.win.group;
-    let list_focused = g.find::<ListBox>(list_id).map(|l| l.focused).unwrap_or(0);
-    let pattern_value = g.find::<Cluster>(pattern_id).map(|c| c.value as usize).unwrap_or(0);
-    let values = Values {
-        // Тема из настроек, которой нет в списке, остаётся, пока курсор не сдвинули.
-        theme: if theme_idx.is_none() && list_focused == 0 { None } else { Some(list_focused) },
-        colors: g.find::<Cluster>(colors_id).map(|c| c.value as usize).unwrap_or(0),
-        // Свой узор (не из списка) остаётся, пока не выбран другой.
-        pattern: if pattern_idx.is_none() && pattern_value == 0 { None } else { Some(pattern_value) },
-        language: g.find::<Cluster>(lang_id).map(|c| c.value as usize).unwrap_or(0),
-        windows: g.find::<Cluster>(wins_id).map(|c| c.value as usize).unwrap_or(0),
-        options: g.find::<Cluster>(opts_id).map(|c| c.value).unwrap_or(0),
-        double_click: g.find::<InputLine>(dbl_id).map(|l| l.text()).unwrap_or_default(),
+    let ids = Ids {
+        list: list_id,
+        about,
+        colors: colors_id,
+        pattern: pattern_id,
+        lang: lang_id,
+        wins: wins_id,
+        opts: opts_id,
+        dbl: dbl_id,
+        theme_idx,
+        pattern_idx,
     };
-    (cmd, values)
+    (d, ids)
+}
+
+/// Показать выбранные тему, цвета и узор, если они поменялись с `shown`.
+fn preview(app: &mut Program, ids: &Ids, themes: &[(String, Theme)], shown: &mut (usize, u32, u32)) {
+    use crate::*;
+
+    let t = app.find::<ListBox>(ids.list).map(|l| l.focused).unwrap_or(0);
+    let c = app.find::<Cluster>(ids.colors).map(|c| c.value).unwrap_or(0);
+    let p = app.find::<Cluster>(ids.pattern).map(|c| c.value).unwrap_or(0);
+    if (t, c, p) != *shown {
+        if c != shown.1 {
+            set_color_mode(ColorChoice::at(c as usize).mode());
+        }
+        if t != shown.0 || c != shown.1 {
+            app.palette = theme_palette(t, themes);
+            let text = match t.checked_sub(1).and_then(|k| themes.get(k)) {
+                Some((_, th)) => th.description.clone(),
+                None => tr("The program's own colors.").to_string(),
+            };
+            if let Some(a) = app.find_mut::<StaticText>(ids.about) {
+                a.text = text;
+            }
+        }
+        if p != shown.2 {
+            app.desktop_mut().set_pattern(PATTERNS[(p as usize).min(PATTERNS.len() - 1)]);
+        }
+        *shown = (t, c, p);
+    }
+}
+
+/// Значения из закрытого диалога.
+fn read_values(g: &crate::Group, ids: &Ids) -> Values {
+    use crate::*;
+
+    let list_focused = g.find::<ListBox>(ids.list).map(|l| l.focused).unwrap_or(0);
+    let pattern_value = g.find::<Cluster>(ids.pattern).map(|c| c.value as usize).unwrap_or(0);
+    Values {
+        // Тема из настроек, которой нет в списке, остаётся, пока курсор не сдвинули.
+        theme: if ids.theme_idx.is_none() && list_focused == 0 { None } else { Some(list_focused) },
+        colors: g.find::<Cluster>(ids.colors).map(|c| c.value as usize).unwrap_or(0),
+        // Свой узор (не из списка) остаётся, пока не выбран другой.
+        pattern: if ids.pattern_idx.is_none() && pattern_value == 0 { None } else { Some(pattern_value) },
+        language: g.find::<Cluster>(ids.lang).map(|c| c.value as usize).unwrap_or(0),
+        windows: g.find::<Cluster>(ids.wins).map(|c| c.value as usize).unwrap_or(0),
+        options: g.find::<Cluster>(ids.opts).map(|c| c.value).unwrap_or(0),
+        double_click: g.find::<InputLine>(ids.dbl).map(|l| l.text()).unwrap_or_default(),
+    }
 }
 
 #[cfg(test)]

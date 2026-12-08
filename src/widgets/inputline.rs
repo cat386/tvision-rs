@@ -7,7 +7,7 @@
 
 use crate::color::palettes;
 use crate::drawbuf::DrawBuffer;
-use crate::event::{cm, Event, Info, Key, Mods};
+use crate::event::{cm, Event, Info, Key, KeyEvent, Mods};
 use crate::geometry::Rect;
 use crate::text::{attaches_to_previous, ceil_boundary, char_width, floor_boundary, graphemes, next_boundary, prev_boundary};
 use crate::view::{default_handle_event, of, sf, Ctx, DrawCtx, Value, View, ViewState};
@@ -364,6 +364,159 @@ impl InputLine {
     }
 }
 
+impl InputLine {
+    /// Клавиша в фокусе: движение, правка, буфер обмена, подсказки.
+    /// `true` — клавиша обработана.
+    fn handle_key(&mut self, k: KeyEvent, ctx: &mut Ctx) -> bool {
+        let shift = k.mods.shift;
+        let plain = k.mods == Mods::NONE || k.mods == Mods::SHIFT;
+        let has_hint = k.mods == Mods::NONE && self.suggestion().is_some();
+        match k.key {
+            Key::Right | Key::End if has_hint => self.accept_suggestion(),
+            Key::Up | Key::Down if has_hint && self.suggestions().len() > 1 => {
+                let n = self.suggestions().len();
+                self.suggest_idx = if k.key == Key::Down { (self.suggest_idx + 1) % n } else { (self.suggest_idx + n - 1) % n };
+                true
+            }
+            Key::Left if !k.mods.ctrl && !k.mods.alt => {
+                self.move_cursor(prev_boundary(&self.data, self.cur_pos), shift);
+                true
+            }
+            Key::Right if !k.mods.ctrl && !k.mods.alt => {
+                self.move_cursor(next_boundary(&self.data, self.cur_pos), shift);
+                true
+            }
+            Key::Left if k.mods.ctrl => {
+                self.move_cursor(self.word_left(), shift);
+                true
+            }
+            Key::Right if k.mods.ctrl => {
+                self.move_cursor(self.word_right(), shift);
+                true
+            }
+            Key::Home => {
+                self.move_cursor(0, shift);
+                true
+            }
+            Key::End => {
+                self.move_cursor(self.data.len(), shift);
+                true
+            }
+            Key::Backspace if plain => {
+                if self.has_selection() {
+                    self.delete_selection();
+                } else if self.cur_pos > 0 {
+                    let start = prev_boundary(&self.data, self.cur_pos);
+                    self.data.drain(start..self.cur_pos);
+                    self.cur_pos = floor_boundary(&self.data, start);
+                }
+                self.anchor = None;
+                self.adjust_first();
+                true
+            }
+            Key::Del if k.mods == Mods::NONE => {
+                if self.has_selection() {
+                    self.delete_selection();
+                } else if self.cur_pos < self.data.len() {
+                    let end = next_boundary(&self.data, self.cur_pos);
+                    self.data.drain(self.cur_pos..end);
+                    self.cur_pos = floor_boundary(&self.data, self.cur_pos);
+                }
+                self.anchor = None;
+                self.adjust_first();
+                true
+            }
+            Key::Del if shift => {
+                // Shift+Del — вырезать.
+                if self.has_selection() {
+                    self.copy_selection(ctx);
+                    self.delete_selection();
+                    self.adjust_first();
+                }
+                true
+            }
+            Key::Ins if k.mods.ctrl => {
+                if self.has_selection() {
+                    self.copy_selection(ctx);
+                }
+                true
+            }
+            Key::Ins if shift => {
+                let s = ctx.clipboard.get();
+                self.insert_str(&s);
+                true
+            }
+            Key::Ins if k.mods == Mods::NONE => {
+                // Переключение вставка/замена; в режиме замены курсор — блок.
+                self.vs.state ^= sf::CURSOR_INS;
+                true
+            }
+            Key::Char(c) if k.mods.ctrl && !k.mods.alt => match c.to_ascii_lowercase() {
+                'c' => {
+                    if self.has_selection() {
+                        self.copy_selection(ctx);
+                    }
+                    true
+                }
+                'x' => {
+                    if self.has_selection() {
+                        self.copy_selection(ctx);
+                        self.delete_selection();
+                        self.adjust_first();
+                    }
+                    true
+                }
+                'v' => {
+                    let s = ctx.clipboard.get();
+                    self.insert_str(&s);
+                    true
+                }
+                'y' => {
+                    // Ctrl+Y — очистить строку.
+                    self.data.clear();
+                    self.move_cursor(0, false);
+                    true
+                }
+                _ => false,
+            },
+            Key::Char(c) if !k.mods.ctrl && !k.mods.alt => {
+                let mut tmp = [0u8; 4];
+                self.insert_str(c.encode_utf8(&mut tmp));
+                self.anchor = None;
+                self.sel_start = 0;
+                self.sel_end = 0;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Ctrl+← — начало предыдущего слова (в пароле — начало строки).
+    fn word_left(&self) -> usize {
+        let mut p = if self.hidden() { 0 } else { self.cur_pos };
+        while p > 0 && self.data[prev_boundary(&self.data, p)] == ' ' {
+            p = prev_boundary(&self.data, p);
+        }
+        while p > 0 && self.data[prev_boundary(&self.data, p)] != ' ' {
+            p = prev_boundary(&self.data, p);
+        }
+        p
+    }
+
+    /// Ctrl+→ — начало следующего слова (в пароле — конец строки).
+    fn word_right(&self) -> usize {
+        let mut p = if self.hidden() { self.data.len() } else { self.cur_pos };
+        let n = self.data.len();
+        while p < n && self.data[p] != ' ' {
+            p = next_boundary(&self.data, p);
+        }
+        while p < n && self.data[p] == ' ' {
+            p = next_boundary(&self.data, p);
+        }
+        p
+    }
+}
+
 impl View for InputLine {
     fn size_hint(&self) -> Option<crate::Point> {
         Some(crate::Point::new(self.max_len.min(28) as i32 + 2, 1))
@@ -498,143 +651,7 @@ impl View for InputLine {
                 let saved = (self.data.clone(), self.cur_pos, self.first_pos, self.sel_start, self.sel_end);
                 let deleting = matches!(k.key, Key::Backspace | Key::Del)
                     || (k.mods.ctrl && matches!(k.key, Key::Char('x') | Key::Char('X') | Key::Char('y') | Key::Char('Y')));
-                let shift = k.mods.shift;
-                let plain = k.mods == Mods::NONE || k.mods == Mods::SHIFT;
-                let has_hint = k.mods == Mods::NONE && self.suggestion().is_some();
-                let handled = match k.key {
-                    Key::Right | Key::End if has_hint => self.accept_suggestion(),
-                    Key::Up | Key::Down if has_hint && self.suggestions().len() > 1 => {
-                        let n = self.suggestions().len();
-                        self.suggest_idx = if k.key == Key::Down { (self.suggest_idx + 1) % n } else { (self.suggest_idx + n - 1) % n };
-                        true
-                    }
-                    Key::Left if !k.mods.ctrl && !k.mods.alt => {
-                        self.move_cursor(prev_boundary(&self.data, self.cur_pos), shift);
-                        true
-                    }
-                    Key::Right if !k.mods.ctrl && !k.mods.alt => {
-                        self.move_cursor(next_boundary(&self.data, self.cur_pos), shift);
-                        true
-                    }
-                    Key::Left if k.mods.ctrl => {
-                        // Ctrl+← — к началу предыдущего слова (в пароле — к началу).
-                        let mut p = if self.hidden() { 0 } else { self.cur_pos };
-                        while p > 0 && self.data[prev_boundary(&self.data, p)] == ' ' {
-                            p = prev_boundary(&self.data, p);
-                        }
-                        while p > 0 && self.data[prev_boundary(&self.data, p)] != ' ' {
-                            p = prev_boundary(&self.data, p);
-                        }
-                        self.move_cursor(p, shift);
-                        true
-                    }
-                    Key::Right if k.mods.ctrl => {
-                        let mut p = if self.hidden() { self.data.len() } else { self.cur_pos };
-                        let n = self.data.len();
-                        while p < n && self.data[p] != ' ' {
-                            p = next_boundary(&self.data, p);
-                        }
-                        while p < n && self.data[p] == ' ' {
-                            p = next_boundary(&self.data, p);
-                        }
-                        self.move_cursor(p, shift);
-                        true
-                    }
-                    Key::Home => {
-                        self.move_cursor(0, shift);
-                        true
-                    }
-                    Key::End => {
-                        self.move_cursor(self.data.len(), shift);
-                        true
-                    }
-                    Key::Backspace if plain => {
-                        if self.has_selection() {
-                            self.delete_selection();
-                        } else if self.cur_pos > 0 {
-                            let start = prev_boundary(&self.data, self.cur_pos);
-                            self.data.drain(start..self.cur_pos);
-                            self.cur_pos = floor_boundary(&self.data, start);
-                        }
-                        self.anchor = None;
-                        self.adjust_first();
-                        true
-                    }
-                    Key::Del if k.mods == Mods::NONE => {
-                        if self.has_selection() {
-                            self.delete_selection();
-                        } else if self.cur_pos < self.data.len() {
-                            let end = next_boundary(&self.data, self.cur_pos);
-                            self.data.drain(self.cur_pos..end);
-                            self.cur_pos = floor_boundary(&self.data, self.cur_pos);
-                        }
-                        self.anchor = None;
-                        self.adjust_first();
-                        true
-                    }
-                    Key::Del if shift => {
-                        // Shift+Del — вырезать.
-                        if self.has_selection() {
-                            self.copy_selection(ctx);
-                            self.delete_selection();
-                            self.adjust_first();
-                        }
-                        true
-                    }
-                    Key::Ins if k.mods.ctrl => {
-                        if self.has_selection() {
-                            self.copy_selection(ctx);
-                        }
-                        true
-                    }
-                    Key::Ins if shift => {
-                        let s = ctx.clipboard.get();
-                        self.insert_str(&s);
-                        true
-                    }
-                    Key::Ins if k.mods == Mods::NONE => {
-                        // Переключение вставка/замена; в режиме замены курсор — блок.
-                        self.vs.state ^= sf::CURSOR_INS;
-                        true
-                    }
-                    Key::Char(c) if k.mods.ctrl && !k.mods.alt => match c.to_ascii_lowercase() {
-                        'c' => {
-                            if self.has_selection() {
-                                self.copy_selection(ctx);
-                            }
-                            true
-                        }
-                        'x' => {
-                            if self.has_selection() {
-                                self.copy_selection(ctx);
-                                self.delete_selection();
-                                self.adjust_first();
-                            }
-                            true
-                        }
-                        'v' => {
-                            let s = ctx.clipboard.get();
-                            self.insert_str(&s);
-                            true
-                        }
-                        'y' => {
-                            // Ctrl+Y — очистить строку.
-                            self.data.clear();
-                            self.move_cursor(0, false);
-                            true
-                        }
-                        _ => false,
-                    },
-                    Key::Char(c) if !k.mods.ctrl && !k.mods.alt => {
-                        let mut tmp = [0u8; 4];
-                        self.insert_str(c.encode_utf8(&mut tmp));
-                        self.anchor = None;
-                        self.sel_start = 0;
-                        self.sel_end = 0;
-                        true
-                    }
-                    _ => false,
-                };
+                let handled = self.handle_key(k, ctx);
                 if handled {
                     if self.data != saved.0 {
                         self.suggest_idx = 0;

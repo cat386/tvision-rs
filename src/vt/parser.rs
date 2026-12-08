@@ -24,75 +24,8 @@ impl Parser {
         for &b in bytes {
             let state = std::mem::take(&mut self.state);
             self.state = match state {
-                State::Ground => {
-                    if b < 0x80 {
-                        if !self.utf8.is_empty() {
-                            screen.print('�');
-                            self.utf8.clear();
-                        }
-                        match b {
-                            0x1b => State::Escape,
-                            0..=31 | 127 => {
-                                screen.control(b);
-                                State::Ground
-                            }
-                            _ => {
-                                screen.print(b as char);
-                                State::Ground
-                            }
-                        }
-                    } else {
-                        self.utf8.push(b);
-                        match std::str::from_utf8(&self.utf8) {
-                            Ok(s) => {
-                                if let Some(c) = s.chars().next() {
-                                    screen.print(c);
-                                }
-                                self.utf8.clear();
-                            }
-                            Err(e) if e.error_len().is_some() || self.utf8.len() >= 4 => {
-                                screen.print('�');
-                                self.utf8.clear();
-                            }
-                            Err(_) => {}
-                        }
-                        State::Ground
-                    }
-                }
-                State::Escape => match b {
-                    b'[' => State::Csi(Vec::new()),
-                    b']' => State::String { osc: true, escaped: false },
-                    b'P' | b'_' | b'^' | b'X' => State::String { osc: false, escaped: false },
-                    b'(' => State::Charset(0),
-                    b')' => State::Charset(1),
-                    b'7' => {
-                        screen.save_cursor();
-                        State::Ground
-                    }
-                    b'8' => {
-                        screen.restore_cursor();
-                        State::Ground
-                    }
-                    b'D' => {
-                        screen.line_feed();
-                        State::Ground
-                    }
-                    b'E' => {
-                        screen.control(b'\r');
-                        screen.line_feed();
-                        State::Ground
-                    }
-                    b'M' => {
-                        screen.reverse_index();
-                        State::Ground
-                    }
-                    b'c' => {
-                        screen.reset();
-                        State::Ground
-                    }
-                    0x1b => State::Escape,
-                    _ => State::Ground,
-                },
+                State::Ground => self.ground(screen, b),
+                State::Escape => escape(screen, b),
                 State::Charset(slot) => {
                     if slot == 0 {
                         screen.g0 = b == b'0';
@@ -101,24 +34,7 @@ impl Parser {
                     }
                     State::Ground
                 }
-                State::Csi(mut params) => {
-                    if (0x40..=0x7e).contains(&b) {
-                        csi(screen, &params, b);
-                        State::Ground
-                    } else if b == 0x1b {
-                        State::Escape
-                    } else if matches!(b, 0x18 | 0x1a) {
-                        State::Ground
-                    } else if b < 0x20 {
-                        screen.control(b);
-                        State::Csi(params)
-                    } else if params.len() >= 128 {
-                        State::CsiDiscard
-                    } else {
-                        params.push(b);
-                        State::Csi(params)
-                    }
-                }
+                State::Csi(params) => csi_byte(screen, params, b),
                 State::CsiDiscard => {
                     if (0x40..=0x7e).contains(&b) {
                         State::Ground
@@ -137,6 +53,101 @@ impl Parser {
                 }
             };
         }
+    }
+
+    /// Обычный текст: управляющие символы, начало ESC, UTF-8.
+    fn ground(&mut self, screen: &mut TerminalScreen, b: u8) -> State {
+        if b < 0x80 {
+            if !self.utf8.is_empty() {
+                screen.print('�');
+                self.utf8.clear();
+            }
+            match b {
+                0x1b => State::Escape,
+                0..=31 | 127 => {
+                    screen.control(b);
+                    State::Ground
+                }
+                _ => {
+                    screen.print(b as char);
+                    State::Ground
+                }
+            }
+        } else {
+            self.utf8.push(b);
+            match std::str::from_utf8(&self.utf8) {
+                Ok(s) => {
+                    if let Some(c) = s.chars().next() {
+                        screen.print(c);
+                    }
+                    self.utf8.clear();
+                }
+                Err(e) if e.error_len().is_some() || self.utf8.len() >= 4 => {
+                    screen.print('�');
+                    self.utf8.clear();
+                }
+                Err(_) => {}
+            }
+            State::Ground
+        }
+    }
+}
+
+/// Байт после ESC.
+fn escape(screen: &mut TerminalScreen, b: u8) -> State {
+    match b {
+        b'[' => State::Csi(Vec::new()),
+        b']' => State::String { osc: true, escaped: false },
+        b'P' | b'_' | b'^' | b'X' => State::String { osc: false, escaped: false },
+        b'(' => State::Charset(0),
+        b')' => State::Charset(1),
+        b'7' => {
+            screen.save_cursor();
+            State::Ground
+        }
+        b'8' => {
+            screen.restore_cursor();
+            State::Ground
+        }
+        b'D' => {
+            screen.line_feed();
+            State::Ground
+        }
+        b'E' => {
+            screen.control(b'\r');
+            screen.line_feed();
+            State::Ground
+        }
+        b'M' => {
+            screen.reverse_index();
+            State::Ground
+        }
+        b'c' => {
+            screen.reset();
+            State::Ground
+        }
+        0x1b => State::Escape,
+        _ => State::Ground,
+    }
+}
+
+/// Байт внутри CSI: параметры копятся до конечного байта.
+fn csi_byte(screen: &mut TerminalScreen, mut params: Vec<u8>, b: u8) -> State {
+    if (0x40..=0x7e).contains(&b) {
+        csi(screen, &params, b);
+        State::Ground
+    } else if b == 0x1b {
+        State::Escape
+    } else if matches!(b, 0x18 | 0x1a) {
+        State::Ground
+    } else if b < 0x20 {
+        screen.control(b);
+        State::Csi(params)
+    } else if params.len() >= 128 {
+        State::CsiDiscard
+    } else {
+        params.push(b);
+        State::Csi(params)
     }
 }
 
