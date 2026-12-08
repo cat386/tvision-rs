@@ -38,9 +38,11 @@
 | `lib.rs` | 100 | объявление модулей и реэкспорт всего нужного программе (`use tvision::*;`) | — |
 | `geometry.rs` | 110 | точка и прямоугольник, пересечение, объединение, сдвиг | `Point`, `Rect` |
 | `event.rs` | 430 | события клавиатуры и мыши, команды и сообщения; коды команд `cm` | `Event`, `Key`, `KeyEvent`, `Mods`, `MouseEvent`, `Message`, `Info` |
+| `event_proxy.rs` | 35 | ограниченная очередь фоновых событий и пробуждение UI | `EventProxy` |
+| `text/grapheme.rs`, `text/grapheme_data.rs` | 1450 | сегментация Unicode-графем и генерируемые таблицы UAX #29; генератор — `tools/unicode/` | функции `graphemes`, `grapheme_ranges`, границы графем |
 | `text.rs` | 600 | ширина символов на экране (Unicode, широкие символы), C-строки с `~горячими~` буквами, перенос по словам, перепутанная раскладка; внутренние поля фиксированной ширины `fit_width`, `center_width`, `fit_path_left` | функции `str_width`, `char_width`, `hotkey`, `swap_layout`, `wrap_text` |
 | `drawbuf.rs` | 220 | ячейка экрана, буфер строки для отрисовки, экранный буфер | `Cell`, `DrawBuffer`, `ScreenBuffer` |
-| `color.rs` | 870 | атрибуты BIOS и 256 цветов, палитры всех элементов, цепочка палитр, перевод в ANSI | `ColorMode`, функции `attr`, `attr256`, `shade_bg`; модуль `palettes` |
+| `color.rs`, `color/rgb.rs` | 1030 | атрибуты BIOS, xterm-256 и TrueColor, откат при выводе, палитры | `ColorMode`, функции `attr`, `attr256`, `rgb`, `shade_bg`; модуль `palettes` |
 | `boxdraw.rs` | 250 | символы рамок и соединение линий (`┼`, `├`…) | `Segment`, `Joints` |
 | `view/` | 1300 | трейт `View`, флаги, макросы `impl_view_basics!` и др. (`mod.rs`); состояние `ViewState` и данные `Value` (`state.rs`); контекст событий `Ctx`, запросы, команды, таймеры (`ctx.rs`); контекст отрисовки `DrawCtx` (`draw.rs`) | `View`, `ViewState`, `Ctx`, `DrawCtx`, `Value`, `CommandSet` |
 | `group.rs` | 830 | группа представлений: дети, фокус, порядок Tab, раздача событий по фазам, обмен данными | `Group` |
@@ -48,12 +50,14 @@
 | `layout/` | 1280 | раскладки в духе Qt: ряды, столбцы, сетка, форма, растяжки, политики размера. `policy.rs` — политики, выравнивание, поля; `item.rs` — элемент и распорка; `axis.rs` — раздача места по оси; `build.rs` — построители и публичные методы; `place.rs` — измерение и расстановка | `HBox`, `VBox`, `Grid`, `Form`, `SizePolicy`, `Layout` |
 | `locale.rs` | 180 | язык встроенных надписей (английский, русский), `tr` | `Language` |
 | `theme.rs` | 660 | темы: палитра приложения в файле `.tvtheme` | `Theme`, `Base`, `Color` |
-| `settings.rs` | 1120 | настройки программы: тема, цвета, фон, язык, места окон; файл и диалог настроек | `Settings`, `WindowPlace` |
+| `settings/` | 1200 | настройки программы: типы и прежние реэкспорты (`mod.rs`), файл и JSON (`storage.rs`), применение и размещение окон (`apply.rs`), диалог и предпросмотр (`dialog.rs`), тесты (`tests.rs`) | `Settings`, `WindowPlace` |
 | `json.rs` | 590 | разбор и запись JSON | `Json`, `JsonError` |
 | `fileops.rs` | 810 | копирование, перенос, удаление файлов в фоне с прогрессом и вопросами о конфликтах | `FileJob`, `JobKind`, `JobProgress`, `Conflict` |
 | `svg.rs` | 300 | снимок экрана в SVG (для документации) | методы `ScreenBuffer::to_svg`, `crop` |
 | `fuzz.rs` | 190 | только тесты: случайный ввод в разборщики терминала | — |
 | `sqlite.rs` | 550 | (`--features sqlite`) обёртка над системной `libsqlite3` | `Connection`, `Rows`, `SqlValue` |
+| `pty/` | 730 | ограниченные очереди ввода/вывода и фоновые потоки (`mod.rs`), PTY Linux (`linux.rs`), ConPTY Windows (`windows.rs`), отказ на остальных ОС (`unsupported.rs`) | `PtySession`, `PtyEvent` |
+| `vt/` | 800 | чистая модель терминального экрана (`screen.rs`), потоковый VT-парсер (`parser.rs`), кодирование клавиш (`keys.rs`) | `TerminalScreen`, `encode_key` |
 
 ## Платформа: `src/platform/`
 
@@ -66,6 +70,7 @@
 | `script.rs` | 350 | терминал по сценарию: клавиши из списка, снимки экрана в файлы | `ScriptBackend`, `Step` |
 | `clipboard.rs` | 370 | буфер обмена: внутренний и системный (OSC 52, Windows) | `Clipboard`, `ClipboardBackend` |
 | `time.rs` | 180 | местное время без внешних библиотек | `DateTime` |
+| `wake.rs` | 160 | socket pair Unix и kernel event Windows для пробуждения UI | внутренний `WakeSignal` |
 
 ## Виджеты: `src/widgets/`
 
@@ -100,6 +105,7 @@
 | `combo.rs` | выпадающий список у строки ввода | `Combo`, `ComboWindow` |
 | `history.rs` | история ввода у строки | `History` |
 | `datepicker.rs` | даты и календарь | `Date`, `Calendar`, `DatePicker` |
+| `timepicker.rs` | время суток, длительность и проверка диапазона | `TimeOfDay`, `TimePicker`, `DurationEdit` |
 | `slider.rs` | ползунок | `Slider` |
 | `progress.rs` | полоса выполнения | `ProgressBar` |
 | `spinner.rs` | индикатор занятости | `Spinner` |
@@ -117,6 +123,7 @@
 | `treeview/` | современное дерево (см. ниже) | `TreeView`, `TreeNode` |
 | `table/` | таблица (см. ниже) | `Table`, `TableModel` |
 | `scroller.rs` | прокручиваемая область и текстовый терминал | `Scroller`, `Terminal` |
+| `interactive_terminal.rs` | живой процесс PTY/ConPTY, клавиатура, мышь и прокрутка истории; отдельный компонент от Terminal-журнала | `InteractiveTerminal` |
 | `hexview.rs` | шестнадцатеричный просмотр и правка | `HexView` |
 | `diffview.rs` | сравнение двух текстов | `DiffView` |
 | `markdown.rs` | просмотр простого Markdown | `MarkdownViewer` |
@@ -288,7 +295,7 @@ rustdoc --edition 2021 --test docs/guide/<глава>.md     --extern tvision=ta
 | Нужно… | Файлы |
 |--------|-------|
 | понять, как событие доходит до элемента | `program/` (`run.rs`, `input.rs`, `dispatch.rs`), `group.rs` (фазы и фокус), `view/ctx.rs` (`Ctx`) |
-| добавить свой виджет | `view.rs` (трейт `View`), любой простой пример: `button.rs`, `slider.rs` |
+| добавить свой виджет | `view/mod.rs` (трейт `View`), любой простой пример: `widgets/button.rs`, `widgets/slider.rs` |
 | поменять цвета элемента | `color.rs` (`palettes`), функция `palette` элемента |
 | поправить прокрутку или клавиши списка | `widgets/scrolling.rs`, `widgets/listnav.rs`, затем сам элемент |
 | поправить поиск по буквам | `widgets/typeahead.rs` |
