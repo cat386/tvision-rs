@@ -305,6 +305,11 @@ pub const WIDE: &[(u32, u32)] = &[
 
 /// Ширина строки на экране (аналог `strwidth()`).
 pub fn str_width(s: &str) -> usize {
+    // Чистый ASCII: каждая графема — один байт (кроме CR LF, ширина 0),
+    // печатные символы шириной 1, управляющие — 0. Без сегментации.
+    if s.is_ascii() {
+        return s.bytes().filter(|b| (0x20..0x7f).contains(b)).count();
+    }
     graphemes(s).map(grapheme_width).sum()
 }
 
@@ -565,6 +570,29 @@ mod tests {
         }
         // «е» + комбинирующее ударение — одна клетка.
         assert_eq!(str_width("е\u{0301}"), 1);
+    }
+
+    #[test]
+    fn ascii_str_width_matches_graphemes() {
+        // Быстрый путь для ASCII сверяется с общим: все строки из 1–2
+        // символов и тройки с управляющими символами, CR, LF и DEL.
+        let slow = |s: &str| graphemes(s).map(grapheme_width).sum::<usize>();
+        let mut s = String::new();
+        for a in 0..128u8 {
+            for b in 0..128u8 {
+                s.clear();
+                s.push(a as char);
+                assert_eq!(str_width(&s), slow(&s), "{a}");
+                s.push(b as char);
+                assert_eq!(str_width(&s), slow(&s), "{a} {b}");
+                for c in [0u8, 9, 10, 13, 32, 97, 126, 127] {
+                    s.truncate(2);
+                    s.push(c as char);
+                    assert_eq!(str_width(&s), slow(&s), "{a} {b} {c}");
+                }
+            }
+        }
+        assert_eq!(str_width("a\r\nb"), 2);
     }
 
     #[test]
