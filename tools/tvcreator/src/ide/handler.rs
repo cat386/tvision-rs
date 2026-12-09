@@ -85,6 +85,16 @@ impl AppHandler for Ide {
                 }
             }
             CM_PREVIEW => self.preview(app),
+            CM_PANELS => self.configure_panels(app),
+            CM_REVEAL => {
+                if let Some(c) = app.find_mut::<Canvas>(self.ids.2) { c.reveal_selected(); }
+                app.focus(self.ids.2);
+            }
+            CM_TOGGLE_LEFT | CM_TOGGLE_PROPS => {
+                if let Some(w) = app.find_mut::<MainWindow>(self.window) { w.toggle_panel(cmd == CM_TOGGLE_LEFT); }
+                self.remember_panels(app);
+                self.save_settings();
+            }
             CM_CODE => self.show_code(app),
             CM_CHECK => {
                 let p = self.doc.problems();
@@ -140,6 +150,7 @@ impl AppHandler for Ide {
     }
 
     fn idle(&mut self, app: &mut Program) {
+        self.sync_workspace(app);
         // Выбор мышью на холсте.
         let picked = app.find_mut::<Canvas>(self.ids.2).and_then(|c| c.picked.take());
         if let Some(s) = picked {

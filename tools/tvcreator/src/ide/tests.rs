@@ -38,6 +38,35 @@ fn screen_has_all_panes() {
 }
 
 #[test]
+fn small_screen_keeps_canvas_usable() {
+    let mut app = Program::new(Box::new(HeadlessBackend::new(80, 25)), Some(menu()), Some(status()));
+    let ide = Ide::new(&mut app, FormDoc::new("Small"), None);
+    let c = app.find::<Canvas>(ide.ids.2).unwrap();
+    assert!(c.vs.size.x >= 30, "{}", c.vs.size.x);
+    app.redraw();
+}
+
+#[test]
+fn panels_survive_resize_and_restart() {
+    let path = temp("panels.settings.json");
+    let mut app = Program::new(Box::new(HeadlessBackend::new(120, 40)), Some(menu()), Some(status()));
+    let mut ide = Ide::with_themes(&mut app, FormDoc::new("T"), None, load_themes(&[]), Some(path.clone()));
+    app.find_mut::<MainWindow>(ide.window).unwrap().change_bounds(Rect::new(0, 0, 80, 23));
+    ide.idle(&mut app);
+    assert!(app.find::<Canvas>(ide.ids.2).unwrap().vs.size.x >= 30);
+    app.find_mut::<MainWindow>(ide.window).unwrap().toggle_panel(true);
+    ide.save_on_exit(&app);
+    let expected = app.find::<MainWindow>(ide.window).unwrap().panel_settings();
+    let mut other = Program::new(Box::new(HeadlessBackend::new(120, 40)), Some(menu()), Some(status()));
+    let reopened = Ide::with_themes(&mut other, FormDoc::new("T"), None, load_themes(&[]), Some(path.clone()));
+    let actual = other.find::<MainWindow>(reopened.window).unwrap().panel_settings();
+    for key in ["left", "right", "show_left", "show_props"] {
+        assert_eq!(actual.get(key), expected.get(key));
+    }
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn property_editor_shows_props() {
     use crate::props::props;
     let (mut app, ide) = ide_with(&[]);

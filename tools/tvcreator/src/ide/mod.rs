@@ -18,6 +18,7 @@ mod storage;
 mod tests;
 mod theme_ui;
 mod window;
+mod workspace;
 
 pub use menu::{menu, menu_with, status};
 pub use window::{palette_items, palette_node, MainWindow, PropEditor, SPLIT_DOWN, SPLIT_MIN, SPLIT_UP};
@@ -68,6 +69,10 @@ pub const CM_PROP_GRID_CHANGED: u16 = 125;
 pub const CM_CODE: u16 = 122;
 pub const CM_CHECK: u16 = 123;
 pub const CM_ABOUT: u16 = 124;
+pub const CM_PANELS: u16 = 126;
+pub const CM_REVEAL: u16 = 127;
+pub const CM_TOGGLE_LEFT: u16 = 128;
+pub const CM_TOGGLE_PROPS: u16 = 129;
 pub const CM_THEME_CHOOSE: u16 = 130;
 pub const CM_THEME_DEFAULT: u16 = 131;
 pub const CM_THEME_OPEN: u16 = 132;
@@ -188,6 +193,11 @@ impl Ide {
         if let Some(Err(e)) = applied {
             ide.last_message = e;
         }
+        if let Some(panels) = ide.settings.get("panels").cloned() {
+            if let Some(w) = app.find_mut::<MainWindow>(window) {
+                w.apply_panel_settings(&panels);
+            }
+        }
         let ft = ide.settings.get(FORM_THEME_KEY).and_then(Json::as_str).unwrap_or("").to_string();
         ide.set_form_theme(app, (!ft.is_empty()).then(|| resolve(&ide.themes, &ft)).flatten());
         ide.refresh_all(app);
@@ -270,6 +280,7 @@ impl Ide {
         }
         if let Some(c) = app.find_mut::<Canvas>(canvas) {
             c.selected = self.sel.clone();
+            c.reveal_selected();
         }
         let list = props(&self.doc, &self.sel);
         let Some(mw) = app.find_mut::<MainWindow>(self.window) else { return };

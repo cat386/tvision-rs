@@ -26,13 +26,35 @@ pub struct Canvas {
     /// Тема формы: палитра приложения, в которой рисовать форму
     /// (`None` — как у самой среды) и её имя для подсказки.
     pub form_theme: Option<(String, Vec<Attr>)>,
+    pub(crate) scroller: Scroller,
 }
 
 impl Canvas {
     pub fn new() -> Self {
         let mut vs = ViewState::new(Rect::default());
         vs.options |= of::SELECTABLE | of::FIRST_CLICK;
-        Canvas { vs, built: None, selected: Sel::Form, picked: None, form_theme: None }
+        Canvas { vs, built: None, selected: Sel::Form, picked: None, form_theme: None, scroller: Scroller::default() }
+    }
+
+    pub(crate) fn scroll_limit(&mut self) {
+        let size = self.built.as_ref().map_or(Point::default(), |b| b.group().vs.size);
+        self.scroller.set_limit(size.x + FORM_OFFSET.x + 2, size.y + FORM_OFFSET.y + 4, self.vs.size);
+    }
+
+    pub(crate) fn reveal_selected(&mut self) {
+        self.scroll_limit();
+        let r = self.selection_rect().unwrap_or(Rect::new(0, 0, 1, 1)).moved(FORM_OFFSET.x, FORM_OFFSET.y);
+        let delta = self.scroller.delta;
+        let axis = |a: i32, b: i32, d: i32, size: i32| {
+            if a < d || b - a >= size {
+                a.max(0)
+            } else if b >= d + size {
+                b - size + 1
+            } else {
+                d
+            }
+        };
+        self.scroller.scroll_to(axis(r.a.x, r.b.x, delta.x, self.vs.size.x), axis(r.a.y, r.b.y, delta.y, self.vs.size.y), self.vs.size);
     }
 
     /// Прямоугольник выделенного в координатах формы.
@@ -65,7 +87,7 @@ impl Canvas {
     /// Что под точкой (координаты холста).
     pub fn pick(&self, p: Point) -> Option<Sel> {
         let b = self.built.as_ref()?;
-        let q = p - FORM_OFFSET;
+        let q = p - FORM_OFFSET + self.scroller.delta;
         let size = b.group().vs.size;
         if !Rect::new(0, 0, size.x, size.y).contains(q) {
             return None;
@@ -101,8 +123,9 @@ impl View for Canvas {
         dc.fill(Rect::new(0, 0, size.x, size.y), '░', bg);
         let Some(b) = &self.built else { return };
         let fs = b.group().vs.size;
+        let offset = FORM_OFFSET - self.scroller.delta;
         {
-            let r = Rect::new(FORM_OFFSET.x, FORM_OFFSET.y, FORM_OFFSET.x + fs.x, FORM_OFFSET.y + fs.y);
+            let r = Rect::new(offset.x, offset.y, offset.x + fs.x, offset.y + fs.y);
             match &self.form_theme {
                 Some((_, pal)) => {
                     let mut sub = dc.sub_themed(r, b.view.palette(), pal);
@@ -115,14 +138,14 @@ impl View for Canvas {
             }
         }
         if let Some(r) = self.selection_rect() {
-            let r = r.moved(FORM_OFFSET.x, FORM_OFFSET.y);
+            let r = r.moved(offset.x, offset.y);
             for y in r.a.y..r.b.y.max(r.a.y + 1) {
                 dc.write_char(r.a.x - 1, y, '►', MARK, 1);
                 dc.write_char(r.b.x, y, '◄', MARK, 1);
             }
         }
         // Подсказка под формой.
-        let y = FORM_OFFSET.y + fs.y + 1;
+        let y = offset.y + fs.y + 1;
         if y < size.y {
             let hint = if b.ids.is_empty() {
                 "Пустая форма: выберите элемент в палитре и нажмите Ins"
@@ -130,17 +153,20 @@ impl View for Canvas {
                 "Щелчок — выбрать элемент; свойства — справа"
             };
             let a = dc.map_color(6);
-            dc.write_str(FORM_OFFSET.x, y, hint, a);
+            dc.write_str(offset.x, y, hint, a);
             let info = format!("{} × {}", fs.x, fs.y);
-            dc.write_str(FORM_OFFSET.x + fs.x - info.chars().count() as i32, FORM_OFFSET.y + fs.y, &info, a);
+            dc.write_str(offset.x + fs.x - info.chars().count() as i32, offset.y + fs.y, &info, a);
             if let Some((name, _)) = &self.form_theme {
-                dc.write_str(FORM_OFFSET.x, y + 1, &format!("Тема формы: {}", name), a);
+                dc.write_str(offset.x, y + 1, &format!("Тема формы: {}", name), a);
             }
         }
     }
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         default_handle_event(&self.vs, ev, ctx);
+        self.scroll_limit();
+        self.scroller.handle(ev, self.vs.size, self.vs.is_focused());
+        self.scroller.sync(self.vs.size, ctx);
         if let Event::MouseDown(m) = ev {
             let p = self.vs.make_local(m.pos);
             if let Some(s) = self.pick(p) {
@@ -158,6 +184,26 @@ mod tests {
     use crate::build::build;
     use crate::model::Node;
     use crate::model::*;
+
+    #[test]
+    fn scrolled_hit_testing_and_reveal() {
+        let mut d = FormDoc::new("T");
+        d.auto_size = false;
+        d.size = (120, 70);
+        d.insert(&[], Node::widget(Widget::new(WidgetKind::Button, "a")));
+        let mut c = Canvas::new();
+        c.vs.size = Point::new(30, 12);
+        c.built = Some(build(&d));
+        c.selected = Sel::Node(vec![0]);
+        c.scroller.delta = Point::new(10, 5);
+        c.reveal_selected();
+        let r = c.selection_rect().unwrap();
+        let p = r.a + FORM_OFFSET - c.scroller.delta;
+        assert_eq!(c.pick(p), Some(Sel::Node(vec![0])));
+        assert!(c.vs.extent().contains(p));
+        c.scroll_limit();
+        assert!(c.scroller.limit.x >= 120);
+    }
 
     #[test]
     fn pick_and_highlight() {

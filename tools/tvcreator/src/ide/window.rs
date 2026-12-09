@@ -131,6 +131,11 @@ pub struct MainWindow {
     /// настроены доли палитры и дерева.
     split_seen: (i32, i32),
     pub(super) allow_quit: bool,
+    pane_left: i32,
+    pane_right: i32,
+    show_left: bool,
+    show_props: bool,
+    layout_width: i32,
 }
 
 /// Заголовки и линии главного окна.
@@ -142,6 +147,8 @@ struct Parts {
     h_props: ViewId,
     line_left: ViewId,
     line_right: ViewId,
+    h_scroll: ViewId,
+    v_scroll: ViewId,
 }
 
 impl MainWindow {
@@ -156,7 +163,11 @@ impl MainWindow {
         let h2 = win.add(StaticText::new(Rect::default(), "Объекты"));
         let tree = win.add(TreeView::new(Rect::default(), vec![], None, None));
         let h3 = win.add(StaticText::new(Rect::default(), "Форма"));
-        let canvas = win.add(Canvas::new());
+        let h_scroll = win.add(ScrollBar::new(Rect::new(0, 0, 10, 1)));
+        let v_scroll = win.add(ScrollBar::new(Rect::new(0, 0, 1, 10)));
+        let mut canvas_view = Canvas::new();
+        canvas_view.scroller = Scroller::new(Some(h_scroll), Some(v_scroll));
+        let canvas = win.add(canvas_view);
         let h4 = win.add(StaticText::new(Rect::default(), "Свойства"));
         let props = win.add(PropEditor::new(Rect::default()));
         // Само окно — тоже раскладкой: левая колонка, холст, свойства 1 : 3 : 2.
@@ -172,8 +183,24 @@ impl MainWindow {
                 .min_sizes(SPLIT_MIN, SPLIT_MIN)
                 .keys(SPLIT_UP, SPLIT_DOWN),
         );
-        let parts = Parts { h_palette: h1, h_tree: h2, h_canvas: h3, h_props: h4, line_left, line_right };
-        let mut mw = MainWindow { win, palette, tree, canvas, props, splitter, dirty, parts, split_seen: (0, 0), allow_quit: false };
+        let parts = Parts { h_palette: h1, h_tree: h2, h_canvas: h3, h_props: h4, line_left, line_right, h_scroll, v_scroll };
+        let mut mw = MainWindow {
+            win,
+            palette,
+            tree,
+            canvas,
+            props,
+            splitter,
+            dirty,
+            parts,
+            split_seen: (0, 0),
+            allow_quit: false,
+            pane_left: 30,
+            pane_right: 40,
+            show_left: true,
+            show_props: true,
+            layout_width: 0,
+        };
         mw.relayout(1, 2);
         mw
     }
@@ -182,9 +209,23 @@ impl MainWindow {
     /// колонки в долях `top : bottom`.
     fn relayout(&mut self, top: u16, bottom: u16) {
         let p = self.parts;
-        self.win.set_layout(
-            HBox::new()
-                // Первый столбец: палитра, разделитель, дерево объектов.
+        let width = (self.win.group.vs.size.x - 2).max(1);
+        let left = self.show_left && width >= 70;
+        let right = self.show_props && width >= 70;
+        for (ids, visible) in [
+            (vec![p.h_palette, self.palette, self.splitter, p.h_tree, self.tree, p.line_left], left),
+            (vec![p.h_props, self.props, p.line_right], right),
+        ] {
+            for id in ids {
+                if let Some(v) = self.win.group.view_mut(id) {
+                    v.set_state(sf::VISIBLE, visible);
+                }
+            }
+        }
+        let cap = ((width - 36) / (left as i32 + right as i32).max(1)).max(1);
+        let mut row = HBox::new().spacing(0);
+        if left {
+            row = row
                 .add(
                     item(
                         VBox::new()
@@ -194,17 +235,67 @@ impl MainWindow {
                             .add(p.h_tree)
                             .add(item(self.tree).stretch(bottom.max(1))),
                     )
-                    .stretch(1)
-                    .min_width(30),
+                    .fixed_width(self.pane_left.min(cap)),
                 )
-                // Второй столбец
-                .add(p.line_left)
-                .add(item(VBox::new().add(p.h_canvas).add(item(self.canvas).stretch(1))).stretch(3))
-                // Третий столбец
-                .add(p.line_right)
-                .add(item(VBox::new().add(p.h_props).add(item(self.props).stretch(1).min_height(6))).stretch(2).min_width(40)),
+                .add(p.line_left);
+        }
+        row = row.add(
+            item(
+                VBox::new()
+                    .spacing(0)
+                    .add(p.h_canvas)
+                    .add(item(HBox::new().spacing(0).add(item(self.canvas).stretch(1)).add(p.v_scroll)).stretch(1))
+                    .add(p.h_scroll),
+            )
+            .stretch(1),
         );
+        if right {
+            row = row
+                .add(p.line_right)
+                .add(item(VBox::new().add(p.h_props).add(item(self.props).stretch(1).min_height(1))).fixed_width(self.pane_right.min(cap)));
+        }
+        self.win.set_layout(row);
+        self.layout_width = self.win.group.vs.size.x;
         self.split_seen = (self.split_pos(), self.win.group.vs.size.y);
+    }
+
+    pub(super) fn adapt(&mut self) {
+        if self.layout_width != self.win.group.vs.size.x {
+            let (top, bottom) = (self.height_of(self.palette), self.height_of(self.tree));
+            self.relayout(top.max(1) as u16, bottom.max(1) as u16);
+        }
+    }
+
+    pub(super) fn panel_settings(&self) -> Json {
+        Json::object(vec![
+            ("left", Json::from_i64(self.pane_left as i64)),
+            ("right", Json::from_i64(self.pane_right as i64)),
+            ("show_left", Json::Bool(self.show_left)),
+            ("show_props", Json::Bool(self.show_props)),
+            ("top", Json::from_i64(self.height_of(self.palette).max(1) as i64)),
+            ("bottom", Json::from_i64(self.height_of(self.tree).max(1) as i64)),
+        ])
+    }
+
+    pub(super) fn apply_panel_settings(&mut self, settings: &Json) {
+        self.pane_left = settings.get("left").and_then(Json::as_i64).unwrap_or(30).clamp(12, 160) as i32;
+        self.pane_right = settings.get("right").and_then(Json::as_i64).unwrap_or(40).clamp(12, 160) as i32;
+        self.show_left = settings.get("show_left").and_then(Json::as_bool).unwrap_or(true);
+        self.show_props = settings.get("show_props").and_then(Json::as_bool).unwrap_or(true);
+        let top = settings.get("top").and_then(Json::as_i64).unwrap_or(1).clamp(1, 1000) as u16;
+        let bottom = settings.get("bottom").and_then(Json::as_i64).unwrap_or(2).clamp(1, 1000) as u16;
+        self.relayout(top, bottom);
+    }
+
+    pub(super) fn toggle_panel(&mut self, left: bool) {
+        if left {
+            self.show_left = !self.show_left;
+        } else {
+            self.show_props = !self.show_props;
+        }
+        let (top, bottom) = (self.height_of(self.palette), self.height_of(self.tree));
+        self.relayout(top.max(1) as u16, bottom.max(1) as u16);
+        self.win.select(self.canvas);
     }
 
     /// Положение разделителя (y в окне).

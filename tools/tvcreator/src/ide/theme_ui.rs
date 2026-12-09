@@ -50,6 +50,7 @@ impl Ide {
 
     /// Запомнить, где стоит окно среды, и записать настройки (при выходе).
     pub fn save_on_exit(&mut self, app: &Program) {
+        self.remember_panels(app);
         self.settings.capture_windows_with(app, window_key);
         self.save_settings();
     }

@@ -120,6 +120,10 @@ impl PropertyGrid {
         (self.vs.size.y - 1).max(1) as usize
     }
 
+    fn name_columns(&self) -> i32 {
+        self.name_width.clamp(1, (self.vs.size.x / 2).min(self.vs.size.x - 5).max(1))
+    }
+
     fn display_value(p: &Property) -> String {
         match &p.kind {
             PropKind::Bool => {
@@ -270,7 +274,7 @@ impl PropertyGrid {
         }
         self.editing_row = Some(row);
         let top = self.top;
-        let sep_x = self.name_width + 1;
+        let sep_x = self.name_columns() + 1;
         let me = self.vs.id;
         let line_y = (row - top + 1) as i32;
         ctx.with_program(move |p| {
@@ -348,7 +352,7 @@ impl View for PropertyGrid {
         if w < 8 {
             return;
         }
-        let nw = self.name_width.clamp(1, w - 5);
+        let nw = self.name_columns();
         let sep_x = nw + 1;
         let normal = dc.color(1);
         let name_c = dc.color(2);
@@ -490,7 +494,7 @@ impl View for PropertyGrid {
                 let i = self.top + line;
                 if i < self.props.len() {
                     self.move_row(i);
-                    if local.x > self.name_width
+                    if local.x > self.name_columns()
                         && (m.double
                             || matches!(self.props.get(i).map(|p| &p.kind), Some(PropKind::Enum(_)))
                             || matches!(self.props.get(i).map(|p| &p.kind), Some(PropKind::Text)))

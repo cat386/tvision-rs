@@ -69,6 +69,14 @@ pub fn menu_with(themes: &[ThemeEntry]) -> Menu {
                 .separator()
                 .item("О ~п~рограмме", CM_ABOUT),
         )
+        .submenu(
+            "~В~ид",
+            Menu::new()
+                .item("Размеры ~п~анелей...", CM_PANELS)
+                .item("Показать/скрыть ~л~евую панель", CM_TOGGLE_LEFT)
+                .item("Показать/скрыть ~с~войства", CM_TOGGLE_PROPS)
+                .item_key("Показать выбранный на ~х~олсте", CM_REVEAL, kb::f(5), "F5"),
+        )
         .submenu("~Т~ема", themes_menu(themes))
         .submenu("~О~кна", Menu::new().item_key("~С~ледующее", cm::NEXT, kb::F6, "F6").item_key("~З~акрыть", cm::CLOSE, kb::ALT_F3, "Alt-F3"))
 }
