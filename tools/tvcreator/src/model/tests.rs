@@ -1,6 +1,40 @@
 use super::*;
 
 #[test]
+fn pasted_subtree_renames_internal_links_and_moves_without_cycles() {
+    let mut doc = FormDoc::new("T");
+    let group = doc.insert(&[], Node::layout(LayoutKind::VBox));
+    let input = doc.insert(&group, Node::widget(Widget::new(WidgetKind::InputLine, "user")));
+    let mut label = Widget::new(WidgetKind::Label, "label");
+    label.link = "user".into();
+    doc.insert(&input, Node::widget(label));
+    let snapshot = doc.node(&group).unwrap().clone();
+    let pasted = doc.paste_subtree(&group, &snapshot).unwrap();
+    let copy = doc.node(&pasted).unwrap();
+    assert_eq!(copy.children[1].as_widget().unwrap().link, copy.children[0].as_widget().unwrap().name);
+    assert_ne!(copy.children[0].as_widget().unwrap().name, "user");
+    assert!(doc.problems().is_empty());
+    let before = doc.clone();
+    assert!(doc.move_subtree(&group, &[0, 0]).is_err());
+    assert_eq!(doc, before);
+    let moved = doc.move_subtree(&[0, 0], &[]).unwrap();
+    assert_eq!(doc.node(&moved).unwrap().as_widget().unwrap().name, "user");
+}
+
+#[test]
+fn move_adjusts_destination_after_removing_earlier_sibling() {
+    let mut doc = FormDoc::new("T");
+    doc.insert(&[], Node::widget(Widget::new(WidgetKind::Button, "a")));
+    doc.insert(&[], Node::layout(LayoutKind::VBox));
+    assert_eq!(doc.move_subtree(&[0], &[1]).unwrap(), vec![0, 0]);
+    assert_eq!(doc.node(&[0, 0]).unwrap().as_widget().unwrap().name, "a");
+    let child = doc.insert(&[0], Node::layout(LayoutKind::HBox));
+    let before = doc.clone();
+    assert!(doc.move_subtree(&[0], &child).is_err());
+    assert_eq!(doc, before);
+}
+
+#[test]
 fn widget_metadata_remains_compatible() {
     let rows: Vec<_> = include_str!("../../tests/data/widget-kinds.tsv").lines().collect();
     assert_eq!(WidgetKind::ALL.len(), rows.len());

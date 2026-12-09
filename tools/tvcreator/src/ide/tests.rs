@@ -235,6 +235,30 @@ fn list_editor_preserves_semicolons_and_undo() {
 }
 
 #[test]
+fn duplicate_and_paste_keep_links_and_undo_whole_operation() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, 1);
+    ide.add(&mut app, pal(WidgetKind::Label));
+    ide.add(&mut app, pal(WidgetKind::InputLine));
+    ide.sel = Sel::Node(vec![0]);
+    let before = ide.doc.clone();
+    ide.duplicate_node(&mut app);
+    assert_eq!(ide.doc.root.children.len(), 2);
+    assert!(ide.doc.problems().is_empty());
+    let copy = &ide.doc.root.children[1];
+    assert_eq!(copy.children[0].as_widget().unwrap().link, copy.children[1].as_widget().unwrap().name);
+    ide.undo(&mut app);
+    assert_eq!(ide.doc, before);
+    ide.redo(&mut app);
+    ide.copy_node(&mut app);
+    ide.doc = FormDoc::new("Other");
+    ide.sel = Sel::Form;
+    ide.paste_node(&mut app);
+    assert_eq!(ide.doc.root.children.len(), 1);
+    assert!(ide.doc.problems().is_empty());
+}
+
+#[test]
 fn build_form_save_generate() {
     let (mut app, mut ide) = ide_with(&[]);
     // Форма «подпись — поле» и строка кнопок.

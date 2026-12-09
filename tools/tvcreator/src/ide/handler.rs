@@ -22,6 +22,10 @@ impl AppHandler for Ide {
                 | CM_CODE
                 | CM_CHECK
                 | CM_PROP_EDIT
+                | CM_COPY_NODE
+                | CM_PASTE_NODE
+                | CM_DUPLICATE
+                | CM_MOVE_NODE
         ) && !self.commit_properties(app)
         {
             ev.clear();
@@ -71,6 +75,10 @@ impl AppHandler for Ide {
                 if let Some(w) = app.find::<MainWindow>(self.window) { let filter = w.filter; app.focus(filter); }
             }
             CM_DELETE => self.delete(app),
+            CM_COPY_NODE => self.copy_node(app),
+            CM_PASTE_NODE => self.paste_node(app),
+            CM_DUPLICATE => self.duplicate_node(app),
+            CM_MOVE_NODE => self.choose_move_target(app),
             CM_UP => self.shift(app, -1),
             CM_DOWN => self.shift(app, 1),
             CM_WRAP_H => self.wrap(app, LayoutKind::HBox),
@@ -181,9 +189,16 @@ impl AppHandler for Ide {
             }
         }
         let node_sel = matches!(&self.sel, Sel::Node(p) if !p.is_empty());
-        for (c, on) in
-            [(CM_DELETE, node_sel), (CM_UP, node_sel), (CM_DOWN, node_sel), (CM_UNDO, !self.undo.is_empty()), (CM_REDO, !self.redo.is_empty())]
-        {
+        for (c, on) in [
+            (CM_DELETE, node_sel),
+            (CM_UP, node_sel),
+            (CM_DOWN, node_sel),
+            (CM_DUPLICATE, node_sel),
+            (CM_MOVE_NODE, node_sel),
+            (CM_PASTE_NODE, self.node_clipboard.is_some()),
+            (CM_UNDO, !self.undo.is_empty()),
+            (CM_REDO, !self.redo.is_empty()),
+        ] {
             if on {
                 app.enable_command(c)
             } else {

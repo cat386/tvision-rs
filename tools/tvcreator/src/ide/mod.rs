@@ -20,6 +20,7 @@ mod storage;
 #[cfg(test)]
 mod tests;
 mod theme_ui;
+mod tree_edit;
 mod window;
 mod workspace;
 
@@ -89,6 +90,10 @@ pub const CM_IDE_THEME: u16 = 140;
 pub const CM_FORM_THEME: u16 = 180;
 /// Сколько тем помещается в меню.
 pub const MENU_THEMES: usize = 36;
+pub const CM_COPY_NODE: u16 = 220;
+pub const CM_PASTE_NODE: u16 = 221;
+pub const CM_DUPLICATE: u16 = 222;
+pub const CM_MOVE_NODE: u16 = 223;
 
 // ----------------------------------------------------------------------
 // Среда
@@ -114,6 +119,7 @@ pub struct Ide {
     pub settings: Settings,
     pub settings_path: Option<PathBuf>,
     disk_text: Option<String>,
+    node_clipboard: Option<Node>,
 }
 
 /// Ключ настроек для темы формы.
@@ -193,6 +199,7 @@ impl Ide {
             settings,
             settings_path,
             disk_text,
+            node_clipboard: None,
         };
         if let Some(Err(e)) = applied {
             ide.last_message = e;
