@@ -22,7 +22,7 @@ impl TreeView {
                 self.cursor = row;
                 self.ensure_visible();
                 let x = (p.x.max(0) as usize) + self.left;
-                let path = self.rows[row].path.clone();
+                let path = self.path_of(&self.rows[row]).to_vec();
                 match self.hit(row, x) {
                     Hit::Marker => self.toggle(&path),
                     Hit::Check => self.toggle_check(&path),

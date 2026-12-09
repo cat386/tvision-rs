@@ -23,11 +23,20 @@ impl TreeView {
     }
 
     pub(super) fn rebuild_keep(&mut self, cur: Option<TreePath>) {
-        fn collect(nodes: &[TreeNode], prefix: &mut TreePath, guides: &mut Vec<bool>, out: &mut Vec<Row>) {
+        /// Куда складываются строки: сами строки и общие буферы их путей
+        /// и направляющих.
+        struct Out<'a> {
+            rows: &'a mut Vec<Row>,
+            paths: &'a mut Vec<usize>,
+            guides: &'a mut Vec<bool>,
+        }
+        fn collect(nodes: &[TreeNode], prefix: &mut TreePath, guides: &mut Vec<bool>, out: &mut Out) {
             for (i, n) in nodes.iter().enumerate() {
                 let last = i + 1 == nodes.len();
                 prefix.push(i);
-                out.push(Row { path: prefix.clone(), guides: guides.clone(), last });
+                out.rows.push(Row { at: out.paths.len(), guides_at: out.guides.len(), depth: prefix.len(), last });
+                out.paths.extend_from_slice(prefix);
+                out.guides.extend_from_slice(guides);
                 if n.expanded && !n.children.is_empty() {
                     guides.push(!last);
                     collect(&n.children, prefix, guides, out);
@@ -36,14 +45,17 @@ impl TreeView {
                 prefix.pop();
             }
         }
-        let mut rows = Vec::new();
-        collect(&self.roots, &mut Vec::new(), &mut Vec::new(), &mut rows);
-        self.rows = rows;
+        // Буферы переиспользуются: после первой перестройки — без выделений.
+        self.rows.clear();
+        self.row_paths.clear();
+        self.row_guides.clear();
+        let mut out = Out { rows: &mut self.rows, paths: &mut self.row_paths, guides: &mut self.row_guides };
+        collect(&self.roots, &mut Vec::new(), &mut Vec::new(), &mut out);
         self.max_width = (0..self.rows.len()).map(|i| self.row_width(i)).max().unwrap_or(0);
         // Курсор: тот же путь или ближайший видимый предок.
         if let Some(mut p) = cur {
             while !p.is_empty() {
-                if let Some(i) = self.rows.iter().position(|r| r.path == p) {
+                if let Some(i) = self.rows.iter().position(|r| self.path_of(r) == p.as_slice()) {
                     self.cursor = i;
                     break;
                 }
@@ -55,6 +67,16 @@ impl TreeView {
         self.ensure_visible();
     }
 
+    /// Путь узла строки `r`.
+    pub(super) fn path_of(&self, r: &Row) -> &[usize] {
+        &self.row_paths[r.at..r.at + r.depth]
+    }
+
+    /// Направляющие строки `r`: по одной на уровень предков.
+    pub(super) fn guides_of(&self, r: &Row) -> &[bool] {
+        &self.row_guides[r.guides_at..r.guides_at + r.depth - 1]
+    }
+
     /// Ширина отступа и стрелки строки: 2 ячейки на уровень + ответвление,
     /// стрелка и пробел.
     pub(super) fn prefix_width(r: &Row) -> usize {
@@ -64,7 +86,7 @@ impl TreeView {
     /// Ширина строки целиком.
     fn row_width(&self, i: usize) -> usize {
         let r = &self.rows[i];
-        let n = match self.node(&r.path) {
+        let n = match self.node(self.path_of(r)) {
             Some(n) => n,
             None => return 0,
         };
@@ -128,13 +150,13 @@ impl TreeView {
     /// остальное — `text_attr`.
     pub(super) fn segments(&self, i: usize, text_attr: Attr, lines_attr: Attr) -> Vec<(String, Attr)> {
         let r = &self.rows[i];
-        let n = match self.node(&r.path) {
+        let n = match self.node(self.path_of(r)) {
             Some(n) => n,
             None => return Vec::new(),
         };
         let g = &self.glyphs;
         let mut prefix = String::new();
-        for &v in &r.guides {
+        for &v in self.guides_of(r) {
             prefix.push(if self.show_lines && v { g.vert } else { ' ' });
             prefix.push(' ');
         }
@@ -184,7 +206,7 @@ impl TreeView {
     pub(super) fn hit(&self, row: usize, x: usize) -> Hit {
         let r = &self.rows[row];
         let marker = r.level() * 2 + 1;
-        let has = self.node(&r.path).map(|n| n.has_children()).unwrap_or(false);
+        let has = self.node(self.path_of(r)).map(|n| n.has_children()).unwrap_or(false);
         if has && (x == marker || x == marker - 1) {
             return Hit::Marker;
         }
@@ -217,8 +239,9 @@ impl TreeView {
         // С первой буквы ищем со следующей строки (повтор буквы — следующее
         // совпадение), дальше — с текущей.
         let start = if self.search.is_first() { self.cursor + 1 } else { self.cursor };
-        let found =
-            find_cyclic(self.rows.len(), start, |i| self.node(&self.rows[i].path).is_some_and(|node| node.text.to_lowercase().starts_with(&want)));
+        let found = find_cyclic(self.rows.len(), start, |i| {
+            self.node(self.path_of(&self.rows[i])).is_some_and(|node| node.text.to_lowercase().starts_with(&want))
+        });
         if let Some(i) = found {
             self.cursor = i;
             self.ensure_visible();

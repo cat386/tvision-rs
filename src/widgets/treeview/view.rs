@@ -24,7 +24,7 @@ impl View for TreeView {
             b.move_char(0, ' ', colors.normal, w);
             if i < self.rows.len() {
                 let is_cur = i == self.cursor;
-                let node_color = self.node(&self.rows[i].path).and_then(|n| n.color);
+                let node_color = self.node(self.path_of(&self.rows[i])).and_then(|n| n.color);
                 let text_attr = match (is_cur, focused) {
                     (true, true) => colors.cursor,
                     (true, false) => colors.cursor_inactive,

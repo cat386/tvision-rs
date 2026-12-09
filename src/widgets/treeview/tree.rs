@@ -14,18 +14,23 @@ use super::style::{TreeColors, TreeGlyphs};
 /// Сколько ждать следующей буквы быстрого поиска, прежде чем начать заново.
 pub(super) const SEARCH_TIMEOUT: Duration = Duration::from_millis(1200);
 
-/// Видимая строка дерева.
-#[derive(Clone, Debug, PartialEq)]
+/// Видимая строка дерева. Путь и направляющие лежат в общих буферах
+/// `TreeView::row_paths` и `TreeView::row_guides`, чтобы перестройка
+/// списка строк не выделяла два `Vec` на каждую строку.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Row {
-    pub(super) path: TreePath,
+    /// Начало пути в `row_paths`; длина пути — `depth`.
+    pub(super) at: usize,
+    /// Начало направляющих в `row_guides`; их `depth - 1`:
     /// `guides[l]` — рисовать вертикаль на уровне `l` (предок не последний).
-    pub(super) guides: Vec<bool>,
+    pub(super) guides_at: usize,
+    pub(super) depth: usize,
     pub(super) last: bool,
 }
 
 impl Row {
     pub(super) fn level(&self) -> usize {
-        self.path.len() - 1
+        self.depth - 1
     }
 }
 
@@ -56,6 +61,10 @@ pub struct TreeView {
 
     // --- состояние ---
     pub(super) rows: Vec<Row>,
+    /// Пути всех видимых строк подряд (см. `Row::at`).
+    pub(super) row_paths: Vec<usize>,
+    /// Направляющие всех видимых строк подряд (см. `Row::guides_at`).
+    pub(super) row_guides: Vec<bool>,
     pub(super) cursor: usize,
     pub(super) top: usize,
     /// Горизонтальный сдвиг в ячейках.
@@ -89,6 +98,8 @@ impl TreeView {
             colors: None,
             loader: None,
             rows: Vec::new(),
+            row_paths: Vec::new(),
+            row_guides: Vec::new(),
             cursor: 0,
             top: 0,
             left: 0,
@@ -233,7 +244,7 @@ impl TreeView {
 
     /// Путь узла в видимой строке `i`.
     pub fn row_path(&self, i: usize) -> Option<&[usize]> {
-        self.rows.get(i).map(|r| r.path.as_slice())
+        self.rows.get(i).map(|r| self.path_of(r))
     }
 
     /// Номер строки с курсором.
@@ -243,12 +254,12 @@ impl TreeView {
 
     /// Путь узла под курсором.
     pub fn cursor_path(&self) -> Option<TreePath> {
-        self.rows.get(self.cursor).map(|r| r.path.clone())
+        self.rows.get(self.cursor).map(|r| self.path_of(r).to_vec())
     }
 
     /// Узел под курсором.
     pub fn current(&self) -> Option<&TreeNode> {
-        self.rows.get(self.cursor).and_then(|r| self.node(&r.path))
+        self.rows.get(self.cursor).and_then(|r| self.node(self.path_of(r)))
     }
 
     /// Поставить курсор на строку `i`.
@@ -282,7 +293,7 @@ impl TreeView {
             return false;
         }
         self.rebuild();
-        match self.rows.iter().position(|r| r.path == path) {
+        match self.rows.iter().position(|r| self.path_of(r) == path) {
             Some(i) => {
                 self.cursor = i;
                 self.ensure_visible();

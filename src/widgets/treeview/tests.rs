@@ -125,3 +125,47 @@ fn quick_search_finds_visible() {
     assert!(!t.quick_search('z'));
     assert_eq!(t.current().unwrap().text, "Cargo.toml");
 }
+
+#[test]
+fn row_buffers_match_independent_walk() {
+    // Пути и направляющие из общих буферов сверяются с независимым обходом
+    // после раскрытий, сворачиваний и повторных перестроек.
+    fn walk(nodes: &[TreeNode], prefix: &mut Vec<usize>, guides: &mut Vec<bool>, out: &mut Vec<(Vec<usize>, Vec<bool>, bool)>) {
+        for (i, n) in nodes.iter().enumerate() {
+            let last = i + 1 == nodes.len();
+            prefix.push(i);
+            out.push((prefix.clone(), guides.clone(), last));
+            if n.expanded && !n.children.is_empty() {
+                guides.push(!last);
+                walk(&n.children, prefix, guides, out);
+                guides.pop();
+            }
+            prefix.pop();
+        }
+    }
+    fn check(t: &TreeView) {
+        let mut want = Vec::new();
+        walk(&t.roots, &mut Vec::new(), &mut Vec::new(), &mut want);
+        assert_eq!(t.rows.len(), want.len());
+        for (r, (path, guides, last)) in t.rows.iter().zip(&want) {
+            assert_eq!(t.path_of(r), path.as_slice());
+            assert_eq!(t.guides_of(r), guides.as_slice());
+            assert_eq!(r.last, *last);
+        }
+    }
+    let deep = |name: &str| {
+        TreeNode::new(name)
+            .child(TreeNode::new("a").child(TreeNode::new("a1")).child(TreeNode::new("a2").child(TreeNode::new("a2x"))))
+            .child(TreeNode::new("b"))
+    };
+    let mut t = TreeView::new(Rect::new(0, 0, 30, 10), vec![deep("x"), deep("y"), TreeNode::new("z")], None, None);
+    check(&t);
+    for path in [&[0][..], &[0, 0], &[0, 0, 1], &[1], &[1, 0], &[0, 0], &[0], &[1, 0, 1]] {
+        let open = t.node(path).is_some_and(|n| !n.expanded);
+        t.set_expanded(path, open);
+        check(&t);
+    }
+    assert!(t.select_path(&[0, 0, 1, 0]));
+    check(&t);
+    assert_eq!(t.cursor_path(), Some(vec![0, 0, 1, 0]));
+}
