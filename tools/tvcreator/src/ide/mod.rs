@@ -139,6 +139,17 @@ fn tree_of(n: &Node) -> TreeNode {
     TreeNode::new(&n.caption()).icon(n.icon()).expanded(true).children(n.children.iter().map(tree_of).collect())
 }
 
+fn keep_expansion(new: &mut TreeNode, old: &TreeNode) {
+    new.expanded = old.expanded;
+    for (i, child) in new.children.iter_mut().enumerate() {
+        // Имена виджетов уникальны; однотипные раскладки различаем по месту.
+        let previous = old.children.get(i).filter(|n| n.text == child.text).or_else(|| old.children.iter().find(|n| n.text == child.text));
+        if let Some(previous) = previous {
+            keep_expansion(child, previous);
+        }
+    }
+}
+
 impl Ide {
     /// Открыть среду в программе `app` с документом `doc`.
     pub fn new(app: &mut Program, doc: FormDoc, path: Option<PathBuf>) -> Ide {
@@ -226,8 +237,11 @@ impl Ide {
         }
         let (_, tree, canvas, _) = self.ids;
         let kind = if self.doc.kind == FormKind::Dialog { "Dialog" } else { "Window" };
-        let root = TreeNode::new(&format!("{} — {} «{}»", self.doc.name, kind, self.doc.title)).expanded(true).child(tree_of(&self.doc.root));
+        let mut root = TreeNode::new(&format!("{} — {} «{}»", self.doc.name, kind, self.doc.title)).expanded(true).child(tree_of(&self.doc.root));
         if let Some(t) = app.find_mut::<TreeView>(tree) {
+            if let Some(old) = t.roots().first() {
+                keep_expansion(&mut root, old);
+            }
             t.set_roots(vec![root]);
         }
         let built = build(&self.doc);

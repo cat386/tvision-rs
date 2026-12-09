@@ -48,12 +48,47 @@ fn property_editor_shows_props() {
     app.redraw();
     let first = &list[0];
     let s = app.screen_text();
-    assert!(
-        s.contains(&first.label) || s.contains(&first.value),
-        "на экране нет первого свойства «{}»:\n{}",
-        first.label,
-        s
-    );
+    assert!(s.contains(first.label) || s.contains(&first.value), "на экране нет первого свойства «{}»:\n{}", first.label, s);
+}
+
+#[test]
+fn save_commits_inline_property_and_keeps_selected_row() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("inline.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    app.focus(ide.ids.3);
+    for key in [Key::Down, Key::Char('X')] {
+        app.handle(Event::KeyDown(KeyEvent::new(key, Mods::NONE)), Some(&mut ide));
+    }
+    app.handle(Event::KeyDown(kb::F2), Some(&mut ide));
+    assert_eq!(FormDoc::load(&path).unwrap().title, "ФормаX");
+    assert_eq!(app.find::<PropEditor>(ide.ids.3).unwrap().grid().current_row(), 1);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn invalid_inline_property_prevents_save_without_losing_input() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("invalid-inline.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    app.focus(ide.ids.3);
+    app.handle(Event::KeyDown(KeyEvent::new(Key::Char('!'), Mods::NONE)), Some(&mut ide));
+    assert!(!ide.save(&mut app));
+    assert_eq!(ide.doc.name, "Form1");
+    assert_eq!(app.find::<PropEditor>(ide.ids.3).unwrap().grid().value("Имя типа"), Some("Form1!"));
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn refresh_keeps_unselected_branches_collapsed() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, 1);
+    ide.add(&mut app, pal(WidgetKind::Button));
+    ide.sel = Sel::Form;
+    ide.refresh_selection(&mut app);
+    app.find_mut::<TreeView>(ide.ids.1).unwrap().set_expanded(&[0, 0, 0], false);
+    ide.apply_prop(&mut app, "form.title", "New title").unwrap();
+    assert!(!app.find::<TreeView>(ide.ids.1).unwrap().roots()[0].children[0].children[0].expanded);
 }
 
 #[test]

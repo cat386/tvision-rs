@@ -9,14 +9,14 @@ use crate::event::{cm, Event, Info, Key, KeyEvent, Mods};
 use crate::geometry::{Point, Rect};
 use crate::locale::tr;
 use crate::text::fit_width;
-use crate::widgets::Align;
 use crate::view::{default_handle_event, of, Ctx, DrawCtx, View, ViewState};
 use crate::widgets::combo::ComboWindow;
 use crate::widgets::listnav::{HomeEnd, ListKeys};
+use crate::widgets::Align;
 
 const GRID_KEYS: ListKeys = ListKeys { home_end: HomeEnd::Page, ctrl_home_end: true, ctrl_page: true };
 const TAG_ENUM: u16 = 0xFF51;
-const TEXT_LIMIT: usize = 120;
+const TEXT_LIMIT: usize = 65536;
 
 /// Тип значения в строке.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,10 +87,12 @@ impl PropertyGrid {
     }
 
     pub fn set_properties(&mut self, props: Vec<Property>) {
+        let selected = self.props.get(self.row).map(|p| p.name.clone());
         self.cancel_text_edit();
         self.props = props;
-        self.row = 0;
-        self.top = 0;
+        let row = selected.and_then(|name| self.props.iter().position(|p| p.name == name)).unwrap_or(0);
+        self.top = self.top.min(row);
+        self.move_row(row);
     }
 
     pub fn properties(&self) -> &[Property] {
@@ -115,7 +117,7 @@ impl PropertyGrid {
     }
 
     fn page(&self) -> usize {
-        self.vs.size.y.max(1) as usize
+        (self.vs.size.y - 1).max(1) as usize
     }
 
     fn display_value(p: &Property) -> String {
@@ -128,13 +130,7 @@ impl PropertyGrid {
                 }
             }
             PropKind::Enum(opts) => {
-                let label = p
-                    .value
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|i| opts.get(i))
-                    .cloned()
-                    .unwrap_or_else(|| p.value.clone());
+                let label = p.value.parse::<usize>().ok().and_then(|i| opts.get(i)).cloned().unwrap_or_else(|| p.value.clone());
                 format!("{label} ▼")
             }
             _ => p.value.clone(),
@@ -212,39 +208,51 @@ impl PropertyGrid {
                 }
                 let byte = self.text_edit_buf.char_indices().nth(self.text_edit_cursor).map(|(i, _)| i).unwrap_or(self.text_edit_buf.len());
                 self.text_edit_buf.insert(byte, c);
-                self.text_edit_cursor += 1;
+                self.text_edit_cursor = crate::text::ceil_boundary(&self.text_edit_buf.chars().collect::<Vec<_>>(), self.text_edit_cursor + 1);
             }
             Key::Backspace if k.mods == Mods::NONE => {
                 if self.text_edit_cursor == 0 {
                     return;
                 }
-                let prev = self.text_edit_cursor - 1;
-                if let Some((i, c)) = self.text_edit_buf.char_indices().nth(prev) {
-                    self.text_edit_buf.replace_range(i..i + c.len_utf8(), "");
-                    self.text_edit_cursor = prev;
-                }
+                let chars: Vec<_> = self.text_edit_buf.chars().collect();
+                let prev = crate::text::prev_boundary(&chars, self.text_edit_cursor);
+                self.remove_text(prev, self.text_edit_cursor);
+                self.text_edit_cursor = prev;
             }
             Key::Del if k.mods == Mods::NONE => {
                 if self.text_edit_cursor >= char_count() {
                     return;
                 }
-                if let Some((i, c)) = self.text_edit_buf.char_indices().nth(self.text_edit_cursor) {
-                    self.text_edit_buf.replace_range(i..i + c.len_utf8(), "");
-                }
+                let chars: Vec<_> = self.text_edit_buf.chars().collect();
+                self.remove_text(self.text_edit_cursor, crate::text::next_boundary(&chars, self.text_edit_cursor));
             }
             Key::Left if k.mods == Mods::NONE => {
-                self.text_edit_cursor = self.text_edit_cursor.saturating_sub(1);
+                self.text_edit_cursor = crate::text::prev_boundary(&self.text_edit_buf.chars().collect::<Vec<_>>(), self.text_edit_cursor);
             }
             Key::Right if k.mods == Mods::NONE => {
                 let n = self.text_edit_buf.chars().count();
                 if self.text_edit_cursor < n {
-                    self.text_edit_cursor += 1;
+                    self.text_edit_cursor = crate::text::next_boundary(&self.text_edit_buf.chars().collect::<Vec<_>>(), self.text_edit_cursor);
                 }
             }
             Key::Home if k.mods == Mods::NONE => self.text_edit_cursor = 0,
             Key::End if k.mods == Mods::NONE => self.text_edit_cursor = self.text_edit_buf.chars().count(),
             _ => {}
         }
+    }
+
+    fn remove_text(&mut self, from: usize, to: usize) {
+        let byte = |col| self.text_edit_buf.char_indices().nth(col).map_or(self.text_edit_buf.len(), |(i, _)| i);
+        self.text_edit_buf.replace_range(byte(from)..byte(to), "");
+    }
+
+    fn paste_text(&mut self, text: &str) {
+        let remaining = TEXT_LIMIT.saturating_sub(self.text_edit_buf.chars().count());
+        let text: String = text.chars().filter(|c| !c.is_control()).take(remaining).collect();
+        let byte = self.text_edit_buf.char_indices().nth(self.text_edit_cursor).map_or(self.text_edit_buf.len(), |(i, _)| i);
+        self.text_edit_buf.insert_str(byte, &text);
+        self.text_edit_cursor =
+            crate::text::ceil_boundary(&self.text_edit_buf.chars().collect::<Vec<_>>(), self.text_edit_cursor + text.chars().count());
     }
 
     fn open_enum_popup(&mut self, ctx: &mut Ctx) {
@@ -294,7 +302,11 @@ impl PropertyGrid {
         let cur = p.value.parse::<usize>().unwrap_or(0);
         let n = opts.len();
         let next = if back {
-            if cur == 0 { n - 1 } else { cur - 1 }
+            if cur == 0 {
+                n - 1
+            } else {
+                cur - 1
+            }
         } else {
             (cur + 1) % n
         };
@@ -318,7 +330,7 @@ impl PropertyGrid {
         if !matches!(p.kind, PropKind::Text) {
             return;
         }
-        p.value = text.trim().to_string();
+        p.value = text.to_string();
         ctx.message(cm::PROPGRID_VALUE_CHANGED, Info::Text { id: self.vs.id, text: name });
     }
 }
@@ -331,9 +343,12 @@ impl View for PropertyGrid {
     }
 
     fn draw(&self, dc: &mut DrawCtx) {
-        let h = self.vs.size.y.max(0) as i32;
-        let w = self.vs.size.x.max(0) as i32;
-        let nw = self.name_width.clamp(4, w - 5);
+        let h = self.vs.size.y.max(0);
+        let w = self.vs.size.x.max(0);
+        if w < 8 {
+            return;
+        }
+        let nw = self.name_width.clamp(1, w - 5);
         let sep_x = nw + 1;
         let normal = dc.color(1);
         let name_c = dc.color(2);
@@ -344,37 +359,46 @@ impl View for PropertyGrid {
             let mut b = DrawBuffer::new(w as usize);
             b.move_char(0, ' ', normal, w as usize);
             if line == 0 {
-                b.move_str(1, &tr("Property"), name_c);
-                b.move_str(sep_x as usize + 1, &tr("Value"), name_c);
+                b.move_str(1, tr("Property"), name_c);
+                b.move_str(sep_x as usize + 1, tr("Value"), name_c);
             } else {
                 b.move_str(sep_x as usize, "│", sep);
             }
             if line > 0 {
                 let i = self.top + line as usize - 1;
                 if i < self.props.len() {
-                let p = &self.props[i];
-                let row_attr = if i == self.row { sel } else { normal };
-                let name_fit = fit_width(&p.name, (nw - 1) as usize, Align::Left);
-                let editing = self.text_edit_row == Some(i);
-                let val = if editing {
-                    self.text_edit_buf.clone()
-                } else {
-                    Self::display_value(p)
-                };
-                let val_fit = fit_width(&val, (w - sep_x - 2).max(1) as usize, Align::Left);
-                b.move_str(1, &name_fit, if i == self.row { sel } else { name_c });
-                let val_attr = if i == self.row { sel } else { val_c };
-                b.move_str((sep_x + 2) as usize, &val_fit, val_attr);
-                if editing {
-                    let col = (sep_x + 2) as usize
-                        + val_fit.chars().take(self.text_edit_cursor.min(val_fit.chars().count())).map(|c| crate::text::char_width(c)).sum::<usize>();
-                    let cap = (w - 1) as usize;
-                    if col < cap {
-                        b.put_char(col, '_');
-                        b.put_attribute(col, val_attr);
+                    let p = &self.props[i];
+                    let row_attr = if i == self.row { sel } else { normal };
+                    let name_fit = fit_width(&p.name, (nw - 1) as usize, Align::Left);
+                    let editing = self.text_edit_row == Some(i);
+                    let val = if editing { self.text_edit_buf.clone() } else { Self::display_value(p) };
+                    let width = (w - sep_x - 2).max(1) as usize;
+                    let mut first = 0;
+                    if editing {
+                        let prefix: String = val.chars().take(self.text_edit_cursor).collect();
+                        let mut visible = crate::text::str_width(&prefix);
+                        for g in crate::text::graphemes(&prefix) {
+                            if visible < width {
+                                break;
+                            }
+                            first += g.len();
+                            visible -= crate::text::grapheme_width(g);
+                        }
                     }
-                }
-                let _ = row_attr;
+                    let val_fit = fit_width(&val[first..], width, Align::Left);
+                    b.move_str(1, &name_fit, if i == self.row { sel } else { name_c });
+                    let val_attr = if i == self.row { sel } else { val_c };
+                    b.move_str((sep_x + 2) as usize, &val_fit, val_attr);
+                    if editing {
+                        let col = (sep_x + 2) as usize
+                            + crate::text::str_width(&val[first..val.char_indices().nth(self.text_edit_cursor).map_or(val.len(), |(i, _)| i)]);
+                        let cap = (w - 1) as usize;
+                        if col < cap {
+                            b.put_char(col, '_');
+                            b.put_attribute(col, val_attr);
+                        }
+                    }
+                    let _ = row_attr;
                 }
             }
             dc.write_line(0, line, w, 1, &b);
@@ -383,6 +407,23 @@ impl View for PropertyGrid {
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         default_handle_event(&self.vs, ev, ctx);
+        if self.vs.is_focused() {
+            let paste = match &*ev {
+                Event::Paste(text) => Some(text.clone()),
+                Event::KeyDown(k) if k.key == Key::Char('v') && k.mods == Mods::CTRL => Some(ctx.clipboard.get()),
+                _ => None,
+            };
+            if let Some(text) = paste {
+                if self.text_edit_row.is_none() {
+                    self.begin_text_edit();
+                }
+                if self.text_edit_row.is_some() {
+                    self.paste_text(&text);
+                    ev.clear();
+                    return;
+                }
+            }
+        }
         if let Event::KeyDown(k) = ev {
             if self.vs.is_focused() && self.text_edit_row.is_some() {
                 if (k.key == Key::Enter && k.mods == Mods::NONE) || (k.key == Key::Tab && k.mods == Mods::NONE) {
@@ -414,27 +455,21 @@ impl View for PropertyGrid {
                     return;
                 }
                 if k.mods == Mods::ALT {
-                    if k.key == Key::Up {
-                        if matches!(self.props.get(self.row).map(|p| &p.kind), Some(PropKind::Enum(_))) {
-                            self.cycle_enum(true, ctx);
-                            ev.clear();
-                            return;
-                        }
-                    }
-                    if k.key == Key::Down {
-                        if matches!(self.props.get(self.row).map(|p| &p.kind), Some(PropKind::Enum(_))) {
-                            self.cycle_enum(false, ctx);
-                            ev.clear();
-                            return;
-                        }
-                    }
-                }
-                if k.key == Key::Char(' ') && k.mods == Mods::NONE {
-                    if matches!(self.props.get(self.row).map(|p| &p.kind), Some(PropKind::Bool)) {
-                        self.toggle_bool(ctx);
+                    if k.key == Key::Up && matches!(self.props.get(self.row).map(|p| &p.kind), Some(PropKind::Enum(_))) {
+                        self.cycle_enum(true, ctx);
                         ev.clear();
                         return;
                     }
+                    if k.key == Key::Down && matches!(self.props.get(self.row).map(|p| &p.kind), Some(PropKind::Enum(_))) {
+                        self.cycle_enum(false, ctx);
+                        ev.clear();
+                        return;
+                    }
+                }
+                if k.key == Key::Char(' ') && k.mods == Mods::NONE && matches!(self.props.get(self.row).map(|p| &p.kind), Some(PropKind::Bool)) {
+                    self.toggle_bool(ctx);
+                    ev.clear();
+                    return;
                 }
                 if let Some(mv) = GRID_KEYS.action(k.key, k.mods) {
                     let len = self.props.len();
@@ -468,6 +503,13 @@ impl View for PropertyGrid {
         }
     }
 
+    fn valid(&mut self, command: u16, ctx: &mut Ctx) -> bool {
+        if command != cm::CANCEL {
+            self.commit_text_edit(ctx);
+        }
+        true
+    }
+
     fn exec_result(&mut self, tag: u16, command: u16, view: Box<dyn View>, ctx: &mut Ctx) {
         if tag == TAG_ENUM {
             let row = self.editing_row.take().unwrap_or(self.row);
@@ -493,6 +535,33 @@ mod tests {
     use super::*;
     use crate::platform::HeadlessBackend;
     use crate::program::Program;
+
+    #[test]
+    fn edits_graphemes_and_keeps_context_on_refresh() {
+        let mut g = PropertyGrid::new(Rect::new(0, 0, 40, 4));
+        let rows = vec![Property::text("a", "a"), Property::text("b", "е\u{301}👩🏽‍💻")];
+        g.set_properties(rows.clone());
+        g.move_row(1);
+        g.set_properties(rows);
+        assert_eq!(g.current_row(), 1);
+        g.begin_text_edit();
+        g.text_edit_key(KeyEvent::new(Key::Backspace, Mods::NONE));
+        assert_eq!(g.text_edit_buf, "е\u{301}");
+        g.text_edit_key(KeyEvent::new(Key::Backspace, Mods::NONE));
+        assert_eq!(g.text_edit_buf, "");
+    }
+
+    #[test]
+    fn validation_commits_pending_text_and_paste() {
+        let mut g = PropertyGrid::new(Rect::new(0, 0, 40, 4));
+        g.vs.state |= crate::view::sf::FOCUSED;
+        g.set_properties(vec![Property::text("a", "")]);
+        g.begin_text_edit();
+        let mut ctx = Ctx::new();
+        g.handle_event(&mut Event::Paste("е\u{301}👩🏽‍💻".into()), &mut ctx);
+        assert!(g.valid(cm::VALID, &mut ctx));
+        assert_eq!(g.value("a"), Some("е\u{301}👩🏽‍💻"));
+    }
 
     #[test]
     fn bool_toggle() {

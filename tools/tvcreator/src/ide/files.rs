@@ -7,6 +7,9 @@ impl Ide {
 
     /// Несохранённые изменения: спросить. `true` — можно продолжать.
     pub(super) fn confirm_discard(&mut self, app: &mut Program) -> bool {
+        if !self.commit_properties(app) {
+            return false;
+        }
         if !self.is_dirty() {
             return true;
         }
@@ -19,6 +22,9 @@ impl Ide {
     }
 
     pub fn save_to(&mut self, app: &mut Program, path: &Path) -> bool {
+        if !self.commit_properties(app) {
+            return false;
+        }
         match self.doc.save(path) {
             Ok(()) => {
                 self.path = Some(path.to_path_buf());

@@ -5,6 +5,27 @@ use super::*;
 impl AppHandler for Ide {
     fn handle_event(&mut self, app: &mut Program, ev: &mut Event) {
         let Some(cmd) = ev.command() else { return };
+        if matches!(
+            cmd,
+            CM_ADD
+                | CM_DELETE
+                | CM_UP
+                | CM_DOWN
+                | CM_WRAP_H
+                | CM_WRAP_V
+                | CM_WRAP_GRID
+                | CM_WRAP_FORM
+                | CM_UNDO
+                | CM_REDO
+                | CM_GENERATE
+                | CM_PREVIEW
+                | CM_CODE
+                | CM_CHECK
+        ) && !self.commit_properties(app)
+        {
+            ev.clear();
+            return;
+        }
         match cmd {
             CM_NEW => {
                 if self.confirm_discard(app) {
@@ -37,6 +58,7 @@ impl AppHandler for Ide {
             CM_EXIT => {
                 if self.confirm_discard(app) {
                     self.set_dirty(false);
+                    if let Some(w) = app.find_mut::<MainWindow>(self.window) { w.allow_quit = true; }
                     app.put_event(Event::command_event(cm::QUIT));
                 }
             }
@@ -121,6 +143,9 @@ impl AppHandler for Ide {
         let picked = app.find_mut::<Canvas>(self.ids.2).and_then(|c| c.picked.take());
         if let Some(s) = picked {
             if s != self.sel {
+                if !self.commit_properties(app) {
+                    return;
+                }
                 self.sel = s;
                 self.refresh_selection(app);
             }
@@ -131,6 +156,9 @@ impl AppHandler for Ide {
                 self.last_tree = tp.clone();
                 if let Some(s) = tp.as_deref().and_then(tree_to_sel) {
                     if s != self.sel {
+                        if !self.commit_properties(app) {
+                            return;
+                        }
                         self.sel = s;
                         self.refresh_selection(app);
                     }

@@ -5,6 +5,29 @@ use super::*;
 use crate::props::grid_value_for_doc;
 
 impl Ide {
+    /// Зафиксировать ввод сетки до смены документа, выделения или сохранения.
+    /// Ошибка оставляет введённое значение в сетке для исправления.
+    pub(super) fn commit_properties(&mut self, app: &mut Program) -> bool {
+        let Some(ed) = app.find_mut::<PropEditor>(self.ids.3) else { return true };
+        ed.commit();
+        let values = ed.grid().properties().to_vec();
+        let changes: Vec<_> = props(&self.doc, &self.sel)
+            .into_iter()
+            .filter_map(|meta| {
+                let row = values.iter().find(|p| p.name == meta.label)?;
+                let value = grid_value_for_doc(&meta.kind, row);
+                (value != meta.value).then_some((meta.key, value))
+            })
+            .collect();
+        for (key, value) in changes {
+            if let Err(e) = self.apply_prop(app, key, &value) {
+                self.error(app, &e);
+                app.focus(self.ids.3);
+                return false;
+            }
+        }
+        true
+    }
     // ---------- правка ----------
 
     /// Добавить пункт палитры номер `i` у выделенного.
@@ -126,7 +149,6 @@ impl Ide {
         let value = grid_value_for_doc(&meta.kind, gp);
         if let Err(e) = self.apply_prop(app, meta.key, &value) {
             self.error(app, &e);
-            self.refresh_selection(app);
         }
     }
 

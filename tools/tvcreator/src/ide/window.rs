@@ -23,6 +23,10 @@ impl PropEditor {
         self.grid.name_width = nw;
         self.grid.set_properties(props_to_grid(list));
     }
+
+    pub(super) fn commit(&mut self) {
+        self.grid.valid(cm::VALID, &mut Ctx::new());
+    }
 }
 
 impl View for PropEditor {
@@ -126,6 +130,7 @@ pub struct MainWindow {
     /// Положение разделителя и высота окна, по которым последний раз
     /// настроены доли палитры и дерева.
     split_seen: (i32, i32),
+    pub(super) allow_quit: bool,
 }
 
 /// Заголовки и линии главного окна.
@@ -168,7 +173,7 @@ impl MainWindow {
                 .keys(SPLIT_UP, SPLIT_DOWN),
         );
         let parts = Parts { h_palette: h1, h_tree: h2, h_canvas: h3, h_props: h4, line_left, line_right };
-        let mut mw = MainWindow { win, palette, tree, canvas, props, splitter, dirty, parts, split_seen: (0, 0) };
+        let mut mw = MainWindow { win, palette, tree, canvas, props, splitter, dirty, parts, split_seen: (0, 0), allow_quit: false };
         mw.relayout(1, 2);
         mw
     }
@@ -197,9 +202,7 @@ impl MainWindow {
                 .add(item(VBox::new().add(p.h_canvas).add(item(self.canvas).stretch(1))).stretch(3))
                 // Третий столбец
                 .add(p.line_right)
-                .add(
-                    item(VBox::new().add(p.h_props).add(item(self.props).stretch(1).min_height(6))).stretch(2).min_width(40),
-                ),
+                .add(item(VBox::new().add(p.h_props).add(item(self.props).stretch(1).min_height(6))).stretch(2).min_width(40)),
         );
         self.split_seen = (self.split_pos(), self.win.group.vs.size.y);
     }
@@ -289,7 +292,7 @@ impl View for MainWindow {
         }
     }
     fn valid(&mut self, command: u16, ctx: &mut Ctx) -> bool {
-        if command == cm::QUIT && self.dirty.get() {
+        if command == cm::QUIT && !self.allow_quit {
             ctx.post_command(CM_EXIT, Info::None); // спросить «Сохранить?»
             return false;
         }
