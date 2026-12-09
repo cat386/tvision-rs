@@ -22,9 +22,7 @@ use crate::widgets::statictext::Label;
 pub const MONO_SELECTOR_PALETTE: &[u8] = b"\x38\x39\x3a\x3b";
 
 /// Допустимые монохромные атрибуты BIOS (4×4, по строкам).
-pub const MONO_ATTRS: [u8; 16] = [
-    0x00, 0x07, 0x08, 0x0F, 0x70, 0x77, 0x78, 0x7F, 0x01, 0x17, 0x18, 0x1F, 0x71, 0x72, 0x73, 0x74,
-];
+pub const MONO_ATTRS: [u8; 16] = [0x00, 0x07, 0x08, 0x0F, 0x70, 0x77, 0x78, 0x7F, 0x01, 0x17, 0x18, 0x1F, 0x71, 0x72, 0x73, 0x74];
 
 const GRID_W: u8 = 4;
 const CELL_W: usize = 3;
@@ -133,7 +131,7 @@ impl View for MonoColorSelector {
             Event::KeyDown(k) if self.vs.is_focused() && k.mods == Mods::NONE => {
                 let i = self.index;
                 let next = match k.key {
-                    Key::Left if i % GRID_W > 0 => i - 1,
+                    Key::Left if !i.is_multiple_of(GRID_W) => i - 1,
                     Key::Left => i + GRID_W - 1,
                     Key::Right if i % GRID_W < GRID_W - 1 => i + 1,
                     Key::Right => i - GRID_W + 1,

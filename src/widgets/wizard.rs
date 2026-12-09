@@ -16,7 +16,7 @@ use crate::event::{cm, Event, Info, Mods};
 use crate::geometry::Rect;
 use crate::group::Group;
 use crate::locale::tr;
-use crate::text::{strip_tildes, str_width};
+use crate::text::{str_width, strip_tildes};
 use crate::view::{default_handle_event, gf, of, sf, Ctx, DrawCtx, View, ViewId};
 use crate::widgets::button::{bf, Button};
 use crate::widgets::dialog::Dialog;
@@ -224,10 +224,10 @@ impl WizardDialog {
     pub fn new(title: &str, width: i32, height: i32) -> Self {
         let mut dlg = Dialog::centered(width, height, title);
         let progress_id = dlg.add(StaticText::new(Rect::new(2, 2, width - 2, 3), ""));
-        let wizard_id =
-            dlg.add(Wizard::new(Rect::new(2, 3, width - 2, height - 5)));
+        let wizard_id = dlg.add(Wizard::new(Rect::new(2, 3, width - 2, height - 5)));
         let back_id = dlg.add(Button::new(Rect::new(2, height - 3, 14, height - 1), tr(WizardText::BACK), CM_WIZARD_BACK, bf::NORMAL));
-        let next_id = dlg.add(Button::new(Rect::new(width - 16, height - 3, width - 2, height - 1), tr(WizardText::NEXT), CM_WIZARD_NEXT, bf::DEFAULT));
+        let next_id =
+            dlg.add(Button::new(Rect::new(width - 16, height - 3, width - 2, height - 1), tr(WizardText::NEXT), CM_WIZARD_NEXT, bf::DEFAULT));
         dlg.add(Button::new(Rect::new(width / 2 - 6, height - 3, width / 2 + 6, height - 1), tr(WizardText::CANCEL), cm::CANCEL, bf::NORMAL));
         let mut w = WizardDialog { dlg, wizard_id, back_id, next_id, progress_id };
         w.sync_nav();
@@ -260,11 +260,7 @@ impl WizardDialog {
     fn sync_nav(&mut self) {
         let (on_first, on_last, header) = {
             let Some(w) = self.wizard() else { return };
-            (
-                w.current() == 0,
-                !w.is_empty() && w.current() + 1 == w.len(),
-                w.header_text(),
-            )
+            (w.current() == 0, !w.is_empty() && w.current() + 1 == w.len(), w.header_text())
         };
         if let Some(b) = self.dlg.win.group.find_mut::<Button>(self.back_id) {
             b.set_state(sf::DISABLED, on_first);

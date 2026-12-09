@@ -41,15 +41,15 @@ pub mod scrollbar;
 pub mod scroller;
 pub(crate) mod scrolling;
 pub mod slider;
-pub mod spinner;
 pub mod spinbox;
+pub mod spinner;
 pub mod splitter;
 pub mod statictext;
 pub mod statusline;
 pub mod table;
 pub mod tabview;
-pub mod toolbar;
 pub mod toast;
+pub mod toolbar;
 pub mod treeview;
 pub(crate) mod typeahead;
 pub mod validate;
@@ -83,6 +83,7 @@ pub use filepanel::{
     FileFilter, FileKind, FilePanel, FilePanelColors, PanelEntry, SortMode,
 };
 pub use frame::Frame;
+pub use gauge::{Gauge, GAUGE_PALETTE};
 pub use help::{HelpFile, HelpTopic, HelpViewer, HelpWindow};
 pub use hexview::{HexView, HEX_VIEW_PALETTE};
 pub use history::{history_add, history_count, history_str, History, HistoryWindow};
@@ -92,20 +93,17 @@ pub use line::{Line, LineStyle};
 pub use listbox::ListBox;
 pub use markdown::MarkdownViewer;
 pub use menu::{Menu, MenuBar, MenuItem};
-pub use monosel::{
-    mono_attr_at, mono_index_for, MonoColorDialog, MonoColorSelector, MonoColorText, MONO_ATTRS, MONO_SELECTOR_PALETTE,
-};
+pub use monosel::{mono_attr_at, mono_index_for, MonoColorDialog, MonoColorSelector, MonoColorText, MONO_ATTRS, MONO_SELECTOR_PALETTE};
 pub use msgbox::{build_message_box, input_box, message_box, message_box_rect, mf};
 pub use outline::{Node, Outline};
 pub use progress::{ProgressBar, ProgressStyle, PROGRESS_PALETTE};
 pub use propgrid::{PropKind, Property, PropertyGrid, PROPGRID_PALETTE};
-pub use gauge::{Gauge, GAUGE_PALETTE};
 pub use rating::{Rating, RATING_PALETTE};
 pub use scrollbar::ScrollBar;
 pub use scroller::{Scroller, Terminal};
 pub use slider::{Slider, SLIDER_PALETTE};
-pub use spinner::{Spinner, SpinnerState, SpinnerStyle, SPINNER_PALETTE};
 pub use spinbox::{SpinBox, SPINBOX_PALETTE};
+pub use spinner::{Spinner, SpinnerState, SpinnerStyle, SPINNER_PALETTE};
 pub use splitter::{Splitter, DEFAULT_MIN_PANE};
 pub use statictext::{ColoredText, Label, StaticText};
 pub use statusline::{StatusDef, StatusItem, StatusLine};
@@ -116,8 +114,8 @@ pub use table::{
 pub use table::{LogEntry, LogLevel, LogView};
 pub use table::{TreeTable, TreeTableNode};
 pub use tabview::{TabView, TAB_VIEW_PALETTE};
-pub use toolbar::{Toolbar, ToolbarItem, TOOLBAR_PALETTE};
 pub use toast::{layout_toasts, Toast, ToastLevel, Tooltip, DEFAULT_TOAST_DURATION, DEFAULT_TOOLTIP_COLOR, DEFAULT_TOOLTIP_DELAY, TOAST_MAX_WIDTH};
+pub use toolbar::{Toolbar, ToolbarItem, TOOLBAR_PALETTE};
 pub use treeview::{CheckState, TreeColors, TreeGlyphs, TreeLoader, TreeNode, TreePath, TreeView, DEFAULT_TREE_COLORS};
 pub use validate::{FilterValidator, FnValidator, PictureValidator, RangeValidator, StringLookupValidator, Validator};
 pub use window::{wf, Window};

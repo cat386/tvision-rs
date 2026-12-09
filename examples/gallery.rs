@@ -295,13 +295,11 @@ fn gallery() -> (Dialog, Ids) {
     // ---- Вкладка 5: «Диалоги» -------------------------------------------
     let p = tabs.add_tab("~Д~иалоги");
     let page = tabs.page_mut(p);
-    page.add(
-        Toolbar::new(Rect::new(1, 0, w - 1, 1)).with_items(vec![
-            ToolbarItem::new("~М~астер", CM_WIZARD_DEMO),
-            ToolbarItem::separator(),
-            ToolbarItem::new("~М~онохром", CM_MONO_DEMO),
-        ]),
-    );
+    page.add(Toolbar::new(Rect::new(1, 0, w - 1, 1)).with_items(vec![
+        ToolbarItem::new("~М~астер", CM_WIZARD_DEMO),
+        ToolbarItem::separator(),
+        ToolbarItem::new("~М~онохром", CM_MONO_DEMO),
+    ]));
     page.add(StaticText::new(Rect::new(1, 1, w - 1, 2), "Сетка свойств (F2 — правка, пробел — логическое свойство):"));
     let mut props = PropertyGrid::new(Rect::new(1, 2, w - 1, 12));
     props.set_properties(vec![

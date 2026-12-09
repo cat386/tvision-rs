@@ -105,15 +105,13 @@ fn props_from_model(m: &Model) -> Vec<Property> {
 
 fn inspector(m: &Model) -> (Window, Ids) {
     let mut w = Window::new(Rect::new(8, 3, 70, 20), "Инспектор", 1);
-    w.add(
-        Toolbar::new(Rect::new(1, 1, 68, 2)).with_items(vec![
-            ToolbarItem::new("~М~астер", CM_WIZARD),
-            ToolbarItem::separator(),
-            ToolbarItem::new("~Ц~вет", CM_MONO),
-            ToolbarItem::separator(),
-            ToolbarItem::new("~П~рименить", CM_APPLY),
-        ]),
-    );
+    w.add(Toolbar::new(Rect::new(1, 1, 68, 2)).with_items(vec![
+        ToolbarItem::new("~М~астер", CM_WIZARD),
+        ToolbarItem::separator(),
+        ToolbarItem::new("~Ц~вет", CM_MONO),
+        ToolbarItem::separator(),
+        ToolbarItem::new("~П~рименить", CM_APPLY),
+    ]));
     w.add(Label::new(Rect::new(1, 3, 12, 4), "~К~опий:", None));
     let copies = w.add(SpinBox::new(Rect::new(13, 3, 22, 4), 1, 99).with_value(m.copies));
     w.add(StaticText::new(Rect::new(24, 3, 68, 4), "▲/▼ или ↑/↓ — число копий (обновляет только поле «copies» в сетке)"));
@@ -199,10 +197,7 @@ impl AppHandler for App {
             CM_WIZARD => {
                 let mut wiz = WizardDialog::new("Настройка документа", 50, 14);
                 let p0 = wiz.add_step("~1~. Имя");
-                wiz.page_mut(p0).add(StaticText::new(
-                    Rect::new(1, 1, 44, 3),
-                    "На втором шаге — флажок «публиковать сразу».",
-                ));
+                wiz.page_mut(p0).add(StaticText::new(Rect::new(1, 1, 44, 3), "На втором шаге — флажок «публиковать сразу»."));
                 let p1 = wiz.add_step("~2~. Публикация");
                 wiz.page_mut(p1).add(StaticText::new(Rect::new(1, 1, 44, 4), "[ ] Публиковать сразу — включите вручную в сетке."));
                 let (cmd, _w) = app.exec_dialog(wiz);
@@ -255,11 +250,12 @@ fn main() -> std::io::Result<()> {
     locale::set_language(locale::Language::Ru);
     let menu = Menu::new().submenu(
         "~Ф~айл",
-        Menu::new()
-            .item_key("~И~нспектор", CM_INSPECTOR, kb::f(2), "F2")
-            .item("~М~астер…", CM_WIZARD)
-            .separator()
-            .item_key("В~ы~ход", cm::QUIT, kb::ALT_X, "Alt+X"),
+        Menu::new().item_key("~И~нспектор", CM_INSPECTOR, kb::f(2), "F2").item("~М~астер…", CM_WIZARD).separator().item_key(
+            "В~ы~ход",
+            cm::QUIT,
+            kb::ALT_X,
+            "Alt+X",
+        ),
     );
     let status = vec![StatusDef::all(vec![
         StatusItem::new("~F2~ Инспектор", kb::f(2), CM_INSPECTOR),
@@ -300,10 +296,7 @@ mod tests {
             let ids = h.ids.as_ref().unwrap();
             (ids.copies, ids.grid)
         };
-        app.handle(
-            Event::Broadcast(Message::with(cm::SPINBOX_CHANGED, Info::Progress { id: copies, value: 2 })),
-            Some(&mut h),
-        );
+        app.handle(Event::Broadcast(Message::with(cm::SPINBOX_CHANGED, Info::Progress { id: copies, value: 2 })), Some(&mut h));
         assert_eq!(h.model.copies, 2);
         let g = app.find::<PropertyGrid>(grid).unwrap();
         assert_eq!(g.value("copies"), Some("2"));

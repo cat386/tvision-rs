@@ -127,7 +127,7 @@ impl View for SpinBox {
         b.move_char(0, ' ', field, w);
         let vw = self.value_w();
         let num = fit_width(&self.value.to_string(), vw, Align::Right);
-        let num_x = w.saturating_sub(self.arrows_w() as usize + vw + 1).max(0);
+        let num_x = w.saturating_sub(self.arrows_w() as usize + vw + 1);
         b.move_str(num_x, &num, field);
         let ax = w.saturating_sub(2);
         if w >= 2 {
