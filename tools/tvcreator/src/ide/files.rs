@@ -131,6 +131,7 @@ impl Ide {
         let h = w.standard_scroll_bar(false);
         let mut e = Editor::new(w.interior(), Some(h), Some(v), None);
         e.set_text(&code);
+        e.set_highlighter(RustHighlighter);
         e.vs.grow_mode = gf::GROW_HI_X | gf::GROW_HI_Y;
         w.add(e);
         app.insert_window(w);

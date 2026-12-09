@@ -419,6 +419,40 @@ fn preview_and_code_window() {
     assert!(s.contains("Код: form1.rs") && s.contains("pub struct Form1"), "{}", s);
 }
 
+#[test]
+fn f7_connects_rust_highlighting_and_preserves_editor_behavior() {
+    let (mut app, _ide) = ide_with(&[kb::f(7)]);
+    let window = app.desktop().group.children.iter().find(|v| v.as_window().is_some_and(|w| w.title == "Код: form1.rs")).expect("окно F7");
+    let editor = window.as_group().unwrap().children.iter().find_map(|v| v.as_any().downcast_ref::<Editor>()).expect("Editor окна F7");
+    let text = editor.text();
+    let keyword_line = text.lines().position(|line| line.starts_with("pub struct ")).unwrap();
+    assert!(editor.syntax_line(0).iter().any(|span| span.kind == SyntaxKind::Comment));
+    assert!(editor.syntax_line(keyword_line).iter().any(|span| span.kind == SyntaxKind::Keyword));
+    assert!((0..text.lines().count()).any(|line| editor.syntax_line(line).iter().any(|span| span.kind == SyntaxKind::String)));
+    let id = editor.vs.id;
+    let origin = app.desktop().group.vs.origin + window.vs().origin + editor.vs.origin;
+    let width = editor.vs.size.x;
+    for bar in [editor.h_scroll, editor.v_scroll] {
+        assert!(app.find::<ScrollBar>(bar.expect("полоса прокрутки")).is_some());
+    }
+    // Подсветка использует фон Editor из каждой текущей темы.
+    for theme in load_themes(&[]) {
+        app.set_theme(&theme.theme);
+        app.redraw();
+        let y = (origin.y + keyword_line as i32) as usize;
+        let token = app.screen().get(origin.x as usize, y).attr;
+        let blank = app.screen().get((origin.x + width - 1) as usize, y).attr;
+        assert_eq!(color::fore(token), color::fore(SyntaxColors::default().keyword));
+        assert_eq!(color::bg_rgb(token, &color::VGA_RGB), color::bg_rgb(blank, &color::VGA_RGB));
+    }
+    let editor = app.find_mut::<Editor>(id).unwrap();
+    editor.set_select(Pos::new(0, 0), Pos::new(0, 3));
+    let mut ctx = Ctx::new();
+    editor.handle_event(&mut Event::command_event(cm::COPY), &mut ctx);
+    assert_eq!(ctx.clipboard.get(), "//!");
+    assert_eq!(editor.text(), text);
+}
+
 // ---------- темы ----------
 
 fn canvas_theme(app: &Program, ide: &Ide) -> Option<String> {
