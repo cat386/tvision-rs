@@ -320,7 +320,8 @@ pub struct ComboWindow {
 }
 
 impl ComboWindow {
-    fn new(bounds: Rect, items: Vec<String>, focused: usize) -> Self {
+    /// Выпадающий список (вызывают [`Combo`](Combo) и [`crate::PropertyGrid`]).
+    pub(crate) fn new(bounds: Rect, items: Vec<String>, focused: usize) -> Self {
         let mut win = Window::new(bounds, "", 0);
         win.flags = wf::GROW;
         win.palette = palettes::HISTORY_WINDOW;

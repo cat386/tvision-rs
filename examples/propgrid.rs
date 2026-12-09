@@ -157,6 +157,21 @@ impl App {
 impl AppHandler for App {
     fn handle_event(&mut self, app: &mut Program, ev: &mut Event) {
         if let Some(m) = ev.broadcast() {
+            if m.command == cm::PROPGRID_VALUE_CHANGED {
+                if let Some((grid_id, status_id)) = self.ids.as_ref().map(|i| (i.grid, i.status)) {
+                    if let Info::Text { id, .. } = m.info {
+                        if id == grid_id {
+                            if let Some(g) = app.find::<PropertyGrid>(grid_id) {
+                                self.model.apply_grid(g);
+                            }
+                            self.sync_grid_from_model(app);
+                            if let Some(s) = app.find_mut::<StatusLine>(status_id) {
+                                s.set("свойство изменено");
+                            }
+                        }
+                    }
+                }
+            }
             if m.command == cm::SPINBOX_CHANGED {
                 if let Some(ids) = &self.ids {
                     if let Info::Progress { id, value } = m.info {
