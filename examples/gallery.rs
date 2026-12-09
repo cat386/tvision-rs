@@ -28,6 +28,7 @@
 //!   видов; над кнопками есть **подсказки** — задержите на них мышь;
 //! * **Байты и текст** — шестнадцатеричный просмотр с правкой и сравнение
 //!   двух текстов (F8 / Shift+F8 — к следующему / предыдущему изменению).
+//!   «Прочитать» показывает байты и позиции правок без записи на диск.
 //!
 //! Внизу вкладок «Ввод» и «Навигация» — строка «Событие: …»: она ловит
 //! сообщения, которые виджеты рассылают владельцу (`SLIDER_CHANGED`,
@@ -54,6 +55,7 @@ const CM_SPIN: u16 = 102;
 const CM_WIZARD_DEMO: u16 = 103;
 /// Демо монохромного выбора цвета.
 const CM_MONO_DEMO: u16 = 104;
+const CM_HEX_DATA: u16 = 105;
 /// Уведомления: `CM_TOAST + 0` — сведения, `+ 1` — успех,
 /// `+ 2` — предупреждение, `+ 3` — ошибка.
 const CM_TOAST: u16 = 110;
@@ -203,6 +205,7 @@ struct Ids {
     city: ViewId,
     slider: ViewId,
     hex: ViewId,
+    hex_status: ViewId,
     diff: ViewId,
 }
 
@@ -257,11 +260,11 @@ fn gallery() -> (Dialog, Ids) {
     );
     let spinner = page.add(Spinner::new(Rect::new(1, 12, 40, 13), "Синхронизация…"));
     page.add(Button::new(Rect::new(42, 11, 56, 13), "~Г~отово", CM_SPIN, bf::NORMAL));
-    page.add(StaticText::new(Rect::new(1, 14, w - 1, 15), "CPU (индикатор Gauge, пороги 70% / 90%):"));
-    page.add(Gauge::new(Rect::new(1, 15, w - 1, 16), 0, 100).with_value(82).with_thresholds(70, 90));
-    page.add(StaticText::new(Rect::new(1, 17, w - 1, 18), "Оценка (Rating, ← → или щелчок по звезде):"));
-    let rating = page.add(Rating::new(Rect::new(1, 18, 24, 19), 5).with_value(3));
-    let _ = rating;
+    page.add(StaticText::new(Rect::new(1, 13, w - 1, 14), "CPU (Gauge, пороги 70% / 90%):"));
+    page.add(Gauge::new(Rect::new(1, 14, w - 1, 15), 0, 100).with_value(82).with_thresholds(70, 90));
+    page.add(StaticText::new(Rect::new(52, 5, w - 1, 7), "Оценка (← →,\nщелчок по звезде):"));
+    page.add(Rating::new(Rect::new(52, 8, w - 1, 9), 5).with_value(3));
+    page.add(EventLog::new(Rect::new(52, 10, w - 1, 11)));
 
     // ---- Вкладка 3: «Навигация» ---------------------------------------
     let p = tabs.add_tab("~Н~авигация");
@@ -285,9 +288,11 @@ fn gallery() -> (Dialog, Ids) {
     let page = tabs.page_mut(p);
     // Шестнадцатеричный просмотр: байты строки UTF-8 — видно, что русская
     // буква занимает два байта. `editable()` разрешает правку.
-    let hsb = page.add(ScrollBar::new(Rect::new(w - 2, 0, w - 1, 5)));
+    let hsb = page.add(ScrollBar::new(Rect::new(w - 2, 0, w - 1, 3)));
     let hex = page
-        .add(HexView::new(Rect::new(1, 0, w - 2, 5), "Привет, Turbo Vision! Hello, world!\n\0\x01\x7f".as_bytes().to_vec(), Some(hsb)).editable());
+        .add(HexView::new(Rect::new(1, 0, w - 2, 3), "Привет, Turbo Vision! Hello, world!\n\0\x01\x7f".as_bytes().to_vec(), Some(hsb)).editable());
+    page.add(Button::new(Rect::new(1, 3, 16, 5), "~П~рочитать", CM_HEX_DATA, bf::NORMAL));
+    let hex_status = page.add(StaticText::new(Rect::new(18, 3, w - 1, 5), "Правьте байты; затем нажмите «Прочитать»."));
     // Сравнение текстов: слева старый, справа новый.
     let dsb = page.add(ScrollBar::new(Rect::new(w - 2, 6, w - 1, 15)));
     let diff = page.add(DiffView::new(Rect::new(1, 6, w - 2, 15), OLD_TEXT, NEW_TEXT, None, Some(dsb)));
@@ -313,7 +318,7 @@ fn gallery() -> (Dialog, Ids) {
 
     d.add(tabs);
     d.add(Button::new(Rect::new(64, 18, 75, 20), "~З~акрыть", cm::CLOSE, bf::NORMAL));
-    let ids = Ids { window: d.id(), password, meter, spinner, toast_buttons, city, slider, hex, diff };
+    let ids = Ids { window: d.id(), password, meter, spinner, toast_buttons, city, slider, hex, hex_status, diff };
     (d, ids)
 }
 
@@ -369,6 +374,17 @@ impl AppHandler for App {
                         s.finish(true, "Синхронизировано");
                     } else {
                         s.start("Синхронизация…");
+                    }
+                }
+            }
+            CM_HEX_DATA => {
+                if let Some(hex) = app.find::<HexView>(self.ids.hex) {
+                    // Данные могут быть невалидным UTF-8: читаем именно байты.
+                    let bytes: Vec<_> = hex.data().iter().take(8).map(|b| format!("{b:02X}")).collect();
+                    let positions: Vec<_> = hex.modified().collect();
+                    let text = format!("Байты: {}\nПравки: {}; позиции: {positions:?}", bytes.join(" "), hex.is_modified());
+                    if let Some(status) = app.find_mut::<StaticText>(self.ids.hex_status) {
+                        status.text = text;
                     }
                 }
             }
@@ -463,6 +479,7 @@ mod tests {
         app.redraw();
         let s = app.screen_text();
         assert!(s.contains("Москва") && s.contains("12.5") && s.contains("Синхронизация"), "{s}");
+        assert!(s.contains("Оценка") && s.contains('★'), "оценка должна быть видна: {s}");
         press(&mut app, &mut h, Key::PgDn, Mods::CTRL);
         press(&mut app, &mut h, Key::PgDn, Mods::CTRL);
         app.redraw();
@@ -517,5 +534,38 @@ mod tests {
         }
         press(&mut app, &mut h, Key::Right, Mods::NONE);
         assert_eq!(app.find::<InputLine>(h.ids.city).unwrap().text(), "Казань");
+    }
+
+    #[test]
+    fn rating_reports_value_and_hex_returns_edited_bytes() {
+        let (mut app, mut h) = open();
+        press(&mut app, &mut h, Key::PgDn, Mods::CTRL);
+        let mut rating = None;
+        app.group.for_each_view(&mut |v| {
+            if v.as_any().is::<Rating>() {
+                rating = Some(v.vs().id);
+            }
+        });
+        let rating = rating.unwrap();
+        app.focus(rating);
+        press(&mut app, &mut h, Key::Right, Mods::NONE);
+        app.pump(&mut h);
+        assert_eq!(app.find::<Rating>(rating).unwrap().value(), 4);
+        app.redraw();
+        assert!(app.screen_text().contains("Событие: оценка 4"));
+
+        press(&mut app, &mut h, Key::PgDn, Mods::CTRL);
+        press(&mut app, &mut h, Key::PgDn, Mods::CTRL);
+        app.focus(h.ids.hex);
+        for c in ['4', '1'] {
+            press(&mut app, &mut h, Key::Char(c), Mods::NONE);
+        }
+        app.handle(Event::command_event(CM_HEX_DATA), Some(&mut h));
+        let hex = app.find::<HexView>(h.ids.hex).unwrap();
+        assert_eq!(hex.data()[0], b'A');
+        assert_eq!(hex.modified().collect::<Vec<_>>(), vec![0]);
+        let status = &app.find::<StaticText>(h.ids.hex_status).unwrap().text;
+        assert!(status.starts_with("Байты: 41"), "{status}");
+        assert!(status.contains("Правки: true; позиции: [0]"), "{status}");
     }
 }

@@ -32,6 +32,7 @@ name = "hello"
 
 [[example]]
 name = "demo"
+test = true
 
 [[example]]
 name = "tvedit"
@@ -193,4 +194,20 @@ test = true
 
 [[example]]
 name = "log_view"
+test = true
+
+[[example]]
+name = "input_controls"
+test = true
+
+[[example]]
+name = "wizard"
+test = true
+
+[[example]]
+name = "lines_and_text"
+test = true
+
+[[example]]
+name = "time_fields"
 test = true

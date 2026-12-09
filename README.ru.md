@@ -37,6 +37,8 @@ SQLite и CSV, раскладок в духе Qt, дизайнера форм TV
 
 ## Запуск примеров
 
+[Указатель примеров по виджетам и сценариям](docs/examples.md).
+
 ```
 cargo run --example hello   # порт hello.cpp
 cargo run --example demo    # окна, меню, диалог со всеми элементами, список, контекстное меню
@@ -56,6 +58,9 @@ cargo run --example unicode       # графемы в Editor и InputLine: emoji
 cargo run --example event_proxy   # фоновый поток отправляет сообщения в LogView через EventProxy
 cargo run --example editor_syntax # подсветка Rust и диагностика в редакторе
 cargo run --example time_fields   # поля времени суток и длительности: TimePicker, DurationEdit
+cargo run --example input_controls # Combo, InputLong, многосостоянийные флажки, Memo: ввод и результат
+cargo run --example wizard         # мастер с полями, проверкой, возвратом и отменой
+cargo run --example lines_and_text # Line, цветной текст и изменение размеров HBox/VBox
 cargo run --example interactive_terminal  # оболочка в окне: PTY в Linux, ConPTY в Windows
 cargo run --example learn_01_hello   # … learn_08_todo — программы к урокам руководства
 cargo run --example guide_contacts  # приложение из урока руководства: таблица, диалог с проверкой, файлы

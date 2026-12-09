@@ -7,6 +7,7 @@
 //! F6 — следующее окно, Ctrl+F5 — двигать окно стрелками, Alt+F3 — закрыть,
 //! правая кнопка мыши на рабочем столе — контекстное меню, F1 — справка
 //! по текущему окну, Alt+X — выход.
+//! «Окна → Дерево каталогов»: Enter или двойной щелчок показывает узел и путь.
 
 use std::rc::Rc;
 
@@ -19,6 +20,37 @@ const CM_ABOUT: u16 = 102;
 const CM_ASK_NAME: u16 = 103;
 const CM_OUTLINE: u16 = 104;
 const CM_COLORS: u16 = 105;
+const CM_OUTLINE_SELECTED: u16 = 106;
+
+/// Outline сообщает о выборе соседям; передаём его id обработчику приложения.
+struct OutlineEvents {
+    vs: ViewState,
+}
+
+impl View for OutlineEvents {
+    tvision::impl_view_basics!();
+    fn draw(&self, _: &mut DrawCtx) {}
+    fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        if let Some(m) = ev.broadcast() {
+            if m.command == cm::LIST_ITEM_SELECTED {
+                ctx.post_command(CM_OUTLINE_SELECTED, m.info.clone());
+            }
+        }
+    }
+}
+
+fn outline_selection(outline: &Outline) -> Option<(String, std::path::PathBuf)> {
+    let name = outline.focused_node()?.text.clone();
+    let mut nodes = &outline.roots;
+    let mut path = std::path::PathBuf::new();
+    // focused_path возвращает индексы, а не имена файлов.
+    for i in outline.focused_path()? {
+        let node = nodes.get(i)?;
+        path.push(&node.text);
+        nodes = &node.children;
+    }
+    Some((name, path))
+}
 
 // Контексты справки (сгенерированы бы `tvhc` из examples/demohelp.txt).
 const HC_WINDOWS: u16 = 10;
@@ -132,6 +164,7 @@ impl Demo {
         let v = w.standard_scroll_bar(true);
         let root = Node::with_children(&cur.display().to_string(), tree(&cur, 2), true);
         w.add(Outline::new(w.interior(), Some(h), Some(v), vec![root]));
+        w.add(OutlineEvents { vs: ViewState::new(Rect::default()) });
         app.insert_window(w);
     }
 
@@ -161,6 +194,13 @@ impl Demo {
 
 impl AppHandler for Demo {
     fn handle_event(&mut self, app: &mut Program, ev: &mut Event) {
+        if let Event::Command(Message { command: CM_OUTLINE_SELECTED, info: Info::Id(id) }) = ev {
+            if let Some((name, path)) = app.find::<Outline>(*id).and_then(outline_selection) {
+                app.notify(ToastLevel::Info, &format!("Выбран узел: {name}"), &path.display().to_string());
+            }
+            ev.clear();
+            return;
+        }
         // Правая кнопка мыши на свободном месте — контекстное меню.
         if let Event::MouseDown(m) = ev {
             if m.buttons & 2 != 0 {
@@ -251,4 +291,33 @@ fn main() -> std::io::Result<()> {
     app.run(&mut demo);
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tvision::platform::HeadlessBackend;
+
+    #[test]
+    fn outline_enter_returns_selected_path() {
+        let mut app = Program::new(Box::new(HeadlessBackend::new(80, 25)), None, None);
+        let mut demo = Demo { windows: 0, dialog_data: Value::None, help: Rc::new(HelpFile::parse(include_str!("demohelp.txt")).unwrap()) };
+        let mut w = Window::new(Rect::new(1, 1, 50, 20), "Дерево", 1);
+        let root = Node::with_children("project", vec![Node::new("src"), Node::new("examples")], true);
+        let tree = w.add(Outline::new(w.interior(), None, None, vec![root]));
+        w.add(OutlineEvents { vs: ViewState::new(Rect::default()) });
+        app.insert_window(w);
+        app.focus(tree);
+        app.handle(Event::KeyDown(KeyEvent::new(Key::Down, Mods::NONE)), Some(&mut demo));
+        app.handle(Event::KeyDown(kb::ENTER), Some(&mut demo));
+        app.pump(&mut demo);
+        let notification = app.toasts().last().unwrap();
+        assert!(notification.title.contains("src"));
+        assert_eq!(notification.text, std::path::Path::new("project").join("src").display().to_string());
+        app.handle(Event::MouseDown(MouseEvent { pos: Point::new(10, 4), buttons: 1, double: true, mods: Mods::NONE, wheel: 0 }), Some(&mut demo));
+        app.pump(&mut demo);
+        let notification = app.toasts().last().unwrap();
+        assert!(notification.title.contains("examples"));
+        assert_eq!(notification.text, std::path::Path::new("project").join("examples").display().to_string());
+    }
 }

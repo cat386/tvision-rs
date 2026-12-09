@@ -1,5 +1,10 @@
 # Справочник: элементы управления
 
+Запускаемые сценарии: `cargo run --example input_controls` — `Combo`,
+`InputLong`, многосостоянийные флажки и `Memo` с чтением результата;
+`cargo run --example lines_and_text` — `Line` и цветной текст на раскладках.
+Полный [указатель примеров](../examples.md) включает события и команды запуска.
+
 [TimePicker и DurationEdit](../time-fields.md) редактируют время суток и
 длительность; оба доступны в TVCreator. Пример: `cargo run --example time_fields`.
 

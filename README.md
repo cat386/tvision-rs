@@ -19,6 +19,8 @@ Broader topic chapters live under [`docs/`](docs/README.md): quick start, archit
 
 ## Running examples
 
+[Widget examples and usage scenarios (Russian)](docs/examples.md).
+
 ```
 cargo run --example hello   # port of hello.cpp
 cargo run --example demo    # windows, menu, dialog with all controls, list, context menu
@@ -38,6 +40,9 @@ cargo run --example unicode       # grapheme clusters in Editor and InputLine: e
 cargo run --example event_proxy   # a background thread posts messages to LogView via EventProxy
 cargo run --example editor_syntax # Rust highlighting and diagnostics in the editor
 cargo run --example time_fields   # time-of-day and duration fields: TimePicker, DurationEdit
+cargo run --example input_controls # Combo, InputLong, multi-state checks, Memo: input and results
+cargo run --example wizard         # form wizard: validation, back, finish and cancel
+cargo run --example lines_and_text # Line, themed colored text, resizable HBox/VBox
 cargo run --example interactive_terminal  # shell in a window: PTY on Linux, ConPTY on Windows
 cargo run --example learn_01_hello   # … learn_08_todo — programs for the tutorial lessons
 cargo run --example guide_contacts  # tutorial app: table, validated dialog, files
