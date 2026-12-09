@@ -210,6 +210,31 @@ fn filtered_palette_adds_real_kind_and_empty_filter_adds_nothing() {
 }
 
 #[test]
+fn link_editor_offers_only_compatible_targets() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, pal(WidgetKind::InputLine));
+    ide.add(&mut app, pal(WidgetKind::Button));
+    ide.add(&mut app, pal(WidgetKind::Combo));
+    let grid = app.find::<PropEditor>(ide.ids.3).unwrap().grid();
+    let link = grid.properties().iter().find(|p| p.name == "Строка ввода (имя)").unwrap();
+    let tvision::PropKind::Enum(options) = &link.kind else { panic!("нужен выбор цели") };
+    assert!(options.contains(&"input1".to_string()));
+    assert!(!options.contains(&"button1".to_string()));
+}
+
+#[test]
+fn list_editor_preserves_semicolons_and_undo() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, pal(WidgetKind::ListBox));
+    let before = ide.doc.clone();
+    ide.apply_list_lines(&mut app, "A; B\nе\u{301}👩🏽‍💻").unwrap();
+    assert_eq!(ide.doc.widgets()[0].items, ["A; B", "е\u{301}👩🏽‍💻"]);
+    assert_eq!(FormDoc::parse(&ide.doc.to_text()).unwrap(), ide.doc);
+    ide.undo(&mut app);
+    assert_eq!(ide.doc, before);
+}
+
+#[test]
 fn build_form_save_generate() {
     let (mut app, mut ide) = ide_with(&[]);
     // Форма «подпись — поле» и строка кнопок.

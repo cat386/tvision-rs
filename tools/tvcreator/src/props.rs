@@ -89,6 +89,10 @@ pub fn props_to_grid(list: &[Prop]) -> Vec<Property> {
 /// Значение из сетки — в формат [`set_prop`].
 pub fn grid_value_for_doc(kind: &PropKind, row: &Property) -> String {
     match kind {
+        PropKind::Text if matches!(row.kind, tvision::PropKind::Enum(_)) => {
+            let tvision::PropKind::Enum(options) = &row.kind else { unreachable!() };
+            row.value.parse::<usize>().ok().and_then(|i| options.get(i)).cloned().unwrap_or_default()
+        }
         PropKind::Bool => {
             if row.value == "1" || row.value.eq_ignore_ascii_case("true") {
                 "да".into()

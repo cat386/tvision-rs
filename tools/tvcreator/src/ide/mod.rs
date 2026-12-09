@@ -9,11 +9,13 @@
 //! * `handler` — команды и синхронизация частей окна;
 //! * `menu` — меню и строка состояния.
 
+mod dialogs;
 mod edit;
 mod files;
 mod handler;
 mod menu;
 mod palette;
+mod property_ui;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -285,9 +287,13 @@ impl Ide {
             c.reveal_selected();
         }
         let list = props(&self.doc, &self.sel);
+        let links = self.link_choices();
         let Some(mw) = app.find_mut::<MainWindow>(self.window) else { return };
         if let Some(ed) = mw.win.group.find_mut::<PropEditor>(props_id) {
             ed.set_rows(&list);
+            if let Some(meta) = list.iter().find(|p| p.key == "w.link") {
+                ed.set_link_choices(meta.label, &meta.value, links);
+            }
         }
     }
 

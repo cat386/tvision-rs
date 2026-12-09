@@ -156,6 +156,9 @@ impl Ide {
     /// окно ввода.
     pub fn edit_prop(&mut self, app: &mut Program) {
         let Some(p) = self.current_prop(app) else { return };
+        if self.edit_special_property(app, &p) {
+            return;
+        }
         if matches!(&p.kind, crate::props::PropKind::Choice(v) if v.is_empty()) {
             return; // только для чтения (класс)
         }

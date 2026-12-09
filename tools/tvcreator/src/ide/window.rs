@@ -27,6 +27,18 @@ impl PropEditor {
     pub(super) fn commit(&mut self) {
         self.grid.valid(cm::VALID, &mut Ctx::new());
     }
+
+    pub(super) fn set_link_choices(&mut self, label: &str, value: &str, choices: Vec<String>) {
+        let mut rows = self.grid.properties().to_vec();
+        if let Some(row) = rows.iter_mut().find(|p| p.name == label) {
+            if !choices.iter().any(|s| s == value) {
+                return;
+            }
+            row.value = choices.iter().position(|s| s == value).unwrap_or(0).to_string();
+            row.kind = tvision::PropKind::Enum(choices);
+        }
+        self.grid.set_properties(rows);
+    }
 }
 
 impl View for PropEditor {

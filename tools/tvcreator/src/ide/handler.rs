@@ -21,6 +21,7 @@ impl AppHandler for Ide {
                 | CM_PREVIEW
                 | CM_CODE
                 | CM_CHECK
+                | CM_PROP_EDIT
         ) && !self.commit_properties(app)
         {
             ev.clear();
