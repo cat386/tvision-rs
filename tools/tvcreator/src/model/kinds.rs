@@ -40,7 +40,7 @@ macro_rules! widget_kinds {
     };
 }
 
-widget_kinds! { 29;
+widget_kinds! { 35;
     Label => ("label", 'A', "Подпись (Label)", "label"),
     StaticText => ("text", '…', "Текст (StaticText)", "text"),
     InputLine => ("input", '▬', "Строка ввода (InputLine)", "input"),
@@ -50,8 +50,11 @@ widget_kinds! { 29;
     ListBox => ("listbox", '≡', "Список (ListBox)", "list"),
     Table => ("table", '┼', "Таблица (Table)", "table"),
     ProgressBar => ("progress", '▓', "Полоса выполнения (ProgressBar)", "progress"),
+    Gauge => ("gauge", '⌁', "Индикатор (Gauge)", "gauge"),
+    Rating => ("rating", '★', "Оценка (Rating)", "rating"),
     Line => ("line", '─', "Линия (Line)", "line"),
     Slider => ("slider", '♦', "Ползунок (Slider)", "slider"),
+    SpinBox => ("spinbox", '⇅', "Счётчик (SpinBox)", "spin"),
     InputLong => ("inputlong", '№', "Поле числа (InputLong)", "number"),
     DatePicker => ("datepicker", '☼', "Поле даты (DatePicker)", "date"),
     Calendar => ("calendar", '╬', "Календарь (Calendar)", "calendar"),
@@ -70,6 +73,9 @@ widget_kinds! { 29;
     LogView => ("log", '‼', "Журнал (LogView)", "log"),
     TimePicker => ("time", 'Θ', "Время (TimePicker)", "time"),
     DurationEdit => ("duration", 'Δ', "Длительность (DurationEdit)", "duration"),
+    PropertyGrid => ("propgrid", '▤', "Сетка свойств (PropertyGrid)", "props"),
+    HexView => ("hexview", '⌗', "HexView", "hex"),
+    DiffView => ("diffview", '⇋', "Сравнение (DiffView)", "diff"),
 }
 
 impl LayoutKind {
@@ -119,6 +125,7 @@ impl WidgetKind {
             WidgetKind::Label
                 | WidgetKind::StaticText
                 | WidgetKind::ProgressBar
+                | WidgetKind::Gauge
                 | WidgetKind::Line
                 | WidgetKind::Combo
                 | WidgetKind::History
@@ -138,7 +145,10 @@ impl WidgetKind {
                 | WidgetKind::ListBox
                 | WidgetKind::Table
                 | WidgetKind::ProgressBar
+                | WidgetKind::Gauge
+                | WidgetKind::Rating
                 | WidgetKind::Slider
+                | WidgetKind::SpinBox
                 | WidgetKind::InputLong
                 | WidgetKind::DatePicker
                 | WidgetKind::Calendar

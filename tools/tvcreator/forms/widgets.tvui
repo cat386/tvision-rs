@@ -32,6 +32,8 @@
               {"type": "inputlong", "name": "count", "text": "Количество", "max_len": 6, "min": 1, "max": 999},
               {"type": "label", "name": "label_volume", "text": "Гр~о~мкость:", "link": "volume"},
               {"type": "slider", "name": "volume", "min": 0, "max": 10},
+              {"type": "label", "name": "label_copies", "text": "~К~опий:", "link": "copies"},
+              {"type": "spinbox", "name": "copies", "min": 1, "max": 99},
               {"type": "label", "name": "label_date", "text": "~Д~ата:", "link": "date"},
               {"type": "datepicker", "name": "date"},
               {"type": "time", "name": "time", "text": "12:34:56"},
@@ -51,6 +53,8 @@
           {"type": "spinner", "name": "busy", "text": "Загрузка…"},
           {"type": "sparkline", "name": "load"},
           {"type": "barchart", "name": "sales", "items": ["Пн", "Вт", "Ср"]},
+          {"type": "gauge", "name": "cpu", "max": 100},
+          {"type": "rating", "name": "score", "max": 5},
           {
             "type": "hbox",
             "stretch": 1,
@@ -66,6 +70,15 @@
             "items": [
               {"type": "treetable", "name": "files", "items": ["Имя", "Размер"], "stretch": 1, "min_w": 16, "min_h": 5},
               {"type": "log", "name": "events", "max": 500, "max_bytes": 65536, "stretch": 1, "min_w": 16, "min_h": 5}
+            ]
+          },
+          {
+            "type": "hbox",
+            "stretch": 1,
+            "items": [
+              {"type": "propgrid", "name": "props", "items": ["title", "visible"], "stretch": 1, "min_w": 16, "min_h": 5},
+              {"type": "hexview", "name": "dump", "text": "Hello", "stretch": 1, "min_w": 16, "min_h": 5},
+              {"type": "diffview", "name": "patch", "text": "строка 1", "items": ["строка 2"], "stretch": 1, "min_w": 16, "min_h": 5}
             ]
           },
           {

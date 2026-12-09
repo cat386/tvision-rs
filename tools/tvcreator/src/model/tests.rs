@@ -100,7 +100,7 @@ fn every_kind_roundtrips() {
     for (i, k) in WidgetKind::ALL.into_iter().enumerate() {
         let mut w = Widget::new(k, &format!("w{}", i));
         match k {
-            WidgetKind::Slider | WidgetKind::InputLong => {
+            WidgetKind::Slider | WidgetKind::SpinBox | WidgetKind::InputLong => {
                 w.min = -5;
                 w.max = 50;
             }

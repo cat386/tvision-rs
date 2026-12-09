@@ -58,7 +58,7 @@ pub(super) fn node_to_json(n: &Node) -> Json {
                 WidgetKind::CheckBoxes | WidgetKind::RadioButtons | WidgetKind::ListBox | WidgetKind::Table => {
                     o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect())));
                 }
-                WidgetKind::ProgressBar => o.push(("max", Json::from_i64(w.max))),
+                WidgetKind::ProgressBar | WidgetKind::Gauge | WidgetKind::Rating => o.push(("max", Json::from_i64(w.max))),
                 WidgetKind::Line => {
                     for (k, v) in [("vertical", w.vertical), ("double", w.double), ("to_frame", w.to_frame)] {
                         if v {
@@ -66,7 +66,7 @@ pub(super) fn node_to_json(n: &Node) -> Json {
                         }
                     }
                 }
-                WidgetKind::Slider => {
+                WidgetKind::Slider | WidgetKind::SpinBox => {
                     o.push(("min", Json::from_i64(w.min)));
                     o.push(("max", Json::from_i64(w.max)));
                 }
@@ -100,6 +100,12 @@ pub(super) fn node_to_json(n: &Node) -> Json {
                 WidgetKind::LogView => {
                     o.push(("max", Json::from_i64(w.max)));
                     o.push(("max_bytes", Json::from_i64(w.max_bytes)));
+                }
+                WidgetKind::PropertyGrid => o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect()))),
+                WidgetKind::HexView => o.push(("text", Json::from_str(&w.text))),
+                WidgetKind::DiffView => {
+                    o.push(("text", Json::from_str(&w.text)));
+                    o.push(("items", Json::Arr(w.items.iter().map(|s| Json::from_str(s)).collect())));
                 }
                 WidgetKind::DatePicker
                 | WidgetKind::Calendar

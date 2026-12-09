@@ -7,8 +7,11 @@ RadioButtons	radiobuttons	○	Переключатели (RadioButtons)	radios
 ListBox	listbox	≡	Список (ListBox)	list
 Table	table	┼	Таблица (Table)	table
 ProgressBar	progress	▓	Полоса выполнения (ProgressBar)	progress
+Gauge	gauge	⌁	Индикатор (Gauge)	gauge
+Rating	rating	★	Оценка (Rating)	rating
 Line	line	─	Линия (Line)	line
 Slider	slider	♦	Ползунок (Slider)	slider
+SpinBox	spinbox	⇅	Счётчик (SpinBox)	spin
 InputLong	inputlong	№	Поле числа (InputLong)	number
 DatePicker	datepicker	☼	Поле даты (DatePicker)	date
 Calendar	calendar	╬	Календарь (Calendar)	calendar
@@ -27,3 +30,6 @@ TreeTable	treetable	╟	Дерево-таблица (TreeTable)	treetable
 LogView	log	‼	Журнал (LogView)	log
 TimePicker	time	Θ	Время (TimePicker)	time
 DurationEdit	duration	Δ	Длительность (DurationEdit)	duration
+PropertyGrid	propgrid	▤	Сетка свойств (PropertyGrid)	props
+HexView	hexview	⌗	HexView	hex
+DiffView	diffview	⇋	Сравнение (DiffView)	diff

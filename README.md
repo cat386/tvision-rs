@@ -58,6 +58,7 @@ cargo run --example tabs         # TabView: settings dialog with tabs, disabled 
 cargo run --example splitter     # Splitter: panes resized with mouse/keys, min sizes, joined lines
 cargo run --example command_palette  # CommandPalette: Ctrl+P fuzzy search over menu commands, custom palette
 cargo run --example gallery      # Slider, DatePicker, autocomplete, password, charts, spinner, breadcrumbs, toasts, tooltips, timers, HexView, DiffView
+cargo run --example propgrid     # inspector: PropertyGrid, Toolbar, SpinBox, wizard (guide lesson 17)
 cargo run --example app_settings # standard Settings dialog, settings file next to the executable
 cargo run --example markdown -- README.md  # MarkdownViewer: F3 opens a file
 cargo run --example tvdemo  # full tvdemo port: calculator, calendar, puzzle, ASCII, file viewer…
@@ -111,6 +112,12 @@ The **[Qwen Agent](examples/qwen-agent/README.md)** example is a chat UI for Qwe
 | `TChDirDialog`, `TDirListBox` | `ChDirDialog`, `DirListBox` |
 | `TOutlineViewer`, `TOutline`, `TNode` | `Outline`, `Node` |
 | `TColorDialog`, … | `ColorDialog`, `ColorSelector`, `ColorDisplay`, `ColorGroup`, `ColorItem` |
+| `TMonoSelector` | `MonoColorSelector`, `MonoColorDialog` |
+| — (extension) | `Wizard`, `WizardDialog` — stepped dialog with Back / Next / Finish |
+| — (extension) | `PropertyGrid` — name/value inspector (text, bool, enum); `cm::PROPGRID_*` |
+| — (extension) | `SpinBox` — numeric up/down field; `cm::SPINBOX_CHANGED` |
+| — (extension) | `Toolbar` — one-line row of commands (for editors / TV Studio) |
+| — (extension) | `Gauge`, `Rating` — level bar with thresholds; star rating (`cm::RATING_CHANGED`) |
 | `THelpFile`, … | `HelpFile`, `HelpTopic`, `HelpViewer`, `HelpWindow` |
 | `tvhc` tool | `tvhc` example (check + `HC_*` constants) |
 | `TMultiCheckBoxes` | `Cluster::multi_check_boxes` |
@@ -184,7 +191,6 @@ Example: `cargo run --example app_settings`. Lesson: [16. Settings](docs/guide/1
 
 ## Not yet ported
 
-* `TMonoSelector` (monochrome color picker);
 * `TStreamable` / resource streams;
 * non–UTF-8 encodings in the editor (such a file opens with invalid bytes replaced by `�`, but the editor refuses to overwrite it — use Save As).
 

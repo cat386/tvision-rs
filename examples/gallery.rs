@@ -1,5 +1,5 @@
 //! Галерея новых виджетов: всё, что появилось в библиотеке после вкладок,
-//! разделителей и палитры команд, — в одном окне с четырьмя вкладками.
+//! разделителей и палитры команд, — в одном окне с пятью вкладками.
 //!
 //! Запуск: `cargo run --example gallery`
 //!
@@ -50,6 +50,10 @@ const CM_GALLERY: u16 = 100;
 const CM_REVEAL: u16 = 101;
 /// Остановить / запустить индикатор занятости.
 const CM_SPIN: u16 = 102;
+/// Демо мастера по шагам.
+const CM_WIZARD_DEMO: u16 = 103;
+/// Демо монохромного выбора цвета.
+const CM_MONO_DEMO: u16 = 104;
 /// Уведомления: `CM_TOAST + 0` — сведения, `+ 1` — успех,
 /// `+ 2` — предупреждение, `+ 3` — ошибка.
 const CM_TOAST: u16 = 110;
@@ -96,6 +100,9 @@ impl View for EventLog {
             (cm::SLIDER_CHANGED, Info::Progress { value, .. }) => format!("громкость {value}%"),
             (cm::DATE_CHANGED, Info::Text { text, .. }) => format!("выбрана дата {text}"),
             (cm::BREADCRUMB_SELECTED, Info::Progress { value, .. }) => format!("переход к сегменту №{}", value + 1),
+            (cm::PROPGRID_VALUE_CHANGED, Info::Text { text, .. }) => format!("свойство «{text}» изменено"),
+            (cm::SPINBOX_CHANGED, Info::Progress { value, .. }) => format!("счётчик {value}"),
+            (cm::RATING_CHANGED, Info::Progress { value, .. }) => format!("оценка {value}"),
             _ => return,
         };
         // Сообщение не гасим (`ev.clear()` не зовём): его могут ждать и другие.
@@ -231,9 +238,11 @@ fn gallery() -> (Dialog, Ids) {
     // Ползунок 0–100 с шагом 1 (стрелки) и 10 (PgUp / PgDn).
     let slider = page.add(Slider::new(Rect::new(13, 7, 46, 8), 0, 100).with_value(50).with_step(1, 10).with_suffix("%"));
     page.add(Label::new(Rect::new(1, 7, 12, 8), "Г~р~омкость:", Some(slider)));
+    let copies = page.add(SpinBox::new(Rect::new(13, 9, 22, 10), 1, 99).with_value(3));
+    page.add(Label::new(Rect::new(1, 9, 12, 10), "~К~опий:", Some(copies)));
     // Календарь можно поставить и прямо в окно — без выпадающего поля.
     page.add(Calendar::new(Point::new(w - 23, 1), Date::today()));
-    page.add(EventLog::new(Rect::new(1, 13, w - 1, 14)));
+    page.add(EventLog::new(Rect::new(1, 14, w - 1, 15)));
 
     // ---- Вкладка 2: «Графики» -----------------------------------------
     let p = tabs.add_tab("~Г~рафики");
@@ -248,6 +257,11 @@ fn gallery() -> (Dialog, Ids) {
     );
     let spinner = page.add(Spinner::new(Rect::new(1, 12, 40, 13), "Синхронизация…"));
     page.add(Button::new(Rect::new(42, 11, 56, 13), "~Г~отово", CM_SPIN, bf::NORMAL));
+    page.add(StaticText::new(Rect::new(1, 14, w - 1, 15), "CPU (индикатор Gauge, пороги 70% / 90%):"));
+    page.add(Gauge::new(Rect::new(1, 15, w - 1, 16), 0, 100).with_value(82).with_thresholds(70, 90));
+    page.add(StaticText::new(Rect::new(1, 17, w - 1, 18), "Оценка (Rating, ← → или щелчок по звезде):"));
+    let rating = page.add(Rating::new(Rect::new(1, 18, 24, 19), 5).with_value(3));
+    let _ = rating;
 
     // ---- Вкладка 3: «Навигация» ---------------------------------------
     let p = tabs.add_tab("~Н~авигация");
@@ -264,7 +278,7 @@ fn gallery() -> (Dialog, Ids) {
         Rect::new(1, 8, w - 1, 10),
         "Задержите мышь над кнопкой — появится подсказка. Над графиком на вкладке «Графики» подсказка своя для каждого столбика.",
     ));
-    page.add(EventLog::new(Rect::new(1, 13, w - 1, 14)));
+    page.add(EventLog::new(Rect::new(1, 14, w - 1, 15)));
 
     // ---- Вкладка 4: «Байты и текст» -----------------------------------
     let p = tabs.add_tab("~Б~айты и текст");
@@ -277,6 +291,27 @@ fn gallery() -> (Dialog, Ids) {
     // Сравнение текстов: слева старый, справа новый.
     let dsb = page.add(ScrollBar::new(Rect::new(w - 2, 6, w - 1, 15)));
     let diff = page.add(DiffView::new(Rect::new(1, 6, w - 2, 15), OLD_TEXT, NEW_TEXT, None, Some(dsb)));
+
+    // ---- Вкладка 5: «Диалоги» -------------------------------------------
+    let p = tabs.add_tab("~Д~иалоги");
+    let page = tabs.page_mut(p);
+    page.add(
+        Toolbar::new(Rect::new(1, 0, w - 1, 1)).with_items(vec![
+            ToolbarItem::new("~М~астер", CM_WIZARD_DEMO),
+            ToolbarItem::separator(),
+            ToolbarItem::new("~М~онохром", CM_MONO_DEMO),
+        ]),
+    );
+    page.add(StaticText::new(Rect::new(1, 1, w - 1, 2), "Сетка свойств (F2 — правка, пробел — логическое свойство):"));
+    let mut props = PropertyGrid::new(Rect::new(1, 2, w - 1, 12));
+    props.set_properties(vec![
+        Property::text("title", "Галерея виджетов"),
+        Property::boolean("visible", true),
+        Property::enum_choice("theme", &["Classic", "Modern"], 0),
+        Property::read_only("version", "0.5.0"),
+    ]);
+    page.add(props);
+    page.add(EventLog::new(Rect::new(1, 14, w - 1, 15)));
 
     d.add(tabs);
     d.add(Button::new(Rect::new(64, 18, 75, 20), "~З~акрыть", cm::CLOSE, bf::NORMAL));
@@ -337,6 +372,26 @@ impl AppHandler for App {
                     } else {
                         s.start("Синхронизация…");
                     }
+                }
+            }
+            CM_WIZARD_DEMO => {
+                let mut w = WizardDialog::new("Демо мастера", 48, 14);
+                let p0 = w.add_step("~1~. Приветствие");
+                w.page_mut(p0).add(StaticText::new(Rect::new(1, 1, 40, 3), "Три шага — стрелки «Назад» / «Далее»."));
+                let p1 = w.add_step("~2~. Настройка");
+                w.page_mut(p1).add(StaticText::new(Rect::new(1, 1, 40, 3), "На последнем шаге кнопка «Готово»."));
+                let p2 = w.add_step("~3~. Готово");
+                w.page_mut(p2).add(StaticText::new(Rect::new(1, 1, 40, 3), "Нажмите «Готово», чтобы закрыть мастер."));
+                let (cmd, _) = app.exec_dialog(w);
+                if cmd == cm::OK {
+                    app.notify(ToastLevel::Success, "Мастер", "Все шаги пройдены.");
+                }
+            }
+            CM_MONO_DEMO => {
+                let (cmd, d) = app.exec_dialog(MonoColorDialog::new(0x70));
+                if cmd == cm::OK {
+                    let msg = format!("Выбран атрибут 0x{:02X}", d.attr());
+                    app.notify(ToastLevel::Info, "Монохром", &msg);
                 }
             }
             c if (CM_TOAST..CM_TOAST + 4).contains(&c) => {
@@ -416,6 +471,11 @@ mod tests {
         let s = app.screen_text();
         assert!(s.contains("D0 9F D1 80"), "байты «Пр» в UTF-8: {s}");
         assert!(s.contains("Turbo Vision"), "{s}");
+        press(&mut app, &mut h, Key::PgDn, Mods::CTRL);
+        app.redraw();
+        let s = app.screen_text();
+        assert!(s.contains("Свойство") || s.contains("Property"), "property grid: {s}");
+        assert!(s.contains("Мастер"), "{s}");
     }
 
     #[test]

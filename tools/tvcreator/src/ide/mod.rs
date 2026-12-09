@@ -19,7 +19,7 @@ mod theme_ui;
 mod window;
 
 pub use menu::{menu, menu_with, status};
-pub use window::{palette_items, palette_node, MainWindow, SPLIT_DOWN, SPLIT_MIN, SPLIT_UP};
+pub use window::{palette_items, palette_node, MainWindow, PropEditor, SPLIT_DOWN, SPLIT_MIN, SPLIT_UP};
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -62,6 +62,8 @@ pub const CM_UNDO: u16 = 118;
 pub const CM_REDO: u16 = 119;
 pub const CM_PROP_EDIT: u16 = 120;
 pub const CM_PREVIEW: u16 = 121;
+/// Значение в [`PropertyGrid`] свойств изменилось (из [`PropEditor`]).
+pub const CM_PROP_GRID_CHANGED: u16 = 125;
 pub const CM_CODE: u16 = 122;
 pub const CM_CHECK: u16 = 123;
 pub const CM_ABOUT: u16 = 124;
@@ -250,21 +252,15 @@ impl Ide {
         if let Some(c) = app.find_mut::<Canvas>(canvas) {
             c.selected = self.sel.clone();
         }
-        let rows: Vec<Vec<String>> = props(&self.doc, &self.sel).into_iter().map(|p| vec![p.label.to_string(), p.value]).collect();
-        if let Some(t) = app.find_mut::<Table>(props_id) {
-            let (row, _) = t.cursor();
-            let n = rows.len();
-            let cols = t.columns.clone(); // set_model сбрасывает ширины столбцов
-            t.set_model(Box::new(VecTableModel::new(&["Свойство", "Значение"], rows)));
-            t.set_columns(cols);
-            t.set_cursor(row.min(n.saturating_sub(1)), 0);
-            t.refresh();
+        let list = props(&self.doc, &self.sel);
+        if let Some(ed) = app.find_mut::<PropEditor>(props_id) {
+            ed.set_rows(&list);
         }
     }
 
-    /// Свойство под курсором таблицы.
+    /// Свойство под курсором сетки.
     fn current_prop(&self, app: &Program) -> Option<Prop> {
-        let (row, _) = app.find::<Table>(self.ids.3)?.cursor();
+        let row = app.find::<PropEditor>(self.ids.3)?.grid().current_row();
         props(&self.doc, &self.sel).into_iter().nth(row)
     }
 }

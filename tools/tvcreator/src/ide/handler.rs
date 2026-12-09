@@ -54,6 +54,13 @@ impl AppHandler for Ide {
             CM_UNDO => self.undo(app),
             CM_REDO => self.redo(app),
             CM_PROP_EDIT => self.edit_prop(app),
+            CM_PROP_GRID_CHANGED => {
+                if let Event::Command(m) = &*ev {
+                    if let Info::Str(label) = &m.info {
+                        self.apply_grid_prop(app, label);
+                    }
+                }
+            }
             CM_PREVIEW => self.preview(app),
             CM_CODE => self.show_code(app),
             CM_CHECK => {

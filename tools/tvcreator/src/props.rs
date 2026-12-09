@@ -1,6 +1,7 @@
 //! Свойства узлов для редактора свойств: что показать и как поменять.
 
 use tvision::layout::Alignment;
+use tvision::Property;
 
 use crate::model::*;
 
@@ -70,6 +71,39 @@ fn opt(v: Option<i32>) -> String {
     v.map(|x| x.to_string()).unwrap_or_default()
 }
 
+/// Строки для панели [`PropertyGrid`] в среде.
+pub fn props_to_grid(list: &[Prop]) -> Vec<Property> {
+    list.iter()
+        .map(|p| match &p.kind {
+            PropKind::Bool => Property::boolean(p.label, p.value == "да"),
+            PropKind::Choice(opts) if opts.is_empty() => Property::read_only(p.label, &p.value),
+            PropKind::Choice(opts) => {
+                let n = opts.iter().position(|&s| s == p.value.as_str()).unwrap_or(0);
+                Property::enum_choice(p.label, opts, n)
+            }
+            _ => Property::text(p.label, &p.value),
+        })
+        .collect()
+}
+
+/// Значение из сетки — в формат [`set_prop`].
+pub fn grid_value_for_doc(kind: &PropKind, row: &Property) -> String {
+    match kind {
+        PropKind::Bool => {
+            if row.value == "1" || row.value.eq_ignore_ascii_case("true") {
+                "да".into()
+            } else {
+                "нет".into()
+            }
+        }
+        PropKind::Choice(opts) => {
+            let i = row.value.parse::<usize>().unwrap_or(0);
+            opts.get(i).unwrap_or(&"").to_string()
+        }
+        _ => row.value.clone(),
+    }
+}
+
 /// Свойства выбранного.
 pub fn props(doc: &FormDoc, sel: &Sel) -> Vec<Prop> {
     let path = match sel {
@@ -135,13 +169,14 @@ fn widget_props(out: &mut Vec<Prop>, w: &Widget) {
             out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List))
         }
         WidgetKind::Table => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
-        WidgetKind::ProgressBar => out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(1, 1_000_000_000))),
+        WidgetKind::ProgressBar | WidgetKind::Gauge => out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(1, 1_000_000_000))),
+        WidgetKind::Rating => out.push(p("w.max", "Звёзд (max)", w.max.to_string(), PropKind::Int(1, 10))),
         WidgetKind::Line => {
             out.push(p("w.vertical", "Вертикальная", yes(w.vertical), PropKind::Bool));
             out.push(p("w.double", "Двойная", yes(w.double), PropKind::Bool));
             out.push(p("w.to_frame", "До рамки окна", yes(w.to_frame), PropKind::Bool));
         }
-        WidgetKind::Slider => {
+        WidgetKind::Slider | WidgetKind::SpinBox => {
             out.push(p("w.min", "Минимум", w.min.to_string(), PropKind::Int(-NUM, NUM)));
             out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(-NUM, NUM)));
         }
@@ -177,6 +212,12 @@ fn widget_props(out: &mut Vec<Prop>, w: &Widget) {
             out.push(p("w.text", "Длительность (ЧЧ:ММ:СС)", &w.text, PropKind::Text));
             out.push(p("w.min", "Минимум (секунд)", w.min.to_string(), PropKind::Int(0, NUM)));
             out.push(p("w.max", "Максимум (секунд)", w.max.to_string(), PropKind::Int(0, NUM)));
+        }
+        WidgetKind::PropertyGrid => out.push(p("w.items", "Свойства (имена через ;)", w.items.join("; "), PropKind::List)),
+        WidgetKind::HexView => out.push(p("w.text", "Данные (текст → байты UTF-8)", &w.text, PropKind::Text)),
+        WidgetKind::DiffView => {
+            out.push(p("w.text", "Старый текст", w.text.replace('\n', "\\n"), PropKind::Text));
+            out.push(p("w.items", "Новый текст (первый пункт)", w.items.first().cloned().unwrap_or_default(), PropKind::Text));
         }
         WidgetKind::DatePicker | WidgetKind::Calendar | WidgetKind::Memo | WidgetKind::TreeView | WidgetKind::Outline | WidgetKind::Sparkline => {}
     }
@@ -407,13 +448,13 @@ fn set_widget_prop(w: &mut Widget, key: &str, v: &str) -> Result<(), String> {
         }
         "w.max" => {
             let m = match w.kind {
-                WidgetKind::Slider => int_in(v, -NUM, NUM)?,
+                WidgetKind::Slider | WidgetKind::SpinBox => int_in(v, -NUM, NUM)?,
                 WidgetKind::InputLong => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
                 WidgetKind::LogView => int_in(v, 1, LOG_MAX)?,
                 WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
                 _ => int_in(v, 1, NUM)?,
             };
-            if matches!(w.kind, WidgetKind::Slider | WidgetKind::InputLong) && m <= w.min {
+            if matches!(w.kind, WidgetKind::Slider | WidgetKind::SpinBox | WidgetKind::InputLong) && m <= w.min {
                 return Err(format!("Максимум должен быть больше минимума ({}).", w.min));
             }
             if w.kind == WidgetKind::DurationEdit && m < w.min {
@@ -423,7 +464,7 @@ fn set_widget_prop(w: &mut Widget, key: &str, v: &str) -> Result<(), String> {
         }
         "w.min" => {
             let m = match w.kind {
-                WidgetKind::Slider => int_in(v, -NUM, NUM)?,
+                WidgetKind::Slider | WidgetKind::SpinBox => int_in(v, -NUM, NUM)?,
                 WidgetKind::DurationEdit => int_in(v, 0, NUM)?,
                 _ => int_in(v, i32::MIN as i64, u32::MAX as i64)?,
             };

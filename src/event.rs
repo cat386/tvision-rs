@@ -393,6 +393,23 @@ pub mod cm {
     pub const DURATION_CHANGED: u16 = 74;
     /// Сессия PTY/ConPTY: доступны данные; Info::Id терминального виджета.
     pub const TERMINAL_OUTPUT: u16 = 75;
+    /// Монохромный селектор ([`crate::MonoColorSelector`]): байт атрибута
+    /// BIOS изменился (сообщение, [`Info::Progress`]: id и значение 0–255).
+    pub const MONO_COLOR_CHANGED: u16 = 76;
+    /// Мастер ([`crate::Wizard`]): сменилась страница (сообщение,
+    /// [`Info::Progress`]: id мастера и номер страницы с 0).
+    pub const WIZARD_PAGE_CHANGED: u16 = 77;
+    /// Мастер завершён кнопкой «Готово» (сообщение, [`Info::Id`] мастера).
+    pub const WIZARD_FINISHED: u16 = 78;
+    /// Сетка свойств ([`crate::PropertyGrid`]): изменилось значение
+    /// (`Info::Text { id, text }` — id сетки, text = имя свойства).
+    pub const PROPGRID_VALUE_CHANGED: u16 = 79;
+    /// Сетка свойств: активация строки (двойной щелчок / F2).
+    pub const PROPGRID_ACTIVATED: u16 = 80;
+    /// Счётчик ([`crate::SpinBox`]): новое значение (`Info::Progress`).
+    pub const SPINBOX_CHANGED: u16 = 81;
+    /// Оценка звёздами ([`crate::Rating`]): новое значение (`Info::Progress`).
+    pub const RATING_CHANGED: u16 = 85;
     /// Открыть палитру команд ([`crate::CommandPalette`]). Программа
     /// обрабатывает эту команду сама, если её не перехватил обработчик
     /// приложения: достаточно пункта меню или клавиши в строке состояния.

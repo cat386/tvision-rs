@@ -76,6 +76,7 @@ cargo run --example tabs         # вкладки TabView: диалог «Пар
 cargo run --example splitter     # разделители Splitter: части окна двигаются мышью и клавишами
 cargo run --example command_palette  # палитра команд: Ctrl+P, нечёткий поиск по меню, своя палитра
 cargo run --example gallery      # ползунок, дата, автодополнение, пароль, графики, крошки, уведомления, подсказки, таймеры, HexView, DiffView
+cargo run --example propgrid     # инспектор: PropertyGrid, Toolbar, SpinBox, мастер (урок 17)
 cargo run --example app_settings # стандартный диалог «Настройки», файл настроек рядом с программой
 cargo run --example markdown -- README.md  # просмотр Markdown (MarkdownViewer), F3 — открыть файл
 cargo run --example tvdemo  # порт tvdemo: калькулятор, календарь, пятнашки, ASCII, просмотр файлов...
@@ -132,6 +133,12 @@ cargo test                  # тесты на «невидимом» терми�
 | `TChDirDialog`, `TDirListBox`         | `ChDirDialog`, `DirListBox`                 |
 | `TOutlineViewer`, `TOutline`, `TNode` | `Outline`, `Node`                           |
 | `TColorDialog`, `TColorSelector`, `TColorDisplay`, `TColorGroup`, `TColorItem` | `ColorDialog`, `ColorSelector`, `ColorDisplay`, `ColorGroup`, `ColorItem` |
+| `TMonoSelector` | `MonoColorSelector`, `MonoColorDialog` |
+| — (расширение) | `Wizard`, `WizardDialog` — мастер по шагам (Назад / Далее / Готово) |
+| — (расширение) | `PropertyGrid` — инспектор «имя — значение»; `cm::PROPGRID_*` |
+| — (расширение) | `SpinBox` — счётчик ▲/▼; `cm::SPINBOX_CHANGED` |
+| — (расширение) | `Toolbar` — панель команд в одну строку |
+| — (расширение) | `Gauge`, `Rating` — индикатор уровня; оценка звёздами (`cm::RATING_CHANGED`) |
 | `THelpFile`, `THelpTopic`, `THelpViewer`, `THelpWindow` | `HelpFile`, `HelpTopic`, `HelpViewer`, `HelpWindow` |
 | утилита `tvhc`                        | пример `tvhc` (проверка + константы `HC_*`) |
 | `TMultiCheckBoxes`                    | `Cluster::multi_check_boxes`                |
@@ -235,7 +242,6 @@ settings.save(&path).ok();
 
 ## Чего ещё нет (следующие этапы)
 
-* `TMonoSelector` (выбор цвета в монохромном режиме);
 * `TStreamable` / ресурсы (сохранение объектов в поток);
 * кодировки, отличные от UTF-8, в редакторе (такой файл открывается с
   заменой непонятных байтов на `�`, но перезаписать его редактор не даст —

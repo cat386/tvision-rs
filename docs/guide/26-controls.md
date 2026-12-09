@@ -30,6 +30,12 @@
 [`Spinner`](#spinner--индикатор-занятости) ·
 [`HexView`](#hexview--шестнадцатеричный-просмотр) ·
 [`DiffView`](#diffview--сравнение-текстов) ·
+[`PropertyGrid`](#propertygrid--сетка-свойств) ·
+[`Wizard`](#wizard--мастер-по-шагам) ·
+[`SpinBox`](#spinbox--счётчик) ·
+[`Toolbar`](#toolbar--панель-команд) ·
+[`Gauge`](#gauge--индикатор-уровня) ·
+[`Rating`](#rating--оценка-звёздами) ·
 [окна сообщений](#окна-сообщений)
 
 ---
@@ -1060,7 +1066,114 @@ Ctrl+Home / Ctrl+End — начало и конец, F8 / Shift+F8 (или `n` /
 палитра `DIFF_VIEW_PALETTE`.
 
 Пример всех виджетов этой страницы ниже `CommandPalette`:
-`cargo run --example gallery`.
+`cargo run --example gallery`. Инспектор и синхронизация с моделью:
+`cargo run --example propgrid`.
+
+---
+
+## `PropertyGrid` — сетка свойств
+
+**Что это.** Две колонки «Свойство / Значение» для инспектора объектов
+(TV Studio, настройки виджета). Тип строки задаётся [`PropKind`].
+
+**Когда нужен.** Редактирование набора именованных полей без отдельного
+диалога на каждое поле.
+
+```rust
+use tvision::*;
+
+let mut g = PropertyGrid::new(Rect::new(1, 1, 50, 10));
+g.set_properties(vec![
+    Property::text("caption", "OK"),
+    Property::boolean("enabled", true),
+    Property::read_only("class", "Button"),
+]);
+```
+
+| Клавиша / мышь | Действие |
+|----------------|----------|
+| ↑ ↓ PgUp PgDn | строка |
+| F2 | правка (текст / перечисление) |
+| пробел | переключить `Bool` |
+| двойной щелчок по значению | как F2 |
+
+Сообщения: `cm::PROPGRID_VALUE_CHANGED`, `cm::PROPGRID_ACTIVATED`.
+
+**Реже:** `name_width`, палитра `PROPGRID_PALETTE`.
+
+---
+
+## `Wizard` — мастер по шагам
+
+**Что это.** [`Wizard`] внутри [`WizardDialog`]: кнопки «Назад», «Далее» /
+«Готово», заголовок «Шаг N из M».
+
+```rust
+let mut w = WizardDialog::new("Мастер", 48, 14);
+let p = w.add_step("~И~мя");
+w.page_mut(p).add(InputLine::new(Rect::new(1, 1, 30, 2), 40));
+let (cmd, _) = app.exec_dialog(w);
+```
+
+`cm::WIZARD_PAGE_CHANGED` (`Info::Progress` — номер страницы),
+`cm::WIZARD_FINISHED` при «Готово».
+
+---
+
+## `SpinBox` — счётчик
+
+**Что это.** Число и кнопки ▲/▼ на одной строке; аналог «спиннера» в
+формах Delphi/Qt.
+
+```rust
+let s = SpinBox::new(Rect::new(10, 2, 20, 3), 0, 10).with_value(5);
+```
+
+↑/↓ — шаг, PgUp/PgDn — страница, Home/End — края; `cm::SPINBOX_CHANGED`;
+данные `Value::Int`. В TVCreator — виджет **spinbox** (`min` / `max`).
+
+---
+
+## `Toolbar` — панель команд
+
+**Что это.** Горизонтальный ряд подписей-кнопок; Alt+горячая буква, ←/→
+при фокусе. Команда пункта уходит в очередь как у [`Button`].
+
+```rust
+Toolbar::new(Rect::new(0, 0, 50, 1)).with_items(vec![
+    ToolbarItem::new("~O~pen", CM_OPEN),
+    ToolbarItem::separator(),
+    ToolbarItem::new("~S~ave", CM_SAVE),
+]);
+```
+
+Палитра `TOOLBAR_PALETTE`. В дизайнер форм не входит — собирается в коде.
+
+---
+
+## `Gauge` — индикатор уровня
+
+Полоса `█`/`░` с процентами справа. Цвет заполнения по порогам
+`with_thresholds(70, 90)` (норма / предупреждение / критично). Не для
+хода задачи — см. [`ProgressBar`](#progressbar--полоса-выполнения).
+
+```rust
+Gauge::new(Rect::new(1, 1, 40, 2), 0, 100).with_value(82).with_thresholds(70, 90);
+```
+
+В TVCreator — **gauge**, свойство «Максимум». Данные `Value::Int`.
+
+---
+
+## `Rating` — оценка звёздами
+
+`★` / `☆`, подпись `3/5`. ←/→, цифры, щелчок. `cm::RATING_CHANGED`.
+
+```rust
+Rating::new(Rect::new(1, 1, 16, 2), 5).with_value(3);
+```
+
+TVCreator: **rating**, «Звёзд (max)» 1…10.
 
 ---
 

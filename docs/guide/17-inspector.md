@@ -1,0 +1,116 @@
+# 17. Инспектор: сетка свойств, панель и мастер
+
+Урок для сценариев **TV Studio** и похожих IDE: на экране есть объект
+(форма, виджет, документ), а справа или снизу — его свойства. В
+tvision-rs для этого добавлены расширения поверх классического Turbo
+Vision.
+
+**Программа урока:** `cargo run --example propgrid`
+
+См. также галерею: `cargo run --example gallery` (вкладка «Диалоги»).
+
+## `PropertyGrid` — сетка «имя — значение»
+
+Две колонки, прокрутка как в списке, F2 — правка строки, пробел на
+логическом свойстве переключает да/нет. Типы строк:
+
+| `PropKind` | Поведение |
+|------------|-----------|
+| `Text` | модальный ввод строки |
+| `Bool` | пробел переключает; в ячейке «Да»/«Нет» |
+| `Enum` | ввод индекса или выбора из списка вариантов |
+| `ReadOnly` | только просмотр |
+
+Сообщения владельцу:
+
+* `cm::PROPGRID_VALUE_CHANGED` — `Info::Text { id, text }`, `text` — имя свойства;
+* `cm::PROPGRID_ACTIVATED` — двойной щелчок по значению или F2.
+
+```rust
+use tvision::*;
+
+let mut grid = PropertyGrid::new(Rect::new(1, 1, 40, 12));
+grid.set_properties(vec![
+    Property::text("title", "Моя форма"),
+    Property::boolean("visible", true),
+    Property::enum_choice("align", &["Left", "Center", "Right"], 1),
+    Property::read_only("id", "button1"),
+]);
+```
+
+Методы `value("имя")` и `set_value("имя", "…")` удобны, когда модель
+живёт в коде приложения, а сетка — только отображение.
+
+## `SpinBox` — счётчик ▲/▼
+
+Компактная альтернатива ползунку для малых диапазонов (копии, размер
+шрифта). Данные — `Value::Int`, при изменении — `cm::SPINBOX_CHANGED`
+(`Info::Progress`).
+
+```rust
+let spin = SpinBox::new(Rect::new(10, 2, 18, 3), 1, 99).with_value(3).with_step(1, 10);
+```
+
+В TVCreator виджет называется **Счётчик (SpinBox)**; свойства `min` и
+`max` — как у ползунка.
+
+## `Toolbar` — панель команд
+
+Одна строка с пунктами `"~N~ew"`, разделитель `ToolbarItem::separator()`.
+Щелчок, Enter или Alt+буква посылают **команду пункта** через
+`post_command` (в `Info::Id` — id панели). Собирается в коде, не через
+`.tvui`.
+
+```rust
+let bar = Toolbar::new(Rect::new(0, 0, 60, 1)).with_items(vec![
+    ToolbarItem::new("~S~ave", CM_SAVE),
+    ToolbarItem::separator(),
+    ToolbarItem::disabled("Cut", CM_CUT),
+]);
+```
+
+## `Wizard` / `WizardDialog` — мастер по шагам
+
+В отличие от [`TabView`](26-controls.md#tabview--вкладки), шаги идут
+строго вперёд и назад; при «Далее» проверяется `Group::valid` на странице.
+
+```rust
+let mut w = WizardDialog::new("Установка", 52, 16);
+let p0 = w.add_step("~П~риветствие");
+w.page_mut(p0).add(StaticText::new(Rect::new(1, 1, 40, 3), "Шаг 1"));
+let (cmd, _) = app.exec_dialog(w);
+```
+
+Сообщения: `cm::WIZARD_PAGE_CHANGED`, `cm::WIZARD_FINISHED`.
+
+## `Gauge` и `Rating`
+
+**Gauge** — полоса уровня с порогами предупреждения (как «температура» CPU).
+Только отображение, данные `Value::Int`. **Rating** — звёзды 1…max,
+редактирование с клавиатуры и мыши; `cm::RATING_CHANGED`.
+
+См. вкладку «Графики» в `cargo run --example gallery`.
+
+## `MonoColorSelector`
+
+Порт `TMonoSelector`: сетка монохромных атрибутов BIOS и диалог
+`MonoColorDialog` — см. [`gallery`](../../examples/gallery.rs) и справку
+по цветовым диалогам.
+
+## Попробуйте
+
+1. Запустите `propgrid`, измените **title** в сетке и нажмите «Применить» на панели.
+2. Откройте мастер и сравните заголовок в сетке до и после.
+3. Добавьте своё свойство `read_only` с версией программы.
+4. В `cargo test --example propgrid` разберите headless-тесты.
+
+## Важно запомнить
+
+* Сетка свойств не хранит вашу модель — синхронизацию делаете вы
+  (`set_properties` / `apply_grid` / обработка сообщений).
+* `SpinBox` и `Slider` оба шлют прогресс-сообщения, но данные — целое
+  в допустимом диапазоне.
+* Панель инструментов — обычные команды приложения (100–255 или свои
+  константы), как у кнопок меню.
+
+Подробные таблицы методов — в [справочнике элементов](26-controls.md).

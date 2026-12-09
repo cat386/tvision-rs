@@ -115,6 +115,8 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
         }
         WidgetKind::Table => format!("Table::new(Rect::default(), Box::new(VecTableModel::new(&[{}], vec![])), None, None)", items()),
         WidgetKind::ProgressBar => format!("ProgressBar::new(Rect::default(), {})", w.max),
+        WidgetKind::Gauge => format!("Gauge::new(Rect::default(), 0, {})", w.max.max(1)),
+        WidgetKind::Rating => format!("Rating::new(Rect::default(), {})", w.max.clamp(1, 10)),
         WidgetKind::Line => format!(
             "Line::{}(Rect::default()){}{}",
             if w.vertical { "vertical" } else { "horizontal" },
@@ -122,6 +124,7 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
             if w.to_frame { ".to_frame()" } else { "" }
         ),
         WidgetKind::Slider => format!("Slider::new(Rect::default(), {}, {})", w.min, w.max),
+        WidgetKind::SpinBox => format!("SpinBox::new(Rect::default(), {}, {})", w.min, w.max),
         WidgetKind::InputLong => format!("InputLong::new(Rect::default(), {}, {}, {}, 0, {})", w.max_len, w.min, w.max, lit(&w.text)),
         WidgetKind::DatePicker => "DatePicker::new(Rect::default(), Date::today())".to_string(),
         WidgetKind::Calendar => "Calendar::new(Point::new(0, 0), Date::today())".to_string(),
@@ -148,6 +151,18 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
         WidgetKind::DurationEdit => {
             let (min, max) = duration_bounds(w.min, w.max);
             format!("DurationEdit::new(Rect::default(), parse_duration({}).unwrap_or_default()).with_range(std::time::Duration::from_secs({}), std::time::Duration::from_secs({}))", lit(&w.text), min, max)
+        }
+        WidgetKind::PropertyGrid => {
+            let props = w.items.iter().map(|n| format!("Property::text({}, \"\")", lit(n))).collect::<Vec<_>>().join(", ");
+            format!(
+                "{{\n            let mut g = PropertyGrid::new(Rect::default());\n            g.set_properties(vec![{}]);\n            g\n        }}",
+                props
+            )
+        }
+        WidgetKind::HexView => format!("HexView::new(Rect::default(), {}.as_bytes().to_vec(), None)", lit(&w.text)),
+        WidgetKind::DiffView => {
+            let new = w.items.first().map(String::as_str).unwrap_or("");
+            format!("DiffView::new(Rect::default(), {}, {}, None, None)", lit(&w.text), lit(new))
         }
     }
 }

@@ -31,6 +31,10 @@ pub struct WidgetsWindow {
     pub label_volume: ViewId,
     /// Ползунок.
     pub volume: ViewId,
+    /// Подпись «Копий:».
+    pub label_copies: ViewId,
+    /// Счётчик.
+    pub copies: ViewId,
     /// Подпись «Дата:».
     pub label_date: ViewId,
     /// Поле даты.
@@ -53,6 +57,10 @@ pub struct WidgetsWindow {
     pub load: ViewId,
     /// Столбчатая диаграмма.
     pub sales: ViewId,
+    /// Индикатор.
+    pub cpu: ViewId,
+    /// Оценка.
+    pub score: ViewId,
     /// Дерево.
     pub folders: ViewId,
     /// Структура.
@@ -63,6 +71,12 @@ pub struct WidgetsWindow {
     pub files: ViewId,
     /// Журнал.
     pub events: ViewId,
+    /// Сетка свойств.
+    pub props: ViewId,
+    /// HexView.
+    pub dump: ViewId,
+    /// Сравнение.
+    pub patch: ViewId,
     /// Кнопка «OK».
     pub ok: ViewId,
     /// Кнопка «Отмена».
@@ -76,6 +90,7 @@ impl WidgetsWindow {
         let city = w.add(InputLine::new(Rect::default(), 30));
         let count = w.add(InputLong::new(Rect::default(), 6, 1, 999, 0, "Количество"));
         let volume = w.add(Slider::new(Rect::default(), 0, 10));
+        let copies = w.add(SpinBox::new(Rect::default(), 1, 99));
         let date = w.add(DatePicker::new(Rect::default(), Date::today()));
         let time = w.add(TimePicker::new(Rect::default(), "12:34:56".parse().unwrap_or_default()));
         let duration = w.add(DurationEdit::new(Rect::default(), parse_duration("00:05:00").unwrap_or_default()).with_range(std::time::Duration::from_secs(0), std::time::Duration::from_secs(86400)));
@@ -86,11 +101,20 @@ impl WidgetsWindow {
         let busy = w.add(Spinner::new(Rect::default(), "Загрузка…"));
         let load = w.add(Sparkline::new(Rect::default()));
         let sales = w.add(BarChart::new(Rect::default()).with_bars(&[("Пн", 0.0), ("Вт", 0.0), ("Ср", 0.0)]));
+        let cpu = w.add(Gauge::new(Rect::default(), 0, 100));
+        let score = w.add(Rating::new(Rect::default(), 5));
         let folders = w.add(TreeView::new(Rect::default(), Vec::new(), None, None));
         let outline = w.add(Outline::new(Rect::default(), None, None, Vec::new()));
         let help = w.add(MarkdownViewer::new(Rect::default(), "# Справка\n\nТекст с **выделением**.", None));
         let files = w.add(TreeTable::new(Rect::default(), &["Имя", "Размер"], Vec::new(), None, None));
         let events = w.add(LogView::new(Rect::default(), None, None, 500, 65536));
+        let props = w.add({
+            let mut g = PropertyGrid::new(Rect::default());
+            g.set_properties(vec![Property::text("title", ""), Property::text("visible", "")]);
+            g
+        });
+        let dump = w.add(HexView::new(Rect::default(), "Hello".as_bytes().to_vec(), None));
+        let patch = w.add(DiffView::new(Rect::default(), "строка 1", "строка 2", None, None));
         let ok = w.add(Button::new(Rect::default(), "O~K~", cm::OK, bf::DEFAULT));
         let cancel = w.add(Button::new(Rect::default(), "Отмена", cm::CANCEL, bf::NORMAL));
         let label_city = w.add(Label::new(Rect::default(), "~Г~ород:", Some(city)));
@@ -98,6 +122,7 @@ impl WidgetsWindow {
         let city_history = w.add(History::new(Rect::default(), city, 3));
         let label_count = w.add(Label::new(Rect::default(), "~К~оличество:", Some(count)));
         let label_volume = w.add(Label::new(Rect::default(), "Гр~о~мкость:", Some(volume)));
+        let label_copies = w.add(Label::new(Rect::default(), "~К~опий:", Some(copies)));
         let label_date = w.add(Label::new(Rect::default(), "~Д~ата:", Some(date)));
         let hbox1 = HBox::new()
             .spacing(0)
@@ -108,6 +133,7 @@ impl WidgetsWindow {
             .row(label_city, hbox1)
             .row(label_count, count)
             .row(label_volume, volume)
+            .row(label_copies, copies)
             .row(label_date, date)
             .row(time, duration);
         let vbox1 = VBox::new()
@@ -122,6 +148,10 @@ impl WidgetsWindow {
             .add(item(files).stretch(1).min_width(16).min_height(5))
             .add(item(events).stretch(1).min_width(16).min_height(5));
         let hbox4 = HBox::new()
+            .add(item(props).stretch(1).min_width(16).min_height(5))
+            .add(item(dump).stretch(1).min_width(16).min_height(5))
+            .add(item(patch).stretch(1).min_width(16).min_height(5));
+        let hbox5 = HBox::new()
             .stretch(1)
             .add(ok)
             .add(cancel);
@@ -130,18 +160,21 @@ impl WidgetsWindow {
             .add(busy)
             .add(load)
             .add(sales)
+            .add(cpu)
+            .add(score)
             .add(item(hbox2).stretch(1))
             .add(item(help).stretch(1).min_width(20).min_height(5))
             .add(item(hbox3).stretch(1))
-            .add(hbox4);
-        let hbox5 = HBox::new()
+            .add(item(hbox4).stretch(1))
+            .add(hbox5);
+        let hbox6 = HBox::new()
             .spacing(2)
             .margins(1, 1, 1, 1)
             .add(item(vbox1).stretch(1))
             .add(item(vbox2).stretch(1));
-        w.set_layout(hbox5);
+        w.set_layout(hbox6);
         w.adjust_size();
         w.select(city);
-        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_date, date, time, duration, rights, notes, calendar, path, busy, load, sales, folders, outline, help, files, events, ok, cancel })
+        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_copies, copies, label_date, date, time, duration, rights, notes, calendar, path, busy, load, sales, cpu, score, folders, outline, help, files, events, props, dump, patch, ok, cancel })
     }
 }

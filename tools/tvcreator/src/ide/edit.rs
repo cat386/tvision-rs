@@ -2,6 +2,8 @@
 
 use super::*;
 
+use crate::props::grid_value_for_doc;
+
 impl Ide {
     // ---------- правка ----------
 
@@ -112,6 +114,19 @@ impl Ide {
                 self.doc = before;
                 Err(e)
             }
+        }
+    }
+
+    /// Применить значение из [`PropertyGrid`] (пробел на флажке, F2, диалог).
+    pub fn apply_grid_prop(&mut self, app: &mut Program, label: &str) {
+        let row = props(&self.doc, &self.sel).into_iter().find(|p| p.label == label);
+        let Some(meta) = row else { return };
+        let Some(ed) = app.find::<PropEditor>(self.ids.3) else { return };
+        let Some(gp) = ed.grid().properties().iter().find(|p| p.name == label) else { return };
+        let value = grid_value_for_doc(&meta.kind, gp);
+        if let Err(e) = self.apply_prop(app, meta.key, &value) {
+            self.error(app, &e);
+            self.refresh_selection(app);
         }
     }
 

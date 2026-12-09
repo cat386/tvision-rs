@@ -57,6 +57,8 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
         }
         WidgetKind::Table => Box::new(Table::new(r, Box::new(VecTableModel::new(&items, vec![])), None, None)),
         WidgetKind::ProgressBar => Box::new(ProgressBar::new(r, w.max)),
+        WidgetKind::Gauge => Box::new(Gauge::new(r, 0, w.max.max(1))),
+        WidgetKind::Rating => Box::new(Rating::new(r, w.max.clamp(1, 10) as u8)),
         WidgetKind::Line => {
             let mut l = if w.vertical { Line::vertical(r) } else { Line::horizontal(r) };
             if w.double {
@@ -66,6 +68,7 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
             Box::new(l)
         }
         WidgetKind::Slider => Box::new(Slider::new(r, w.min, w.max)),
+        WidgetKind::SpinBox => Box::new(SpinBox::new(r, w.min, w.max)),
         WidgetKind::InputLong => Box::new(InputLong::new(r, w.max_len, w.min, w.max, 0, &w.text)),
         WidgetKind::DatePicker => Box::new(DatePicker::new(r, Date::today())),
         WidgetKind::Calendar => Box::new(Calendar::new(Point::new(0, 0), Date::today())),
@@ -96,6 +99,18 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
                 DurationEdit::new(r, parse_duration(&w.text).unwrap_or_default())
                     .with_range(std::time::Duration::from_secs(min as u64), std::time::Duration::from_secs(max as u64)),
             )
+        }
+        WidgetKind::PropertyGrid => {
+            let mut g = PropertyGrid::new(r);
+            let props = w.items.iter().map(|name| Property::text(name, "")).collect();
+            g.set_properties(props);
+            Box::new(g)
+        }
+        WidgetKind::HexView => Box::new(HexView::new(r, w.text.as_bytes().to_vec(), None)),
+        WidgetKind::DiffView => {
+            let old = w.text.as_str();
+            let new = w.items.first().map(String::as_str).unwrap_or("");
+            Box::new(DiffView::new(r, old, new, None, None))
         }
     }
 }

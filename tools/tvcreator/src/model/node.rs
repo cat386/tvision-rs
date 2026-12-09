@@ -59,6 +59,9 @@ impl Widget {
             WidgetKind::TreeTable => ("", vec!["Имя", "Размер"]),
             WidgetKind::TimePicker => ("12:00:00", vec![]),
             WidgetKind::DurationEdit => ("00:05:00", vec![]),
+            WidgetKind::PropertyGrid => ("", vec!["title", "visible"]),
+            WidgetKind::HexView => ("Hello", vec![]),
+            WidgetKind::DiffView => ("строка 1", vec!["строка 2"]),
             _ => ("", vec![]),
         };
         Widget {
@@ -182,6 +185,9 @@ impl Node {
                 | WidgetKind::Markdown
                 | WidgetKind::TreeTable
                 | WidgetKind::LogView
+                | WidgetKind::PropertyGrid
+                | WidgetKind::HexView
+                | WidgetKind::DiffView
         ) {
             item.min_w = Some(20);
             item.min_h = Some(5);

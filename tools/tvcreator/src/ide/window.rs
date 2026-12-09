@@ -2,6 +2,62 @@
 
 use super::*;
 
+use crate::props::props_to_grid;
+
+/// Редактор свойств формы на базе [`PropertyGrid`].
+pub struct PropEditor {
+    grid: PropertyGrid,
+}
+
+impl PropEditor {
+    pub fn new(bounds: Rect) -> Self {
+        PropEditor { grid: PropertyGrid::new(bounds) }
+    }
+
+    pub fn grid(&self) -> &PropertyGrid {
+        &self.grid
+    }
+
+    pub fn set_rows(&mut self, list: &[crate::props::Prop]) {
+        self.grid.set_properties(props_to_grid(list));
+    }
+}
+
+impl View for PropEditor {
+    tvision::impl_view_basics_field!(grid);
+
+    fn draw(&self, dc: &mut DrawCtx) {
+        self.grid.draw(dc);
+    }
+
+    fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        if let Some(m) = ev.broadcast() {
+            if m.command == cm::PROPGRID_VALUE_CHANGED {
+                if let Info::Text { id, text } = &m.info {
+                    if *id == self.grid.vs.id {
+                        ctx.post_command(CM_PROP_GRID_CHANGED, Info::Str(text.clone()));
+                        ev.clear();
+                        return;
+                    }
+                }
+            }
+        }
+        self.grid.handle_event(ev, ctx);
+    }
+
+    fn exec_result(&mut self, tag: u16, command: u16, view: Box<dyn View>, ctx: &mut Ctx) {
+        self.grid.exec_result(tag, command, view, ctx);
+    }
+
+    fn change_bounds(&mut self, bounds: Rect) {
+        self.grid.change_bounds(bounds);
+    }
+
+    fn palette(&self) -> &'static [u8] {
+        PROPGRID_PALETTE
+    }
+}
+
 /// Пункты палитры: раскладки, распорки, виджеты.
 pub fn palette_items() -> Vec<String> {
     let mut v: Vec<String> = vec![
@@ -90,11 +146,7 @@ impl MainWindow {
         let h3 = win.add(StaticText::new(Rect::default(), "Форма"));
         let canvas = win.add(Canvas::new());
         let h4 = win.add(StaticText::new(Rect::default(), "Свойства"));
-        let table = Table::new(Rect::default(), Box::new(VecTableModel::new(&["Свойство", "Значение"], vec![])), None, None)
-            .with_columns(vec![TableColumn::new(30), TableColumn::new(40)])
-            .selection(SelectionMode::Row);
-
-        let props = win.add(table);
+        let props = win.add(PropEditor::new(Rect::default()));
         // Само окно — тоже раскладкой: левая колонка, холст, свойства 1 : 3 : 2.
 
         let line_left = win.add(Line::vertical(Rect::default()).to_frame());
