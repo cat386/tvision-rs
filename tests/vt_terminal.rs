@@ -98,3 +98,30 @@ fn keyboard_encodes_control_alt_and_application_arrows() {
     assert_eq!(encode_key(KeyEvent::new(Key::Char('я'), Mods { alt: true, ..Mods::default() }), false), "\x1bя".as_bytes());
     assert_eq!(encode_key(KeyEvent::new(Key::Tab, Mods::default()), false), b"\t");
 }
+
+#[test]
+fn csi_buffer_and_cluster_scratch_do_not_leak_between_sequences() {
+    // Параметры CSI копятся в переиспользуемом буфере: следующая
+    // последовательность не должна видеть хвост предыдущей.
+    let mut terminal = TerminalScreen::new(Point::new(20, 3), 0).unwrap();
+    terminal.feed(b"\x1b[1;3;38;5;200mA\x1b[mB\x1b[3;5HC");
+    let a = terminal.screen().get(0, 0).attr;
+    let b = terminal.screen().get(1, 0).attr;
+    assert_ne!(a & BOLD, 0);
+    assert_ne!(a & ITALIC, 0);
+    assert_eq!(b & (BOLD | ITALIC), 0);
+    assert_eq!(terminal.screen().get(4, 2).ch, 'C');
+    // Больше 32 параметров: лишние отбрасываются, как раньше.
+    let mut many = b"\x1b[".to_vec();
+    for _ in 0..40 {
+        many.extend_from_slice(b"0;");
+    }
+    many.extend_from_slice(b"1mD");
+    terminal.feed(&many);
+    assert_eq!(terminal.screen().get(5, 2).ch, 'D');
+    assert_eq!(terminal.screen().get(5, 2).attr & BOLD, 0);
+    // Черновик графемы: две составные графемы подряд не смешиваются.
+    terminal.feed("\x1b[1;1He\u{301}\u{302}x\u{301}".as_bytes());
+    assert_eq!(terminal.screen().get(0, 0).grapheme.as_deref(), Some("e\u{301}\u{302}"));
+    assert_eq!(terminal.screen().get(1, 0).grapheme.as_deref(), Some("x\u{301}"));
+}

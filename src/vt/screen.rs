@@ -42,6 +42,9 @@ pub struct TerminalScreen {
     pub(super) g1: bool,
     shift: bool,
     replies: Vec<Vec<u8>>,
+    /// Черновик для продолжения графемы: переиспользуется, чтобы не
+    /// выделять новую строку на каждый комбинирующий символ.
+    cluster: String,
 }
 
 impl TerminalScreen {
@@ -75,6 +78,7 @@ impl TerminalScreen {
             g1: false,
             shift: false,
             replies: Vec::new(),
+            cluster: String::new(),
         })
     }
     pub fn screen(&self) -> &ScreenBuffer {
@@ -311,11 +315,19 @@ impl TerminalScreen {
                 if len + c.len_utf8() > 4096 {
                     return;
                 }
-                let mut text = old.grapheme.as_deref().map(str::to_owned).unwrap_or_else(|| old.ch.to_string());
+                let mut text = std::mem::take(&mut self.cluster);
+                text.clear();
+                match old.grapheme.as_deref() {
+                    Some(g) => text.push_str(g),
+                    None => text.push(old.ch),
+                }
                 text.push(c);
-                self.erase(p.y as usize, p.x as usize, p.x as usize + old.width().max(1));
+                let attr = old.attr;
+                let width = old.width().max(1);
+                self.erase(p.y as usize, p.x as usize, p.x as usize + width);
                 self.position(p.x as usize, p.y as usize);
-                self.put_cluster(&text, old.attr);
+                self.put_cluster(&text, attr);
+                self.cluster = text;
                 return;
             }
         }
