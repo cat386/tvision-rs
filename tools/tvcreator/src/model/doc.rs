@@ -162,40 +162,7 @@ impl FormDoc {
     /// Проблемы формы, из-за которых код не соберётся или поведёт себя
     /// странно: повторяющиеся имена, подписи без цели…
     pub fn problems(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        if !is_type_name(&self.name) {
-            out.push(format!("Имя формы «{}» должно быть именем типа Rust: латиница, с заглавной буквы.", self.name));
-        }
-        let ws = self.widgets();
-        for (i, w) in ws.iter().enumerate() {
-            if !is_ident(&w.name) {
-                out.push(format!("Имя «{}» не годится для переменной Rust.", w.name));
-            }
-            if ws[..i].iter().any(|x| x.name == w.name) {
-                out.push(format!("Имя «{}» встречается дважды.", w.name));
-            }
-            if w.kind == WidgetKind::Label && !w.link.is_empty() && !ws.iter().any(|x| x.name == w.link && w.kind.can_link_to(x.kind)) {
-                out.push(format!("Подпись «{}» ссылается на несуществующий виджет «{}».", w.name, w.link));
-            }
-            if matches!(w.kind, WidgetKind::Combo | WidgetKind::History) && !ws.iter().any(|x| x.name == w.link && w.kind.can_link_to(x.kind)) {
-                out.push(format!("«{}» не связан со строкой ввода (свойство «Строка ввода»).", w.name));
-            }
-            if w.kind == WidgetKind::MultiCheckBoxes {
-                if let Err(e) = check_states(w.items.len(), &w.states) {
-                    out.push(format!("«{}»: {}", w.name, e));
-                }
-            }
-            if w.kind == WidgetKind::Button && command_value(self, &w.command).is_none() {
-                out.push(format!("Кнопка «{}»: команда «{}» — нужна OK, CANCEL, YES, NO, CLOSE, HELP или своя CM_ИМЯ.", w.name, w.command));
-            }
-            if w.kind == WidgetKind::TimePicker && !valid_time(&w.text) {
-                out.push(format!("«{}»: нужно время ЧЧ:ММ:СС от 00:00:00 до 23:59:59.", w.name));
-            }
-            if w.kind == WidgetKind::DurationEdit && !(w.min >= 0 && w.max >= w.min && valid_duration(&w.text, w.min as u64, w.max as u64)) {
-                out.push(format!("«{}»: нужна длительность ЧЧ:ММ:СС в заданном диапазоне.", w.name));
-            }
-        }
-        out
+        self.issues().into_iter().map(|p| p.message).collect()
     }
 
     // ---------- файл ----------

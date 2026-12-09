@@ -91,6 +91,7 @@ impl PropertyGrid {
         self.cancel_text_edit();
         self.props = props;
         let row = selected.and_then(|name| self.props.iter().position(|p| p.name == name)).unwrap_or(0);
+        self.row = row;
         self.top = self.top.min(row);
         self.move_row(row);
     }
@@ -252,7 +253,14 @@ impl PropertyGrid {
 
     fn paste_text(&mut self, text: &str) {
         let remaining = TEXT_LIMIT.saturating_sub(self.text_edit_buf.chars().count());
-        let text: String = text.chars().filter(|c| !c.is_control()).take(remaining).collect();
+        let cleaned: String = text.chars().filter(|c| !c.is_control()).collect();
+        let mut count = 0;
+        let text: String = crate::text::graphemes(&cleaned)
+            .take_while(|g| {
+                count += g.chars().count();
+                count <= remaining
+            })
+            .collect();
         let byte = self.text_edit_buf.char_indices().nth(self.text_edit_cursor).map_or(self.text_edit_buf.len(), |(i, _)| i);
         self.text_edit_buf.insert_str(byte, &text);
         self.text_edit_cursor =
@@ -565,6 +573,19 @@ mod tests {
         g.handle_event(&mut Event::Paste("е\u{301}👩🏽‍💻".into()), &mut ctx);
         assert!(g.valid(cm::VALID, &mut ctx));
         assert_eq!(g.value("a"), Some("е\u{301}👩🏽‍💻"));
+    }
+
+    #[test]
+    fn paste_limit_does_not_split_grapheme_and_empty_refresh_resets_row() {
+        let mut g = PropertyGrid::new(Rect::new(0, 0, 40, 4));
+        g.set_properties(vec![Property::text("a", ""), Property::text("b", "")]);
+        g.move_row(1);
+        g.set_properties(vec![]);
+        assert_eq!(g.current_row(), 0);
+        g.text_edit_buf = "x".repeat(TEXT_LIMIT - 1);
+        g.text_edit_cursor = TEXT_LIMIT - 1;
+        g.paste_text("е\u{301}");
+        assert_eq!(g.text_edit_buf.chars().count(), TEXT_LIMIT - 1);
     }
 
     #[test]

@@ -9,6 +9,7 @@
 //! * `handler` — команды и синхронизация частей окна;
 //! * `menu` — меню и строка состояния.
 
+mod diagnostics;
 mod dialogs;
 mod edit;
 mod files;
@@ -94,6 +95,7 @@ pub const CM_COPY_NODE: u16 = 220;
 pub const CM_PASTE_NODE: u16 = 221;
 pub const CM_DUPLICATE: u16 = 222;
 pub const CM_MOVE_NODE: u16 = 223;
+pub(super) const CM_REVERT_PROPERTY: u16 = 224;
 
 // ----------------------------------------------------------------------
 // Среда

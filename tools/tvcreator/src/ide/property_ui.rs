@@ -11,8 +11,8 @@ impl Ide {
     }
 
     pub(super) fn apply_list_lines(&mut self, app: &mut Program, text: &str) -> Result<(), String> {
-        let items: Vec<_> = text.lines().map(|line| line.trim_end_matches('\r').to_string()).collect();
-        if items.is_empty() {
+        let items: Vec<_> = text.split('\n').map(|line| line.strip_suffix('\r').unwrap_or(line).to_string()).collect();
+        if text.is_empty() {
             return Err("Нужен хотя бы один пункт.".into());
         }
         let Sel::Node(path) = &self.sel else { return Err("Выберите виджет".into()) };

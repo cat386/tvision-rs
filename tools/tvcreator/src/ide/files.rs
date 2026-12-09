@@ -90,7 +90,7 @@ impl Ide {
         }
         let problems = self.doc.problems();
         if !problems.is_empty() {
-            self.error(app, &format!("Код не сгенерирован:\n{}", problems.join("\n")));
+            self.show_problems(app);
             return None;
         }
         if self.path.is_none() && !self.save_as(app) {

@@ -72,7 +72,7 @@ impl AppHandler for Ide {
                 if let Some(i) = app.find::<MainWindow>(self.window).and_then(|w| w.palette_selection()) { self.add(app, i); }
             }
             CM_FILTER => {
-                if let Some(w) = app.find::<MainWindow>(self.window) { let filter = w.filter; app.focus(filter); }
+                if let Some(w) = app.find_mut::<MainWindow>(self.window) { let filter = w.reveal_filter(); app.focus(filter); }
             }
             CM_DELETE => self.delete(app),
             CM_COPY_NODE => self.copy_node(app),
@@ -88,6 +88,7 @@ impl AppHandler for Ide {
             CM_UNDO => self.undo(app),
             CM_REDO => self.redo(app),
             CM_PROP_EDIT => self.edit_prop(app),
+            CM_REVERT_PROPERTY => self.refresh_selection(app),
             CM_PROP_GRID_CHANGED => {
                 if let Event::Command(m) = &*ev {
                     if let Info::Str(label) = &m.info {
@@ -108,12 +109,7 @@ impl AppHandler for Ide {
             }
             CM_CODE => self.show_code(app),
             CM_CHECK => {
-                let p = self.doc.problems();
-                if p.is_empty() {
-                    self.info(app, "\x03Ошибок нет: код соберётся.");
-                } else {
-                    self.error(app, &p.join("\n"));
-                }
+                self.show_problems(app);
             }
             CM_THEME_CHOOSE => {
                 let list: Vec<Theme> = self.themes.iter().map(|e| e.theme.clone()).collect();

@@ -105,6 +105,9 @@ fn invalid_inline_property_prevents_save_without_losing_input() {
     assert!(!ide.save(&mut app));
     assert_eq!(ide.doc.name, "Form1");
     assert_eq!(app.find::<PropEditor>(ide.ids.3).unwrap().grid().value("Имя типа"), Some("Form1!"));
+    app.handle(Event::KeyDown(KeyEvent::new(Key::Esc, Mods::NONE)), Some(&mut ide));
+    app.pump(&mut ide);
+    assert_eq!(app.find::<PropEditor>(ide.ids.3).unwrap().grid().value("Имя типа"), Some("Form1"));
     std::fs::remove_file(path).unwrap();
 }
 
@@ -227,8 +230,8 @@ fn list_editor_preserves_semicolons_and_undo() {
     let (mut app, mut ide) = ide_with(&[]);
     ide.add(&mut app, pal(WidgetKind::ListBox));
     let before = ide.doc.clone();
-    ide.apply_list_lines(&mut app, "A; B\nе\u{301}👩🏽‍💻").unwrap();
-    assert_eq!(ide.doc.widgets()[0].items, ["A; B", "е\u{301}👩🏽‍💻"]);
+    ide.apply_list_lines(&mut app, "A; B\nе\u{301}👩🏽‍💻\n").unwrap();
+    assert_eq!(ide.doc.widgets()[0].items, ["A; B", "е\u{301}👩🏽‍💻", ""]);
     assert_eq!(FormDoc::parse(&ide.doc.to_text()).unwrap(), ide.doc);
     ide.undo(&mut app);
     assert_eq!(ide.doc, before);
@@ -256,6 +259,56 @@ fn duplicate_and_paste_keep_links_and_undo_whole_operation() {
     ide.paste_node(&mut app);
     assert_eq!(ide.doc.root.children.len(), 1);
     assert!(ide.doc.problems().is_empty());
+}
+
+#[test]
+fn diagnostic_navigation_selects_exact_property() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, pal(WidgetKind::Combo));
+    let issue = ide.doc.issues().remove(0);
+    ide.sel = Sel::Form;
+    ide.refresh_selection(&mut app);
+    ide.goto_problem(&mut app, &issue);
+    assert_eq!(ide.sel, Sel::Node(vec![0]));
+    let editor = app.find::<PropEditor>(ide.ids.3).unwrap();
+    assert_eq!(editor.grid().properties()[editor.grid().current_row()].name, "Строка ввода (имя)");
+}
+
+#[test]
+fn idle_updates_canvas_scrollbars_after_document_change() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.apply_prop(&mut app, "form.auto_size", "нет").unwrap();
+    ide.apply_prop(&mut app, "form.width", "200").unwrap();
+    ide.apply_prop(&mut app, "form.height", "80").unwrap();
+    ide.idle(&mut app);
+    let c = app.find::<Canvas>(ide.ids.2).unwrap();
+    let expected = (c.scroller.limit.x - c.vs.size.x).max(0);
+    assert_eq!(app.find::<ScrollBar>(c.scroller.h_scroll.unwrap()).unwrap().max, expected);
+}
+
+#[test]
+fn narrow_window_does_not_add_from_hidden_palette() {
+    let mut backend = HeadlessBackend::new(60, 25);
+    backend.push_key(kb::ENTER);
+    let mut app = Program::new(Box::new(backend), Some(menu()), Some(status()));
+    let mut ide = Ide::new(&mut app, FormDoc::new("T"), None);
+    app.pump(&mut ide);
+    assert!(ide.doc.root.children.is_empty());
+}
+
+#[test]
+fn invalid_input_blocks_selection_without_changing_canvas_highlight() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.add(&mut app, pal(WidgetKind::InputLine));
+    app.focus(ide.ids.3);
+    app.handle(Event::KeyDown(KeyEvent::new(Key::Char('!'), Mods::NONE)), Some(&mut ide));
+    let c = app.find_mut::<Canvas>(ide.ids.2).unwrap();
+    c.picked = Some(Sel::Form);
+    c.selected = Sel::Form;
+    ide.idle(&mut app);
+    assert_eq!(ide.sel, Sel::Node(vec![0]));
+    assert_eq!(app.find::<Canvas>(ide.ids.2).unwrap().selected, ide.sel);
+    assert_eq!(app.find::<PropEditor>(ide.ids.3).unwrap().grid().value("Имя"), Some("input1!"));
 }
 
 #[test]

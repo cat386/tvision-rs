@@ -22,6 +22,16 @@ impl Ide {
         for (key, value) in changes {
             if let Err(e) = self.apply_prop(app, key, &value) {
                 self.error(app, &e);
+                if let Some(w) = app.find_mut::<MainWindow>(self.window) {
+                    w.reveal_properties();
+                }
+                if let Some(c) = app.find_mut::<Canvas>(self.ids.2) {
+                    c.selected = self.sel.clone();
+                }
+                if let Some(t) = app.find_mut::<TreeView>(self.ids.1) {
+                    t.select_path(&sel_to_tree(&self.sel));
+                    self.last_tree = t.cursor_path().map(|p| p.to_vec());
+                }
                 app.focus(self.ids.3);
                 return false;
             }

@@ -46,7 +46,9 @@ mod kinds;
 mod names;
 mod node;
 mod operations;
+mod validation;
 mod values;
+pub(crate) use validation::FormProblem;
 pub(crate) use values::{duration_bounds, valid_duration, valid_time};
 #[cfg(test)]
 mod tests;

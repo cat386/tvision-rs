@@ -39,6 +39,18 @@ impl PropEditor {
         }
         self.grid.set_properties(rows);
     }
+
+    pub(super) fn select_property(&mut self, label: &str) {
+        let Some(row) = self.grid.properties().iter().position(|p| p.name == label) else { return };
+        let focused = self.grid.vs.state & sf::FOCUSED;
+        self.grid.vs.state |= sf::FOCUSED;
+        let mut ctx = Ctx::new();
+        self.grid.handle_event(&mut Event::KeyDown(KeyEvent::new(Key::Home, Mods::CTRL)), &mut ctx);
+        for _ in 0..row {
+            self.grid.handle_event(&mut Event::KeyDown(KeyEvent::new(Key::Down, Mods::NONE)), &mut ctx);
+        }
+        self.grid.vs.state = (self.grid.vs.state & !sf::FOCUSED) | focused;
+    }
 }
 
 impl View for PropEditor {
@@ -54,6 +66,11 @@ impl View for PropEditor {
     }
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        if self.grid.vs.is_focused() && matches!(ev, Event::KeyDown(k) if k.key == Key::Esc && k.mods == Mods::NONE) {
+            ctx.post_command(CM_REVERT_PROPERTY, Info::None);
+            ev.clear();
+            return;
+        }
         if let Some(m) = ev.broadcast() {
             if m.command == cm::PROPGRID_VALUE_CHANGED {
                 if let Info::Text { id, text } = &m.info {
@@ -153,6 +170,8 @@ pub struct MainWindow {
     category_combo: ViewId,
     palette_map: Vec<usize>,
     palette_query: (String, String),
+    force_properties: bool,
+    force_palette: bool,
 }
 
 /// Заголовки и линии главного окна.
@@ -227,9 +246,15 @@ impl MainWindow {
             category_combo,
             palette_map: (0..palette_items().len()).collect(),
             palette_query: (String::new(), "Все".into()),
+            force_properties: false,
+            force_palette: false,
         };
         mw.relayout(1, 2);
-        mw.win.select(palette);
+        if mw.win.group.child(palette).is_some_and(|v| v.vs().is_visible()) {
+            mw.win.select(palette);
+        } else {
+            mw.win.select(canvas);
+        }
         mw
     }
 
@@ -238,8 +263,8 @@ impl MainWindow {
     fn relayout(&mut self, top: u16, bottom: u16) {
         let p = self.parts;
         let width = (self.win.group.vs.size.x - 2).max(1);
-        let left = self.show_left && width >= 70;
-        let right = self.show_props && width >= 70;
+        let left = self.show_left && (width >= 70 || self.force_palette);
+        let right = self.show_props && (width >= 70 || self.force_properties);
         for (ids, visible) in [
             (vec![p.h_palette, self.category, self.category_combo, self.filter, self.palette, self.splitter, p.h_tree, self.tree, p.line_left], left),
             (vec![p.h_props, self.props, p.line_right], right),
@@ -285,6 +310,9 @@ impl MainWindow {
                 .add(item(VBox::new().add(p.h_props).add(item(self.props).stretch(1).min_height(1))).fixed_width(self.pane_right.min(cap)));
         }
         self.win.set_layout(row);
+        if self.current_id().and_then(|id| self.win.group.child(id)).is_some_and(|v| !v.vs().is_visible()) {
+            self.win.select(self.canvas);
+        }
         self.layout_width = self.win.group.vs.size.x;
         self.split_seen = (self.split_pos(), self.win.group.vs.size.y);
     }
@@ -342,6 +370,8 @@ impl MainWindow {
     }
 
     pub(super) fn toggle_panel(&mut self, left: bool) {
+        self.force_properties = false;
+        self.force_palette = false;
         if left {
             self.show_left = !self.show_left;
         } else {
@@ -350,6 +380,21 @@ impl MainWindow {
         let (top, bottom) = (self.height_of(self.palette), self.height_of(self.tree));
         self.relayout(top.max(1) as u16, bottom.max(1) as u16);
         self.win.select(self.canvas);
+    }
+
+    pub(super) fn reveal_properties(&mut self) {
+        self.show_props = true;
+        self.force_properties = true;
+        let (top, bottom) = (self.height_of(self.palette), self.height_of(self.tree));
+        self.relayout(top.max(1) as u16, bottom.max(1) as u16);
+    }
+
+    pub(super) fn reveal_filter(&mut self) -> ViewId {
+        self.show_left = true;
+        self.force_palette = true;
+        let (top, bottom) = (self.height_of(self.palette), self.height_of(self.tree));
+        self.relayout(top.max(1) as u16, bottom.max(1) as u16);
+        self.filter
     }
 
     /// Положение разделителя (y в окне).

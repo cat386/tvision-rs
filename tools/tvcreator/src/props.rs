@@ -71,7 +71,7 @@ fn opt(v: Option<i32>) -> String {
     v.map(|x| x.to_string()).unwrap_or_default()
 }
 
-/// Строки для панели [`PropertyGrid`] в среде.
+/// Строки для панели [`PropertyGrid`](tvision::PropertyGrid) в среде.
 pub fn props_to_grid(list: &[Prop]) -> Vec<Property> {
     list.iter()
         .map(|p| match &p.kind {

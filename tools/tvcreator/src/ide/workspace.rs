@@ -35,10 +35,14 @@ impl Ide {
         }
         let Some(c) = app.find_mut::<Canvas>(self.ids.2) else { return };
         c.scroll_limit();
-        let (size, mut scroller) = (c.vs.size, c.scroller.clone());
-        scroller.sync(size, &mut app.ctx);
-        if let Some(c) = app.find_mut::<Canvas>(self.ids.2) {
-            c.scroller = scroller;
+        let (size, scroller) = (c.vs.size, c.scroller.clone());
+        for (id, value, max, page) in [
+            (scroller.h_scroll, scroller.delta.x, (scroller.limit.x - size.x).max(0), (size.x / 2).max(1)),
+            (scroller.v_scroll, scroller.delta.y, (scroller.limit.y - size.y).max(0), (size.y - 1).max(1)),
+        ] {
+            if let Some(bar) = id.and_then(|id| app.find_mut::<ScrollBar>(id)) {
+                bar.set_params(value, 0, max, page, 1);
+            }
         }
     }
 }

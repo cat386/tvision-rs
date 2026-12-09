@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn diagnostics_identify_node_and_property_without_changing_messages() {
+    let mut doc = FormDoc::new("T");
+    doc.insert(&[], Node::widget(Widget::new(WidgetKind::Combo, "combo")));
+    let issues = doc.issues();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0].path, Some(vec![0]));
+    assert_eq!(issues[0].key, "w.link");
+    assert_eq!(doc.problems(), issues.iter().map(|p| p.message.clone()).collect::<Vec<_>>());
+}
+
+#[test]
 fn pasted_subtree_renames_internal_links_and_moves_without_cycles() {
     let mut doc = FormDoc::new("T");
     let group = doc.insert(&[], Node::layout(LayoutKind::VBox));
