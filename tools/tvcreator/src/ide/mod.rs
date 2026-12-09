@@ -253,7 +253,8 @@ impl Ide {
             c.selected = self.sel.clone();
         }
         let list = props(&self.doc, &self.sel);
-        if let Some(ed) = app.find_mut::<PropEditor>(props_id) {
+        let Some(mw) = app.find_mut::<MainWindow>(self.window) else { return };
+        if let Some(ed) = mw.win.group.find_mut::<PropEditor>(props_id) {
             ed.set_rows(&list);
         }
     }

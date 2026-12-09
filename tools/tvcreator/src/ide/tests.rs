@@ -38,6 +38,25 @@ fn screen_has_all_panes() {
 }
 
 #[test]
+fn property_editor_shows_props() {
+    use crate::props::props;
+    let (mut app, ide) = ide_with(&[]);
+    let list = props(&ide.doc, &ide.sel);
+    assert!(!list.is_empty());
+    let ed = app.find::<PropEditor>(ide.ids.3).expect("PropEditor");
+    assert_eq!(ed.grid().properties().len(), list.len(), "сетка свойств не заполнена");
+    app.redraw();
+    let first = &list[0];
+    let s = app.screen_text();
+    assert!(
+        s.contains(&first.label) || s.contains(&first.value),
+        "на экране нет первого свойства «{}»:\n{}",
+        first.label,
+        s
+    );
+}
+
+#[test]
 fn enter_in_palette_adds() {
     // Фокус — на палитре (первый выбираемый); Enter — добавить «Строку».
     let (_app, ide) = ide_with(&[kb::ENTER]);

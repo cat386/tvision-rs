@@ -207,6 +207,10 @@ fn build_input_dialog(title: &str, label: &str, initial: &str, limit: usize) -> 
 impl View for PropertyGrid {
     crate::impl_view_basics!();
 
+    fn size_policy(&self) -> crate::layout::SizePolicy {
+        crate::layout::SizePolicy::EXPANDING
+    }
+
     fn draw(&self, dc: &mut DrawCtx) {
         let h = self.vs.size.y.max(0) as i32;
         let w = self.vs.size.x.max(0) as i32;
@@ -221,8 +225,8 @@ impl View for PropertyGrid {
             let mut b = DrawBuffer::new(w as usize);
             b.move_char(0, ' ', normal, w as usize);
             if line == 0 {
-                b.move_str(1, "Property", name_c);
-                b.move_str(sep_x as usize + 1, "Value", name_c);
+                b.move_str(1, &tr("Property"), name_c);
+                b.move_str(sep_x as usize + 1, &tr("Value"), name_c);
             } else {
                 b.move_str(sep_x as usize, "│", sep);
             }

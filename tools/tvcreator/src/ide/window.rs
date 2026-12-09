@@ -19,12 +19,19 @@ impl PropEditor {
     }
 
     pub fn set_rows(&mut self, list: &[crate::props::Prop]) {
+        let nw = list.iter().map(|p| tvision::text::cstr_width(p.label)).max().unwrap_or(8).clamp(8, 28) as i32;
+        self.grid.name_width = nw;
         self.grid.set_properties(props_to_grid(list));
     }
 }
 
 impl View for PropEditor {
     tvision::impl_view_basics_field!(grid);
+
+    fn size_policy(&self) -> tvision::layout::SizePolicy {
+        // Как у прежней таблицы свойств: забирает высоту столбца.
+        tvision::layout::SizePolicy::EXPANDING
+    }
 
     fn draw(&self, dc: &mut DrawCtx) {
         self.grid.draw(dc);
@@ -190,7 +197,9 @@ impl MainWindow {
                 .add(item(VBox::new().add(p.h_canvas).add(item(self.canvas).stretch(1))).stretch(3))
                 // Третий столбец
                 .add(p.line_right)
-                .add(item(VBox::new().add(p.h_props).add(item(self.props).stretch(1))).stretch(2).min_width(40)),
+                .add(
+                    item(VBox::new().add(p.h_props).add(item(self.props).stretch(1).min_height(6))).stretch(2).min_width(40),
+                ),
         );
         self.split_seen = (self.split_pos(), self.win.group.vs.size.y);
     }
