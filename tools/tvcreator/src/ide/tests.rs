@@ -196,6 +196,20 @@ fn enter_in_palette_adds() {
 }
 
 #[test]
+fn filtered_palette_adds_real_kind_and_empty_filter_adds_nothing() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let filter = app.find::<MainWindow>(ide.window).unwrap().filter;
+    app.find_mut::<InputLine>(filter).unwrap().set_text("SpinBox");
+    ide.idle(&mut app);
+    app.handle(Event::command_event(CM_ADD), Some(&mut ide));
+    assert_eq!(ide.doc.widgets()[0].kind, WidgetKind::SpinBox);
+    app.find_mut::<InputLine>(filter).unwrap().set_text("no-such-widget");
+    ide.idle(&mut app);
+    app.handle(Event::command_event(CM_ADD), Some(&mut ide));
+    assert_eq!(ide.doc.widgets().len(), 1);
+}
+
+#[test]
 fn build_form_save_generate() {
     let (mut app, mut ide) = ide_with(&[]);
     // Форма «подпись — поле» и строка кнопок.

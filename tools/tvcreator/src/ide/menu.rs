@@ -72,6 +72,7 @@ pub fn menu_with(themes: &[ThemeEntry]) -> Menu {
         .submenu(
             "~В~ид",
             Menu::new()
+                .item_key("~Ф~ильтр виджетов", CM_FILTER, kb::ctrl('l'), "Ctrl-L")
                 .item("Размеры ~п~анелей...", CM_PANELS)
                 .item("Показать/скрыть ~л~евую панель", CM_TOGGLE_LEFT)
                 .item("Показать/скрыть ~с~войства", CM_TOGGLE_PROPS)

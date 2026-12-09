@@ -64,8 +64,10 @@ impl AppHandler for Ide {
                 }
             }
             CM_ADD => {
-                let i = app.find::<ListBox>(self.ids.0).map(|l| l.focused).unwrap_or(0);
-                self.add(app, i);
+                if let Some(i) = app.find::<MainWindow>(self.window).and_then(|w| w.palette_selection()) { self.add(app, i); }
+            }
+            CM_FILTER => {
+                if let Some(w) = app.find::<MainWindow>(self.window) { let filter = w.filter; app.focus(filter); }
             }
             CM_DELETE => self.delete(app),
             CM_UP => self.shift(app, -1),

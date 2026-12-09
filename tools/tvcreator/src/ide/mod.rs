@@ -13,6 +13,7 @@ mod edit;
 mod files;
 mod handler;
 mod menu;
+mod palette;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -79,6 +80,7 @@ pub const CM_THEME_OPEN: u16 = 132;
 pub const CM_FORM_THEME_CHOOSE: u16 = 133;
 pub const CM_FORM_THEME_SAME: u16 = 134;
 pub const CM_SETTINGS: u16 = 135;
+pub const CM_FILTER: u16 = 136;
 /// Тема среды из меню: 140 + номер темы.
 pub const CM_IDE_THEME: u16 = 140;
 /// Тема формы из меню: 180 + номер темы.

@@ -136,6 +136,11 @@ pub struct MainWindow {
     show_left: bool,
     show_props: bool,
     layout_width: i32,
+    pub(super) filter: ViewId,
+    category: ViewId,
+    category_combo: ViewId,
+    palette_map: Vec<usize>,
+    palette_query: (String, String),
 }
 
 /// Заголовки и линии главного окна.
@@ -156,6 +161,11 @@ impl MainWindow {
         let mut win = Window::new(r, "TVCreator", 0);
         win.flags &= !wf::CLOSE; // главное окно не закрывается
         let h1 = win.add(StaticText::new(Rect::default(), "Виджеты"));
+        let mut group = InputLine::new(Rect::new(0, 0, 24, 1), 40);
+        group.set_text("Все");
+        let category = win.add(group);
+        let category_combo = win.add(Combo::new(Rect::new(0, 0, 3, 1), category, cbx::ONLY_LIST | cbx::NO_TRANSFER, super::palette::CATEGORIES));
+        let filter = win.add(InputLine::new(Rect::new(0, 0, 24, 1), 100));
         let mut pal = ListBox::new(Rect::default(), 1, None);
         pal.set_items(palette_items());
 
@@ -200,8 +210,14 @@ impl MainWindow {
             show_left: true,
             show_props: true,
             layout_width: 0,
+            filter,
+            category,
+            category_combo,
+            palette_map: (0..palette_items().len()).collect(),
+            palette_query: (String::new(), "Все".into()),
         };
         mw.relayout(1, 2);
+        mw.win.select(palette);
         mw
     }
 
@@ -213,7 +229,7 @@ impl MainWindow {
         let left = self.show_left && width >= 70;
         let right = self.show_props && width >= 70;
         for (ids, visible) in [
-            (vec![p.h_palette, self.palette, self.splitter, p.h_tree, self.tree, p.line_left], left),
+            (vec![p.h_palette, self.category, self.category_combo, self.filter, self.palette, self.splitter, p.h_tree, self.tree, p.line_left], left),
             (vec![p.h_props, self.props, p.line_right], right),
         ] {
             for id in ids {
@@ -230,6 +246,8 @@ impl MainWindow {
                     item(
                         VBox::new()
                             .add(p.h_palette)
+                            .add(HBox::new().spacing(0).add(item(self.category).stretch(1)).add(item(self.category_combo).fixed_width(3)))
+                            .add(self.filter)
                             .add(item(self.palette).stretch(top.max(1)))
                             .add(self.splitter)
                             .add(p.h_tree)
@@ -260,9 +278,33 @@ impl MainWindow {
     }
 
     pub(super) fn adapt(&mut self) {
+        self.sync_palette();
         if self.layout_width != self.win.group.vs.size.x {
             let (top, bottom) = (self.height_of(self.palette), self.height_of(self.tree));
             self.relayout(top.max(1) as u16, bottom.max(1) as u16);
+        }
+    }
+
+    pub(super) fn palette_selection(&self) -> Option<usize> {
+        let focused = self.win.group.find::<ListBox>(self.palette)?.focused;
+        self.palette_map.get(focused).copied()
+    }
+
+    fn sync_palette(&mut self) {
+        let query = self.win.group.find::<InputLine>(self.filter).map(|p| p.text()).unwrap_or_default();
+        let group = self.win.group.find::<InputLine>(self.category).map(|p| p.text()).unwrap_or_default();
+        if self.palette_query == (query.clone(), group.clone()) {
+            return;
+        }
+        let previous = self.palette_selection();
+        self.palette_map = super::palette::palette_matches(&query, &group);
+        self.palette_query = (query, group);
+        let all = palette_items();
+        if let Some(list) = self.win.group.find_mut::<ListBox>(self.palette) {
+            list.set_items(self.palette_map.iter().map(|&i| all[i].clone()).collect());
+            if let Some(index) = previous.and_then(|i| self.palette_map.iter().position(|&n| n == i)) {
+                list.focus_item(index);
+            }
         }
     }
 
@@ -369,12 +411,16 @@ impl View for MainWindow {
             }
         }
         self.win.handle_window_event(ev, ctx);
+        self.sync_palette();
         self.sync_split();
         let enter = matches!(ev, Event::KeyDown(k) if k.key == Key::Enter && k.mods == Mods::NONE);
         if enter || double {
             let cur = self.current_id();
             if cur == Some(self.palette) {
                 ctx.post_command(CM_ADD, Info::None);
+                ev.clear();
+            } else if cur == Some(self.filter) {
+                ctx.focus(self.palette);
                 ev.clear();
             } else if cur == Some(self.props) {
                 ctx.post_command(CM_PROP_EDIT, Info::None);
