@@ -77,6 +77,9 @@ pub struct Editor {
     pub v_scroll: Option<ViewId>,
     pub indicator: Option<ViewId>,
     pub(super) lines: Vec<Vec<char>>,
+    /// Экранная ширина каждой строки (`col_to_x` конца строки). Обновляется
+    /// там же, где меняются `lines`: в `set_text`, `raw_insert`, `raw_delete`.
+    pub(super) widths: Vec<usize>,
     /// Курсор.
     pub(super) cur: Pos,
     /// Второй конец выделения (если есть).
@@ -129,6 +132,7 @@ impl Editor {
             v_scroll,
             indicator,
             lines: vec![Vec::new()],
+            widths: vec![0],
             cur: Pos::default(),
             anchor: None,
             delta: Point::default(),
@@ -175,6 +179,7 @@ impl Editor {
     pub fn set_text(&mut self, s: &str) {
         self.text_changed(0);
         self.lines = split_lines(s);
+        self.widths = (0..self.lines.len()).map(|l| self.line_width(l)).collect();
         self.cur = Pos::default();
         self.anchor = None;
         self.delta = Point::default();

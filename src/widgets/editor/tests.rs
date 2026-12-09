@@ -119,3 +119,47 @@ fn words() {
     assert_eq!(e.next_word(Pos::new(0, 0)), Pos::new(0, 4));
     assert_eq!(e.prev_word(Pos::new(0, 9)), Pos::new(0, 4));
 }
+
+#[test]
+fn line_width_cache_follows_every_edit() {
+    // Кеш ширин строк должен совпадать с пересчётом после любых правок,
+    // отмены и возврата (на нём держится полоса прокрутки).
+    fn check(e: &Editor) {
+        assert_eq!(e.widths.len(), e.lines.len());
+        for l in 0..e.lines.len() {
+            assert_eq!(e.widths[l], e.col_to_x(l, e.lines[l].len()), "строка {l}");
+        }
+        assert_eq!(e.max_width(), (0..e.lines.len()).map(|l| e.col_to_x(l, e.lines[l].len())).max().unwrap_or(0));
+    }
+    let pieces = ["a", "\t", "\n", "е\u{301}", "👩🏽‍💻", "🇷🇺", "x\ny\n", "\u{301}", "wide 漢字", "\r\n", ""];
+    let mut e = ed("first\tline\nsecond 漢\n\nlast");
+    check(&e);
+    let mut seed = 12345u64;
+    let mut next = |n: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n.max(1)
+    };
+    for step in 0..400 {
+        let line = next(e.lines.len());
+        let col = next(e.lines[line].len() + 1);
+        match next(5) {
+            0 | 1 => {
+                e.set_select(Pos::new(line, col), Pos::new(line, col));
+                e.insert_text(pieces[next(pieces.len())], false);
+            }
+            2 => {
+                let l2 = (line + next(3)).min(e.lines.len() - 1);
+                let c2 = next(e.lines[l2].len() + 1);
+                e.set_select(Pos::new(line, col), Pos::new(l2, c2));
+                e.delete_select();
+            }
+            3 => e.undo(),
+            _ => e.redo(),
+        }
+        check(&e);
+        if step % 100 == 99 {
+            e.set_text(&e.text());
+            check(&e);
+        }
+    }
+}

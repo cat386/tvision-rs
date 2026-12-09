@@ -38,8 +38,14 @@ impl Editor {
         self.lines[line].len()
     }
 
+    /// Экранная ширина строки `line` целиком.
+    pub(super) fn line_width(&self, line: usize) -> usize {
+        self.col_to_x(line, self.lines[line].len())
+    }
+
+    /// Ширина самой длинной строки — по кешу `widths`, без прохода по тексту.
     pub(super) fn max_width(&self) -> usize {
-        (0..self.lines.len()).map(|l| self.col_to_x(l, self.lines[l].len())).max().unwrap_or(0)
+        self.widths.iter().copied().max().unwrap_or(0)
     }
 
     // ------------------------------------------------------------------

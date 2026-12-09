@@ -27,6 +27,12 @@ impl Editor {
         }
         let col = self.lines[line].len();
         self.lines[line].extend(tail);
+        if line == at.line {
+            self.widths[line] = self.line_width(line);
+        } else {
+            let widths: Vec<usize> = (at.line..=line).map(|l| self.line_width(l)).collect();
+            self.widths.splice(at.line..=at.line, widths);
+        }
         Pos::new(line, col)
     }
 
@@ -40,7 +46,9 @@ impl Editor {
         self.lines[a.line].extend(tail);
         if b.line > a.line {
             self.lines.drain(a.line + 1..=b.line);
+            self.widths.drain(a.line + 1..=b.line);
         }
+        self.widths[a.line] = self.line_width(a.line);
         removed
     }
 
