@@ -307,6 +307,26 @@ pub fn generate_for_include(doc: &FormDoc, source: &str) -> String {
     out
 }
 
+/// Разрешает автоматическую замену только файлов с заголовком TVCreator.
+pub fn check_output(path: &std::path::Path) -> Result<(), String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) if text.lines().next().is_some_and(|line| line.starts_with("//") && line.contains("— сгенерировано TVCreator из «")) => {
+            Ok(())
+        }
+        Ok(_) => Err(format!("{}: файл не помечен как сгенерированный TVCreator", path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
+/// Атомарно записывает Rust-код; `force` разрешает заменить пользовательский файл.
+pub fn write_output(path: &std::path::Path, code: &str, force: bool) -> Result<(), String> {
+    if !force {
+        check_output(path)?;
+    }
+    tvision::fileops::write_atomic(path, code).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 /// Текст модуля Rust для формы. `source` — имя файла формы (для
 /// комментария в начале).
 pub fn generate(doc: &FormDoc, source: &str) -> String {

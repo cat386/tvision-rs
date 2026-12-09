@@ -16,7 +16,10 @@ impl Ide {
         match message_box(app, &format!("\x03Форма «{}» изменена.\n\x03Сохранить?", self.file_name()), mf::CONFIRMATION | mf::YES_NO_CANCEL)
         {
             c if c == cm::YES => self.save(app),
-            c if c == cm::NO => true,
+            c if c == cm::NO => {
+                self.clear_recovery(app);
+                true
+            }
             _ => false,
         }
     }
@@ -25,9 +28,14 @@ impl Ide {
         if !self.commit_properties(app) {
             return false;
         }
+        if !self.confirm_write(app, path) {
+            return false;
+        }
         match self.doc.save(path) {
             Ok(()) => {
+                self.clear_recovery(app);
                 self.path = Some(path.to_path_buf());
+                self.disk_text = Some(self.doc.to_text());
                 self.set_dirty(false);
                 self.refresh_all(app);
                 true
@@ -63,11 +71,13 @@ impl Ide {
             Ok(doc) => {
                 self.doc = doc;
                 self.path = Some(path.to_path_buf());
+                self.disk_text = std::fs::read_to_string(path).ok();
                 self.sel = Sel::Form;
                 self.undo.clear();
                 self.redo.clear();
                 self.set_dirty(false);
                 self.refresh_all(app);
+                self.offer_recovery(app);
             }
             Err(e) => self.error(app, &e),
         }
@@ -75,6 +85,9 @@ impl Ide {
 
     /// Записать код рядом с формой. Возвращает путь файла.
     pub fn generate(&mut self, app: &mut Program) -> Option<PathBuf> {
+        if !self.commit_properties(app) {
+            return None;
+        }
         let problems = self.doc.problems();
         if !problems.is_empty() {
             self.error(app, &format!("Код не сгенерирован:\n{}", problems.join("\n")));
@@ -86,7 +99,19 @@ impl Ide {
         let form = self.path.clone()?;
         let out = codegen::output_path(&form, &self.doc);
         let code = codegen::generate(&self.doc, &self.file_name());
-        match std::fs::write(&out, code) {
+        let force = match codegen::check_output(&out) {
+            Ok(()) => false,
+            Err(e) => {
+                if message_box(app, &format!("{e}\nЗаменить файл?"), mf::WARNING | mf::YES_NO_CANCEL) != cm::YES {
+                    return None;
+                }
+                true
+            }
+        };
+        if !self.save(app) {
+            return None;
+        }
+        match codegen::write_output(&out, &code, force) {
             Ok(()) => {
                 self.info(app, &format!("Код записан:\n{}", out.display()));
                 Some(out)

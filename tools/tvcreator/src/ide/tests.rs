@@ -92,6 +92,71 @@ fn refresh_keeps_unselected_branches_collapsed() {
 }
 
 #[test]
+fn generation_saves_snapshot_and_protects_foreign_source() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("safe-generate.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    let out = codegen::output_path(&path, &ide.doc);
+    std::fs::write(&out, "// user module").unwrap();
+    assert!(ide.generate(&mut app).is_none());
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "// user module");
+    std::fs::remove_file(&out).unwrap();
+    ide.apply_prop(&mut app, "form.title", "Saved snapshot").unwrap();
+    assert!(ide.generate(&mut app).is_some());
+    assert_eq!(FormDoc::load(&path).unwrap(), ide.doc);
+    assert!(!ide.is_dirty());
+    std::fs::remove_file(out).unwrap();
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn external_edit_is_not_overwritten_without_confirmation() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("external-edit.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    let mut other = ide.doc.clone();
+    other.title = "External".into();
+    other.save(&path).unwrap();
+    assert!(!ide.save(&mut app)); // Esc в диалоге конфликта.
+    assert_eq!(FormDoc::load(&path).unwrap().title, "External");
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn recovery_keeps_draft_separate_and_is_removed_after_save() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("recover.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    let recovery = PathBuf::from(format!("{}.recovery", path.display()));
+    ide.apply_prop(&mut app, "form.title", "Draft").unwrap();
+    assert!(recovery.exists());
+    assert_ne!(FormDoc::load(&path).unwrap().title, "Draft");
+    let j = tvision::json::parse_json(&std::fs::read_to_string(&recovery).unwrap()).unwrap();
+    assert_eq!(FormDoc::from_json(j.get("form").unwrap()).unwrap().title, "Draft");
+    assert!(ide.save(&mut app));
+    assert!(!recovery.exists());
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn restored_draft_still_detects_external_edit() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("recover-conflict.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    ide.apply_prop(&mut app, "form.title", "Draft").unwrap();
+    let mut external = ide.doc.clone();
+    external.title = "External".into();
+    external.save(&path).unwrap();
+    let mut reopened = Ide::new(&mut app, external, Some(path.clone()));
+    reopened.restore_recovery(&mut app).unwrap();
+    assert_eq!(reopened.doc.title, "Draft");
+    assert!(!reopened.save(&mut app));
+    assert_eq!(FormDoc::load(&path).unwrap().title, "External");
+    reopened.clear_recovery(&mut app);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn enter_in_palette_adds() {
     // Фокус — на палитре (первый выбираемый); Enter — добавить «Строку».
     let (_app, ide) = ide_with(&[kb::ENTER]);

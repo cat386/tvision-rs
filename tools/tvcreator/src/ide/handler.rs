@@ -31,6 +31,7 @@ impl AppHandler for Ide {
                 if self.confirm_discard(app) {
                     self.doc = FormDoc::new("Form1");
                     self.path = None;
+                    self.disk_text = None;
                     self.sel = Sel::Form;
                     self.undo.clear();
                     self.redo.clear();

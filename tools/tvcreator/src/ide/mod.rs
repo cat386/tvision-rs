@@ -13,6 +13,7 @@ mod edit;
 mod files;
 mod handler;
 mod menu;
+mod storage;
 #[cfg(test)]
 mod tests;
 mod theme_ui;
@@ -103,6 +104,7 @@ pub struct Ide {
     /// `extra["form_theme"]`). Файл — `settings_path`.
     pub settings: Settings,
     pub settings_path: Option<PathBuf>,
+    disk_text: Option<String>,
 }
 
 /// Ключ настроек для темы формы.
@@ -166,6 +168,7 @@ impl Ide {
         let window = app.insert_window(w);
         let settings = settings_path.as_deref().map(|p| Settings::load_or(p, default_settings())).unwrap_or_else(default_settings);
         let applied = settings_path.as_ref().map(|_| settings.apply(app));
+        let disk_text = path.as_deref().and_then(|p| std::fs::read_to_string(p).ok());
         let mut ide = Ide {
             doc,
             path,
@@ -180,6 +183,7 @@ impl Ide {
             themes,
             settings,
             settings_path,
+            disk_text,
         };
         if let Some(Err(e)) = applied {
             ide.last_message = e;
@@ -213,6 +217,7 @@ impl Ide {
 
     fn changed(&mut self, app: &mut Program) {
         self.set_dirty(true);
+        self.write_recovery(app);
         self.refresh_all(app);
     }
 
@@ -294,6 +299,7 @@ pub fn run(file: Option<PathBuf>) -> Result<(), String> {
     let themes = load_themes(&theme_dirs());
     let mut app = Program::with_terminal(Some(menu_with(&themes)), Some(status())).map_err(|e| e.to_string())?;
     let mut ide = Ide::with_themes(&mut app, doc, path, themes, Some(settings_path));
+    ide.offer_recovery(&mut app);
     ide.settings.restore_windows_with(&mut app, window_key);
     if !ide.last_message.is_empty() {
         let m = ide.last_message.clone();
