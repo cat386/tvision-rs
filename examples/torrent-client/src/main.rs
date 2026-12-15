@@ -284,6 +284,7 @@ fn main() -> std::io::Result<()> {
             .item_key("~У~далить из списка", CM_REMOVE, kb::key(Key::Del), "Del")
             .separator()
             .item_key("~Н~астройки", CM_SETTINGS, kb::f(6), "F6")
+            .separator()
             .item_key("В~ы~ход", cm::QUIT, kb::ALT_X, "Alt-X"),
     );
     let status = vec![StatusDef::all(vec![
