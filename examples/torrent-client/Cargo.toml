@@ -1,0 +1,16 @@
+[package]
+name = "torrent-client"
+version = "0.5.0"
+edition = "2021"
+rust-version = "1.90"
+description = "Текстовый клиент загрузки торрентов на tvision-rs и librqbit"
+license = "MIT"
+
+# Отдельное рабочее пространство: librqbit не входит в библиотеку tvision-rs.
+[workspace]
+
+[dependencies]
+tvision-rs = { path = "../.." }
+# Протокол BitTorrent, DHT и обмен с пирами — здесь, не в интерфейсе.
+librqbit = "=9.1.0"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }

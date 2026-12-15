@@ -99,6 +99,12 @@ cargo test                  # тесты на «невидимом» терми�
 
     cargo run --release --manifest-path examples/qwen-agent/Cargo.toml
 
+Пример [клиента торрентов](examples/torrent-client/README.md) — таблица загрузок,
+журнал и диалоги на tvision; закачку выполняет librqbit (отдельный пакет,
+в библиотеку зависимости не входят). Первая сборка длинная.
+
+    cargo run --manifest-path examples/torrent-client/Cargo.toml
+
 ## Что уже перенесено
 
 | C++                                   | Rust                                        |

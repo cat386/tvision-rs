@@ -78,6 +78,10 @@ The **[Qwen Agent](examples/qwen-agent/README.md)** example is a chat UI for Qwe
 
     cargo run --release --manifest-path examples/qwen-agent/Cargo.toml
 
+The [torrent client](examples/torrent-client/README.md) example is a download list, log, and dialogs on tvision. librqbit performs the transfer; it is a separate package, so the library stays dependency-free. The first build is slow.
+
+    cargo run --manifest-path examples/torrent-client/Cargo.toml
+
 ## Ported from C++
 
 | C++ (tvision) | Rust (this crate) |
