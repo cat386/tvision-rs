@@ -79,6 +79,26 @@ jobs:
       - name: cargo test --all-targets --features sqlite
         run: cargo test --all-targets --features sqlite
 
+  check-torrent-client:
+    name: check (torrent-client)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install OpenSSL development dependencies
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
+
+      - name: Cache cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: examples/torrent-client
+
+      - name: Check torrent-client
+        run: cargo check --locked --manifest-path examples/torrent-client/Cargo.toml
+
   lint:
     name: fmt & clippy
     runs-on: ubuntu-latest
