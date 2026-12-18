@@ -121,6 +121,9 @@ pub struct Ide {
     pub settings: Settings,
     pub settings_path: Option<PathBuf>,
     disk_text: Option<String>,
+    saved_doc: FormDoc,
+    recovery_id: String,
+    recovery_lock: Option<std::fs::File>,
     node_clipboard: Option<Node>,
 }
 
@@ -198,6 +201,7 @@ impl Ide {
         let settings = settings_path.as_deref().map(|p| Settings::load_or(p, default_settings())).unwrap_or_else(default_settings);
         let applied = settings_path.as_ref().map(|_| settings.apply(app));
         let mut ide = Ide {
+            saved_doc: doc.clone(),
             doc,
             path,
             sel: Sel::Form,
@@ -212,6 +216,8 @@ impl Ide {
             settings,
             settings_path,
             disk_text,
+            recovery_id: storage::new_recovery_id(),
+            recovery_lock: None,
             node_clipboard: None,
         };
         if let Some(Err(e)) = applied {
@@ -249,10 +255,17 @@ impl Ide {
         self.redo.clear();
     }
 
-    fn changed(&mut self, app: &mut Program) {
-        self.set_dirty(true);
-        self.write_recovery(app);
+    fn changed(&mut self, app: &mut Program) -> bool {
+        let dirty = self.doc != self.saved_doc;
+        self.set_dirty(dirty);
+        let recovery_saved = if dirty {
+            self.write_recovery(app)
+        } else {
+            self.clear_recovery(app);
+            false
+        };
         self.refresh_all(app);
+        recovery_saved
     }
 
     fn info(&mut self, app: &mut Program, text: &str) {

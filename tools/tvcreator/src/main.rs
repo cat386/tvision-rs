@@ -51,10 +51,11 @@ fn generate(input: &Path, output: Option<PathBuf>, for_include: bool, force: boo
     let doc = load_form(input)?;
     let out = output.unwrap_or_else(|| codegen::output_path(input, &doc));
     let src = input.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let code = if for_include { codegen::generate_for_include(&doc, &src) } else { codegen::generate(&doc, &src) };
+    let mut code = if for_include { codegen::generate_for_include(&doc, &src) } else { codegen::generate(&doc, &src) };
     if input.canonicalize().ok() == out.canonicalize().ok() && out.exists() {
         return Err("Файл Rust не может заменять исходную форму .tvui".into());
     }
+    codegen::mark_output_source(&mut code, input, &out)?;
     codegen::write_output(&out, &code, force)?;
     Ok(out)
 }
@@ -104,6 +105,34 @@ mod tests {
         assert!(FormDoc::load(&input).is_ok());
         std::fs::remove_file(input).unwrap();
         std::fs::remove_file(output).unwrap();
+        std::fs::remove_dir(root).unwrap();
+    }
+
+    #[test]
+    fn generation_refuses_output_owned_by_another_form() {
+        let root = std::env::temp_dir().join(format!("tvcreator-output-owner-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("other")).unwrap();
+        let input = root.join("form.tvui");
+        let other = root.join("other").join("form.tvui");
+        let output = root.join("form.rs");
+        let mut doc = FormDoc::new("Shared");
+        doc.save(&input).unwrap();
+        generate(&input, Some(output.clone()), false, false).unwrap();
+        doc.title = "Updated".into();
+        doc.save(&input).unwrap();
+        generate(&input, Some(output.clone()), false, false).unwrap();
+        let first = std::fs::read(&output).unwrap();
+        doc.title = "From another directory".into();
+        doc.save(&other).unwrap();
+        assert!(generate(&other, Some(output.clone()), true, false).is_err());
+        assert_eq!(std::fs::read(&output).unwrap(), first);
+        generate(&other, Some(output.clone()), true, true).unwrap();
+        assert_ne!(std::fs::read(&output).unwrap(), first);
+        assert!(generate(&input, Some(output.clone()), false, false).is_err());
+        for path in [input, other, output] {
+            std::fs::remove_file(path).unwrap();
+        }
+        std::fs::remove_dir(root.join("other")).unwrap();
         std::fs::remove_dir(root).unwrap();
     }
 

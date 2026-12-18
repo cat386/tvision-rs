@@ -307,7 +307,7 @@ pub fn generate_for_include(doc: &FormDoc, source: &str) -> String {
     out
 }
 
-/// Разрешает автоматическую замену только файлов с заголовком TVCreator.
+/// Проверяет наличие заголовка TVCreator. При записи также проверяется источник формы.
 pub fn check_output(path: &std::path::Path) -> Result<(), String> {
     match std::fs::read_to_string(path) {
         Ok(text) if text.lines().next().is_some_and(|line| line.starts_with("//") && line.contains("— сгенерировано TVCreator из «")) => {
@@ -319,10 +319,48 @@ pub fn check_output(path: &std::path::Path) -> Result<(), String> {
     }
 }
 
+const SOURCE_MARKER: &str = "// TVCreator source: ";
+
+/// Добавляет идентификатор формы к коду, предназначенному для записи на диск.
+pub fn mark_output_source(code: &mut String, input: &std::path::Path, output: &std::path::Path) -> Result<(), String> {
+    let source = input.canonicalize().map_err(|e| format!("{}: {e}", input.display()))?;
+    let directory = output.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| std::path::Path::new("."));
+    let directory = directory.canonicalize().ok();
+    let marker = match directory.as_deref().and_then(|dir| source.strip_prefix(dir).ok()) {
+        Some(path) => format!("relative:{:?}", path.as_os_str()),
+        None => format!("absolute:{:?}", source.as_os_str()),
+    };
+    let offset = code.find('\n').map_or(code.len(), |i| i + 1);
+    code.insert_str(offset, &format!("{SOURCE_MARKER}{marker}\n"));
+    Ok(())
+}
+
+/// Проверяет, что существующий результат принадлежит той же форме.
+pub fn check_output_for(path: &std::path::Path, code: &str) -> Result<(), String> {
+    let previous = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    fn source(text: &str) -> Option<&str> {
+        let mut lines = text.lines();
+        let header = lines.next()?;
+        if !header.starts_with("//") || !header.contains("— сгенерировано TVCreator из «") {
+            return None;
+        }
+        lines.next()?.strip_prefix(SOURCE_MARKER)
+    }
+    let expected = source(code);
+    if previous == code || (expected.is_some() && source(&previous) == expected) {
+        return Ok(());
+    }
+    Err(format!("{}: принадлежность файла этой форме не подтверждена", path.display()))
+}
+
 /// Атомарно записывает Rust-код; `force` разрешает заменить пользовательский файл.
 pub fn write_output(path: &std::path::Path, code: &str, force: bool) -> Result<(), String> {
     if !force {
-        check_output(path)?;
+        check_output_for(path, code)?;
     }
     tvision::fileops::write_atomic(path, code).map_err(|e| format!("{}: {e}", path.display()))
 }

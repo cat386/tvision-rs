@@ -38,6 +38,7 @@ impl AppHandler for Ide {
                         self.clear_recovery(app);
                     }
                     self.doc = FormDoc::new("Form1");
+                    self.saved_doc = self.doc.clone();
                     self.path = None;
                     self.disk_text = None;
                     self.sel = Sel::Form;

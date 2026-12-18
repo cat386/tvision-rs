@@ -142,6 +142,29 @@ fn generation_saves_snapshot_and_protects_foreign_source() {
 }
 
 #[test]
+fn f9_requires_confirmation_before_replacing_another_forms_code() {
+    let root = temp("f9-output-owner");
+    std::fs::create_dir_all(&root).unwrap();
+    let first = root.join("first.tvui");
+    let second = root.join("second.tvui");
+    let (mut app, mut ide) = ide_with(&[]);
+    assert!(ide.save_to(&mut app, &first));
+    let output = ide.generate(&mut app).unwrap();
+    let first_code = std::fs::read_to_string(&output).unwrap();
+    assert!(ide.save_to(&mut app, &second));
+    ide.apply_prop(&mut app, "form.title", "Other form").unwrap();
+    assert!(ide.generate(&mut app).is_none());
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), first_code);
+    app.put_event(Event::command_event(cm::YES));
+    assert_eq!(ide.generate(&mut app), Some(output.clone()));
+    assert!(std::fs::read_to_string(&output).unwrap().lines().next().unwrap().contains("second.tvui"));
+    for path in [first, second, output] {
+        std::fs::remove_file(path).unwrap();
+    }
+    std::fs::remove_dir(root).unwrap();
+}
+
+#[test]
 fn external_edit_is_not_overwritten_without_confirmation() {
     let (mut app, mut ide) = ide_with(&[]);
     let path = temp("external-edit.tvui");
@@ -159,7 +182,7 @@ fn recovery_keeps_draft_separate_and_is_removed_after_save() {
     let (mut app, mut ide) = ide_with(&[]);
     let path = temp("recover.tvui");
     assert!(ide.save_to(&mut app, &path));
-    let recovery = PathBuf::from(format!("{}.recovery", path.display()));
+    let recovery = ide.recovery_path().unwrap();
     ide.apply_prop(&mut app, "form.title", "Draft").unwrap();
     assert!(recovery.exists());
     assert_ne!(FormDoc::load(&path).unwrap().title, "Draft");
@@ -233,13 +256,88 @@ fn restored_draft_still_detects_external_edit() {
     let mut external = ide.doc.clone();
     external.title = "External".into();
     external.save(&path).unwrap();
+    drop(ide);
     let mut reopened = Ide::new(&mut app, external, Some(path.clone()));
-    reopened.restore_recovery(&mut app).unwrap();
+    app.put_event(Event::command_event(cm::YES));
+    reopened.offer_recovery(&mut app);
     assert_eq!(reopened.doc.title, "Draft");
     assert!(!reopened.save(&mut app));
     assert_eq!(FormDoc::load(&path).unwrap().title, "External");
     reopened.clear_recovery(&mut app);
     std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn undo_to_last_save_clears_dirty_and_redo_recreates_draft() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("undo-clean.tvui");
+    assert!(ide.save_to(&mut app, &path));
+    ide.apply_prop(&mut app, "form.title", "Saved title").unwrap();
+    assert!(ide.save(&mut app));
+    ide.apply_prop(&mut app, "form.title", "Next edit").unwrap();
+    let draft = ide.recovery_path().unwrap();
+    assert!(draft.exists());
+    ide.undo(&mut app);
+    assert_eq!(ide.doc.title, "Saved title");
+    assert!(!ide.is_dirty());
+    assert!(!draft.exists());
+    assert!(ide.confirm_discard(&mut app));
+    ide.redo(&mut app);
+    assert_eq!(ide.doc.title, "Next edit");
+    assert!(ide.is_dirty());
+    assert!(ide.recovery_path().unwrap().exists());
+    ide.clear_recovery(&mut app);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn parallel_recovery_drafts_survive_other_session_and_can_be_reopened() {
+    let root = temp("parallel-recovery");
+    std::fs::create_dir_all(&root).unwrap();
+    let settings = root.join("settings.json");
+    let original = FormDoc::new("Parallel");
+    let path = root.join("form.tvui");
+    original.save(&path).unwrap();
+
+    for form_path in [Some(path.clone()), None] {
+        let (mut app_a, _) = ide_with(&[]);
+        let (mut app_b, _) = ide_with(&[]);
+        let (mut app_c, _) = ide_with(&[]);
+        let new_ide = |app: &mut Program| Ide::with_themes(app, original.clone(), form_path.clone(), load_themes(&[]), Some(settings.clone()));
+        let mut a = new_ide(&mut app_a);
+        let mut b = new_ide(&mut app_b);
+        a.apply_prop(&mut app_a, "form.title", "Draft A").unwrap();
+        b.apply_prop(&mut app_b, "form.title", "Draft B").unwrap();
+        let draft_a = a.recovery_path().unwrap();
+        let draft_b = b.recovery_path().unwrap();
+        assert_ne!(draft_a, draft_b);
+        let bytes_b = std::fs::read(&draft_b).unwrap();
+        assert_ne!(std::fs::read(&draft_a).unwrap(), bytes_b);
+
+        let mut reopened = new_ide(&mut app_c);
+        app_c.put_event(Event::command_event(cm::YES));
+        reopened.offer_recovery(&mut app_c);
+        assert_eq!(reopened.doc, original); // Живые сеансы держат блокировки.
+        if form_path.is_some() {
+            assert!(a.save(&mut app_a));
+        } else {
+            a.clear_recovery(&mut app_a);
+        }
+        assert!(!draft_a.exists());
+        assert_eq!(std::fs::read(&draft_b).unwrap(), bytes_b);
+
+        drop(b);
+        reopened.offer_recovery(&mut app_c);
+        assert_eq!(reopened.doc.title, "Draft B");
+        assert!(!draft_b.exists());
+        assert!(reopened.recovery_path().unwrap().exists());
+        reopened.clear_recovery(&mut app_c);
+    }
+    std::fs::remove_file(path).unwrap();
+    if settings.exists() {
+        std::fs::remove_file(settings).unwrap();
+    }
+    std::fs::remove_dir(root).unwrap();
 }
 
 #[test]

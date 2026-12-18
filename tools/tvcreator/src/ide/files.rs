@@ -33,6 +33,7 @@ impl Ide {
                 self.clear_recovery(app);
                 self.path = Some(path.to_path_buf());
                 self.disk_text = Some(self.doc.to_text());
+                self.saved_doc = self.doc.clone();
                 self.set_dirty(false);
                 self.refresh_all(app);
                 true
@@ -70,6 +71,7 @@ impl Ide {
                     self.clear_recovery(app);
                 }
                 self.doc = doc;
+                self.saved_doc = self.doc.clone();
                 self.path = Some(path.to_path_buf());
                 self.disk_text = Some(text);
                 self.sel = Sel::Form;
@@ -98,8 +100,16 @@ impl Ide {
         }
         let form = self.path.clone()?;
         let out = codegen::output_path(&form, &self.doc);
-        let code = codegen::generate(&self.doc, &self.file_name());
-        let force = match codegen::check_output(&out) {
+        if super::storage::same_path(&form, &out) {
+            self.error(app, "Файл Rust не может заменять исходную форму.");
+            return None;
+        }
+        let mut code = codegen::generate(&self.doc, &self.file_name());
+        if let Err(e) = codegen::mark_output_source(&mut code, &form, &out) {
+            self.error(app, &e);
+            return None;
+        }
+        let force = match codegen::check_output_for(&out, &code) {
             Ok(()) => false,
             Err(e) => {
                 if message_box(app, &format!("{e}\nЗаменить файл?"), mf::WARNING | mf::YES_NO_CANCEL) != cm::YES {
