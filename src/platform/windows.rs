@@ -121,10 +121,12 @@ pub struct WindowsBackend {
     /// Готовые события (одна запись консоли может дать несколько событий).
     pending: std::collections::VecDeque<RawEvent>,
     wake: Arc<super::wake::WakeSignal>,
+    _ownership: super::TerminalOwnership,
 }
 
 impl WindowsBackend {
     pub fn new() -> io::Result<Self> {
+        let ownership = super::TerminalOwnership::acquire()?;
         let wake = Arc::new(super::wake::WakeSignal::new()?);
         // SAFETY: дескрипторы стандартных ввода и вывода; режимы читаются в
         // переменные на стеке.
@@ -154,6 +156,7 @@ impl WindowsBackend {
                 high_surrogate: None,
                 pending: Default::default(),
                 wake,
+                _ownership: ownership,
             };
             b.write_str(ENTER_SEQ);
             b.size = b.query_size();

@@ -96,6 +96,31 @@ pub(crate) type RestoreFn = Box<dyn Fn() + Send>;
 static RESTORE: std::sync::Mutex<Option<(std::thread::ThreadId, RestoreFn)>> = std::sync::Mutex::new(None);
 static PANIC_HOOK: std::sync::Once = std::sync::Once::new();
 
+#[cfg(any(unix, windows))]
+static TERMINAL_OWNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Удерживает терминал до завершения восстановления в Drop бэкенда.
+#[cfg(any(unix, windows))]
+struct TerminalOwnership;
+
+#[cfg(any(unix, windows))]
+impl TerminalOwnership {
+    fn acquire() -> std::io::Result<Self> {
+        use std::sync::atomic::Ordering;
+        TERMINAL_OWNED
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .map_err(|_| std::io::Error::new(std::io::ErrorKind::AlreadyExists, "полноэкранный терминал уже занят"))?;
+        Ok(Self)
+    }
+}
+
+#[cfg(any(unix, windows))]
+impl Drop for TerminalOwnership {
+    fn drop(&mut self) {
+        TERMINAL_OWNED.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
+
 /// Запомнить, как восстановить терминал, и (один раз) поставить хук паники.
 ///
 /// Без хука сообщение о панике печаталось бы ещё в альтернативный экран
@@ -231,19 +256,37 @@ impl Backend for HeadlessBackend {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(unix, windows)))]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
 
     #[test]
-    fn panic_hook_restores_only_in_terminal_thread() {
+    fn terminal_ownership_and_panic_restore_follow_backend_lifetime() {
+        fn failed_init() -> std::io::Result<TerminalOwnership> {
+            let _ownership = TerminalOwnership::acquire()?;
+            Err(std::io::Error::other("ожидаемая ошибка инициализации"))
+        }
+
+        assert_eq!(failed_init().err().unwrap().kind(), std::io::ErrorKind::Other);
+        let ownership = TerminalOwnership::acquire().unwrap();
         let n = Arc::new(AtomicUsize::new(0));
         let n2 = n.clone();
         set_terminal_restore(Box::new(move || {
             n2.fetch_add(1, Ordering::SeqCst);
         }));
+        // Второй настоящий бэкенд должен отказать даже без рабочей консоли.
+        let error = std::thread::spawn(|| {
+            #[cfg(unix)]
+            let error = unix::UnixBackend::new().err().unwrap();
+            #[cfg(windows)]
+            let error = windows::WindowsBackend::new().err().unwrap();
+            error.kind()
+        })
+        .join()
+        .unwrap();
+        assert_eq!(error, std::io::ErrorKind::AlreadyExists);
         // Паника в другом потоке (фоновая работа) терминал не трогает.
         let _ = std::thread::spawn(|| panic!("паника в фоне (ожидаемая)")).join();
         assert_eq!(n.load(Ordering::SeqCst), 0);
@@ -252,5 +295,8 @@ mod tests {
         assert_eq!(n.load(Ordering::SeqCst), 1);
         let _ = std::panic::catch_unwind(|| panic!("повторная паника (ожидаемая)"));
         assert_eq!(n.load(Ordering::SeqCst), 1);
+        assert_eq!(TerminalOwnership::acquire().err().unwrap().kind(), std::io::ErrorKind::AlreadyExists);
+        drop(ownership);
+        assert!(TerminalOwnership::acquire().is_ok());
     }
 }

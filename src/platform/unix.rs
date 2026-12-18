@@ -166,11 +166,13 @@ pub struct UnixBackend {
     wake: Arc<super::wake::WakeSignal>,
     woken: bool,
     incomplete_since: Option<Instant>,
+    _ownership: super::TerminalOwnership,
 }
 
 impl UnixBackend {
     /// Переводит терминал в полноэкранный «сырой» режим.
     pub fn new() -> io::Result<Self> {
+        let ownership = super::TerminalOwnership::acquire()?;
         let wake = Arc::new(super::wake::WakeSignal::new()?);
         // SAFETY: `saved` и `raw` — буферы не меньше `struct termios` с
         // выравниванием 8; функции termios получают на них корректные указатели.
@@ -196,6 +198,7 @@ impl UnixBackend {
                 wake,
                 woken: false,
                 incomplete_since: None,
+                _ownership: ownership,
             };
             b.size = b.query_size();
             super::set_terminal_restore(restore_on_panic(saved));
