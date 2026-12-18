@@ -178,6 +178,18 @@ impl Ide {
     /// Среда со списком тем и файлом настроек. Если файл задан, его
     /// настройки (тема, язык, цвета, мышь…) сразу применяются.
     pub fn with_themes(app: &mut Program, doc: FormDoc, path: Option<PathBuf>, themes: Vec<ThemeEntry>, settings_path: Option<PathBuf>) -> Ide {
+        let disk_text = path.as_deref().and_then(|p| std::fs::read_to_string(p).ok());
+        Self::with_snapshot(app, doc, path, disk_text, themes, settings_path)
+    }
+
+    fn with_snapshot(
+        app: &mut Program,
+        doc: FormDoc,
+        path: Option<PathBuf>,
+        disk_text: Option<String>,
+        themes: Vec<ThemeEntry>,
+        settings_path: Option<PathBuf>,
+    ) -> Ide {
         let dirty = Rc::new(Cell::new(false));
         let r = app.desktop().group.vs.extent();
         let w = MainWindow::new(r, dirty.clone());
@@ -185,7 +197,6 @@ impl Ide {
         let window = app.insert_window(w);
         let settings = settings_path.as_deref().map(|p| Settings::load_or(p, default_settings())).unwrap_or_else(default_settings);
         let applied = settings_path.as_ref().map(|_| settings.apply(app));
-        let disk_text = path.as_deref().and_then(|p| std::fs::read_to_string(p).ok());
         let mut ide = Ide {
             doc,
             path,
@@ -319,14 +330,17 @@ pub fn run(file: Option<PathBuf>) -> Result<(), String> {
     // до меню.
     let settings_path = Settings::default_path();
     Settings::load_or(&settings_path, default_settings()).apply_language();
-    let (doc, path) = match file {
-        Some(p) if p.exists() => (FormDoc::load(&p)?, Some(p)),
-        Some(p) => (FormDoc::new("Form1"), Some(p)), // новый файл
-        None => (FormDoc::new("Form1"), None),
+    let (doc, path, disk_text) = match file {
+        Some(p) if p.exists() => {
+            let (doc, text) = FormDoc::load_with_text(&p)?;
+            (doc, Some(p), Some(text))
+        }
+        Some(p) => (FormDoc::new("Form1"), Some(p), None), // новый файл
+        None => (FormDoc::new("Form1"), None, None),
     };
     let themes = load_themes(&theme_dirs());
     let mut app = Program::with_terminal(Some(menu_with(&themes)), Some(status())).map_err(|e| e.to_string())?;
-    let mut ide = Ide::with_themes(&mut app, doc, path, themes, Some(settings_path));
+    let mut ide = Ide::with_snapshot(&mut app, doc, path, disk_text, themes, Some(settings_path));
     ide.offer_recovery(&mut app);
     ide.settings.restore_windows_with(&mut app, window_key);
     if !ide.last_message.is_empty() {

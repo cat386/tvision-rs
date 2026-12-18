@@ -16,10 +16,7 @@ impl Ide {
         match message_box(app, &format!("\x03Форма «{}» изменена.\n\x03Сохранить?", self.file_name()), mf::CONFIRMATION | mf::YES_NO_CANCEL)
         {
             c if c == cm::YES => self.save(app),
-            c if c == cm::NO => {
-                self.clear_recovery(app);
-                true
-            }
+            c if c == cm::NO => true,
             _ => false,
         }
     }
@@ -67,11 +64,14 @@ impl Ide {
     }
 
     pub fn open_path(&mut self, app: &mut Program, path: &Path) {
-        match FormDoc::load(path) {
-            Ok(doc) => {
+        match FormDoc::load_with_text(path) {
+            Ok((doc, text)) => {
+                if self.is_dirty() {
+                    self.clear_recovery(app);
+                }
                 self.doc = doc;
                 self.path = Some(path.to_path_buf());
-                self.disk_text = std::fs::read_to_string(path).ok();
+                self.disk_text = Some(text);
                 self.sel = Sel::Form;
                 self.undo.clear();
                 self.redo.clear();
@@ -131,6 +131,7 @@ impl Ide {
         let h = w.standard_scroll_bar(false);
         let mut e = Editor::new(w.interior(), Some(h), Some(v), None);
         e.set_text(&code);
+        e.set_read_only(true);
         e.set_highlighter(RustHighlighter);
         e.vs.grow_mode = gf::GROW_HI_X | gf::GROW_HI_Y;
         w.add(e);

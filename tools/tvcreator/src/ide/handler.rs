@@ -34,6 +34,9 @@ impl AppHandler for Ide {
         match cmd {
             CM_NEW => {
                 if self.confirm_discard(app) {
+                    if self.is_dirty() {
+                        self.clear_recovery(app);
+                    }
                     self.doc = FormDoc::new("Form1");
                     self.path = None;
                     self.disk_text = None;
@@ -63,6 +66,9 @@ impl AppHandler for Ide {
             }
             CM_EXIT => {
                 if self.confirm_discard(app) {
+                    if self.is_dirty() {
+                        self.clear_recovery(app);
+                    }
                     self.set_dirty(false);
                     if let Some(w) = app.find_mut::<MainWindow>(self.window) { w.allow_quit = true; }
                     app.put_event(Event::command_event(cm::QUIT));

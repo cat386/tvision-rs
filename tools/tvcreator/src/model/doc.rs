@@ -215,8 +215,13 @@ impl FormDoc {
     }
 
     pub fn load(path: &std::path::Path) -> Result<FormDoc, String> {
+        Self::load_with_text(path).map(|(doc, _)| doc)
+    }
+
+    pub(crate) fn load_with_text(path: &std::path::Path) -> Result<(FormDoc, String), String> {
         let t = std::fs::read_to_string(path).map_err(|e| format!("{}: {}", path.display(), e))?;
-        FormDoc::parse(&t).map_err(|e| format!("{}: {}", path.display(), e))
+        let doc = FormDoc::parse(&t).map_err(|e| format!("{}: {}", path.display(), e))?;
+        Ok((doc, t))
     }
 
     pub fn save(&self, path: &std::path::Path) -> Result<(), String> {

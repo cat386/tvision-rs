@@ -171,6 +171,60 @@ fn recovery_keeps_draft_separate_and_is_removed_after_save() {
 }
 
 #[test]
+fn draft_survives_cancelled_open_and_load_failure() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let current = temp("open-draft-current.tvui");
+    let target = temp("open-draft-target.tvui");
+    assert!(ide.save_to(&mut app, &current));
+    ide.apply_prop(&mut app, "form.title", "Draft").unwrap();
+    let recovery = ide.recovery_path().unwrap();
+    let draft = std::fs::read(&recovery).unwrap();
+
+    app.put_event(Event::command_event(cm::NO));
+    app.put_event(Event::KeyDown(kb::ESC));
+    ide.handle_event(&mut app, &mut Event::command_event(CM_OPEN));
+    assert_eq!(std::fs::read(&recovery).unwrap(), draft);
+
+    std::fs::write(&target, "{").unwrap();
+    ide.open_path(&mut app, &target);
+    assert_eq!(std::fs::read(&recovery).unwrap(), draft);
+    assert_eq!(ide.path.as_deref(), Some(current.as_path()));
+    assert_eq!(ide.doc.title, "Draft");
+    assert!(ide.is_dirty());
+
+    FormDoc::new("Replacement").save(&target).unwrap();
+    ide.open_path(&mut app, &target);
+    assert!(!recovery.exists());
+    assert!(!ide.is_dirty());
+    assert_eq!(ide.doc.name, "Replacement");
+    std::fs::remove_file(current).unwrap();
+    std::fs::remove_file(target).unwrap();
+}
+
+#[test]
+fn open_uses_the_loaded_text_to_detect_external_edits() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let path = temp("open-snapshot.tvui");
+    let original = FormDoc::new("Opened");
+    let text = format!("\n{}\n", original.to_text());
+    std::fs::write(&path, &text).unwrap();
+    ide.open_path(&mut app, &path);
+    assert_eq!(ide.doc, original);
+    assert_eq!(ide.disk_text.as_deref(), Some(text.as_str()));
+    assert!(ide.save(&mut app));
+
+    let (doc, snapshot) = FormDoc::load_with_text(&path).unwrap();
+    let external = FormDoc::new("External");
+    external.save(&path).unwrap();
+    assert!(!ide.save(&mut app));
+    let mut startup = Ide::with_snapshot(&mut app, doc, Some(path.clone()), Some(snapshot), load_themes(&[]), None);
+    assert_eq!(startup.doc, original);
+    assert!(!startup.save(&mut app));
+    assert_eq!(FormDoc::load(&path).unwrap(), external);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn restored_draft_still_detects_external_edit() {
     let (mut app, mut ide) = ide_with(&[]);
     let path = temp("recover-conflict.tvui");
@@ -448,6 +502,19 @@ fn f7_connects_rust_highlighting_and_preserves_editor_behavior() {
     let editor = app.find_mut::<Editor>(id).unwrap();
     editor.set_select(Pos::new(0, 0), Pos::new(0, 3));
     let mut ctx = Ctx::new();
+    ctx.clipboard.set("replacement");
+    for mut event in [
+        Event::KeyDown(kb::key(Key::Char('x'))),
+        Event::KeyDown(kb::key(Key::Backspace)),
+        Event::KeyDown(kb::key(Key::Del)),
+        Event::Paste("replacement".into()),
+        Event::command_event(cm::PASTE),
+        Event::command_event(cm::CUT),
+        Event::command_event(cm::CLEAR),
+    ] {
+        editor.handle_event(&mut event, &mut ctx);
+        assert_eq!(editor.text(), text);
+    }
     editor.handle_event(&mut Event::command_event(cm::COPY), &mut ctx);
     assert_eq!(ctx.clipboard.get(), "//!");
     assert_eq!(editor.text(), text);

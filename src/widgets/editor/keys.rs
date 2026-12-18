@@ -200,7 +200,7 @@ impl Editor {
                 self.key_state = KeyState::Normal;
                 let text: String =
                     text.replace("\r\n", "\n").replace('\r', "\n").chars().filter(|&c| !c.is_control() || c == '\n' || c == '\t').collect();
-                if !text.is_empty() {
+                if !self.read_only && !text.is_empty() {
                     self.insert_text(&text, false);
                     self.track_cursor(false);
                 }
@@ -218,12 +218,16 @@ impl Editor {
                     }
                     ev.clear();
                 } else if let Some(ch) = k.text_char() {
-                    self.type_char(ch);
-                    self.track_cursor(false);
+                    if !self.read_only {
+                        self.type_char(ch);
+                        self.track_cursor(false);
+                    }
                     ev.clear();
                 } else if k.key == Key::Tab && k.mods == Mods::NONE {
-                    self.type_char('\t');
-                    self.track_cursor(false);
+                    if !self.read_only {
+                        self.type_char('\t');
+                        self.track_cursor(false);
+                    }
                     ev.clear();
                 }
             }
@@ -258,6 +262,9 @@ impl Editor {
 
     /// Результаты диалогов поиска/замены и вопроса о замене.
     pub(super) fn editor_exec_result(&mut self, tag_: u16, command: u16, view: Box<dyn View>, ctx: &mut Ctx) {
+        if self.read_only && matches!(tag_, tag::REPLACE | tag::PROMPT) {
+            return;
+        }
         match tag_ {
             tag::FIND | tag::REPLACE if command == cm::OK => {
                 let data = view.get_data();
@@ -298,15 +305,16 @@ impl Editor {
     /// Обновление команд (`updateCommands`).
     pub(super) fn editor_update_commands(&self, ctx: &mut Ctx) {
         let focused = self.vs.is_focused();
+        let editable = focused && !self.read_only;
         let sel = self.selection().is_some();
-        ctx.set_command(cm::UNDO, focused && !self.undo.is_empty());
-        ctx.set_command(cm::REDO, focused && !self.redo.is_empty());
-        ctx.set_command(cm::CUT, focused && sel);
+        ctx.set_command(cm::UNDO, editable && !self.undo.is_empty());
+        ctx.set_command(cm::REDO, editable && !self.redo.is_empty());
+        ctx.set_command(cm::CUT, editable && sel);
         ctx.set_command(cm::COPY, focused && sel);
-        ctx.set_command(cm::CLEAR, focused && sel);
-        ctx.set_command(cm::PASTE, focused && ctx.clipboard.has_text());
+        ctx.set_command(cm::CLEAR, editable && sel);
+        ctx.set_command(cm::PASTE, editable && ctx.clipboard.has_text());
         ctx.set_command(cm::FIND, focused);
-        ctx.set_command(cm::REPLACE, focused);
+        ctx.set_command(cm::REPLACE, editable);
         ctx.set_command(cm::SEARCH_AGAIN, focused);
     }
 }

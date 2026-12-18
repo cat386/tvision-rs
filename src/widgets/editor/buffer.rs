@@ -88,6 +88,7 @@ pub struct Editor {
     pub delta: Point,
     /// Текст изменён.
     pub modified: bool,
+    pub(super) read_only: bool,
     /// Режим замены (в оригинале — `overwrite`).
     pub overwrite: bool,
     /// Автоотступ (`autoIndent`).
@@ -137,6 +138,7 @@ impl Editor {
             anchor: None,
             delta: Point::default(),
             modified: false,
+            read_only: false,
             overwrite: false,
             auto_indent: true,
             can_undo: true,
@@ -157,6 +159,11 @@ impl Editor {
             revision: 0,
             diagnostics: Vec::new(),
         }
+    }
+
+    /// Запретить правки через интерфейс, сохранив навигацию и копирование.
+    pub fn set_read_only(&mut self, read_only: bool) {
+        self.read_only = read_only;
     }
 
     // ------------------------------------------------------------------

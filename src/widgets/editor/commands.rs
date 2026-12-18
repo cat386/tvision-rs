@@ -60,7 +60,7 @@ impl Editor {
                 }
                 return;
             }
-            if self.editor_flags & ef::DO_REPLACE == 0 {
+            if self.read_only || self.editor_flags & ef::DO_REPLACE == 0 {
                 return;
             }
             if self.editor_flags & ef::PROMPT_ON_REPLACE != 0 {
@@ -88,6 +88,27 @@ impl Editor {
 
     /// Выполняет команду редактора. Возвращает `true`, если команда известна.
     pub(super) fn command(&mut self, c: u16, select: bool, ctx: &mut Ctx) -> bool {
+        if self.read_only
+            && matches!(
+                c,
+                ec::NEW_LINE
+                    | ec::BACK_SPACE
+                    | ec::DEL_CHAR
+                    | ec::DEL_WORD
+                    | ec::DEL_WORD_LEFT
+                    | ec::DEL_START
+                    | ec::DEL_END
+                    | ec::DEL_LINE
+                    | cm::UNDO
+                    | cm::REDO
+                    | cm::CUT
+                    | cm::PASTE
+                    | cm::CLEAR
+                    | cm::REPLACE
+            )
+        {
+            return true;
+        }
         let p = self.cur;
         let page = max(1, self.vs.size.y - 1) as isize;
         match c {
