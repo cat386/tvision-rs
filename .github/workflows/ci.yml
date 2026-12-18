@@ -42,6 +42,9 @@ jobs:
       - name: cargo test --workspace --all-targets
         run: cargo test --workspace --all-targets
 
+      - name: cargo test --workspace --doc --locked
+        run: cargo test --workspace --doc --locked
+
   msrv:
     name: msrv (Rust 1.90)
     runs-on: ubuntu-latest
