@@ -91,6 +91,7 @@ impl Program {
             }
         });
         for (tid, vid) in due {
+            self.request_redraw();
             self.ctx.depth = 0;
             self.ctx.owner_sizes.clear();
             let found = self.group.call_on(vid, &mut self.ctx, &mut |v, ctx| {
@@ -149,6 +150,7 @@ impl Program {
 
     /// Изменение размера терминала.
     pub(super) fn resize(&mut self, s: Point) {
+        self.request_redraw();
         self.screen = ScreenBuffer::new(s.x.max(1) as usize, s.y.max(1) as usize);
         self.ctx.screen_size = s;
         self.group.change_bounds(Rect::new(0, 0, s.x, s.y));

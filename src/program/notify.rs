@@ -19,6 +19,7 @@ impl Program {
 
     /// Показать готовое уведомление (своё время показа, цвет).
     pub fn show_toast(&mut self, t: Toast) {
+        self.request_redraw();
         let mut t = t;
         t.shown = Instant::now();
         self.toasts.push(t);
@@ -35,6 +36,9 @@ impl Program {
 
     /// Убрать все уведомления.
     pub fn clear_toasts(&mut self) {
+        if !self.toasts.is_empty() {
+            self.request_redraw();
+        }
         self.toasts.clear();
     }
 
@@ -47,13 +51,18 @@ impl Program {
     /// Убрать уведомления, время которых вышло.
     pub(super) fn expire_toasts(&mut self) {
         let now = Instant::now();
+        let count = self.toasts.len();
         self.toasts.retain(|t| !t.expired(now));
+        if self.toasts.len() != count {
+            self.request_redraw();
+        }
     }
 
     /// Подсказка для представления `id`: появляется, если задержать над ним
     /// мышь. Пустой текст убирает подсказку. Работает для любого
     /// представления, в том числе внутри диалогов.
     pub fn set_tooltip(&mut self, id: ViewId, text: &str) {
+        self.request_redraw();
         if text.is_empty() {
             self.tooltips.remove(&id);
         } else {

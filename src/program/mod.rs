@@ -44,6 +44,8 @@ mod dispatch;
 mod draw;
 mod input;
 mod notify;
+#[cfg(test)]
+mod redraw_tests;
 mod run;
 
 /// Обработчик событий приложения — то, что в C++ было переопределённым
@@ -78,6 +80,8 @@ pub struct Program {
     proxy_events: std::sync::mpsc::Receiver<Event>,
     proxy_streak: usize,
     screen: ScreenBuffer,
+    last_redraw: Option<Instant>,
+    idle_redraw_interval: Option<Duration>,
     /// Палитра приложения: по умолчанию [`palettes::GRUVBOX`]; классическая
     /// цветная — [`palettes::APP_COLOR`], а также ч/б и монохромная.
     /// Палитру можно менять во время работы (см. [`crate::ColorDialog`]).
@@ -144,6 +148,7 @@ impl Program {
     /// перерисовки.
     pub fn set_theme(&mut self, theme: &crate::theme::Theme) {
         self.palette = theme.palette.clone();
+        self.request_redraw();
     }
 
     /// Прочитать тему из файла `.tvtheme` и подключить.
@@ -186,6 +191,8 @@ impl Program {
             proxy_events,
             proxy_streak: 0,
             screen: ScreenBuffer::new(size.x.max(1) as usize, size.y.max(1) as usize),
+            last_redraw: None,
+            idle_redraw_interval: None,
             palette: palettes::GRUVBOX.to_vec(),
             desktop_id,
             menu_bar_id,
@@ -263,6 +270,7 @@ impl Program {
             desk.select_id(id, &mut self.ctx);
         }
         self.sync_view(id);
+        self.request_redraw();
         id
     }
 

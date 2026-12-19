@@ -3,6 +3,31 @@
 use super::*;
 
 impl Program {
+    /// Ограничить частоту полных кадров в простое. `None` — рисовать на каждом шаге.
+    /// Периодический кадр подхватывает прямые изменения представлений без событий.
+    /// Для немедленного обновления после фоновой правки используйте `request_redraw`.
+    pub fn set_idle_redraw_interval(&mut self, interval: Option<Duration>) {
+        self.idle_redraw_interval = interval;
+        self.request_redraw();
+    }
+
+    /// Запланировать полный кадр на следующем шаге цикла.
+    pub fn request_redraw(&mut self) {
+        self.last_redraw = None;
+    }
+
+    pub(super) fn redraw_if_due(&mut self) {
+        if let (Some(last), Some(interval)) = (self.last_redraw, self.idle_redraw_interval) {
+            let tooltip_due = self
+                .hover
+                .is_some_and(|(_, since)| last.saturating_duration_since(since) < self.tooltip_delay && since.elapsed() >= self.tooltip_delay);
+            if !tooltip_due && last.elapsed() < interval {
+                return;
+            }
+        }
+        self.redraw();
+    }
+
     /// Перерисовать экран и вывести изменения в терминал.
     pub fn redraw(&mut self) {
         // Строке состояния — текущий контекст справки, строке меню — подсветку.
@@ -48,5 +73,6 @@ impl Program {
             None => (None, false),
         };
         self.backend.flush(&self.screen, pos, ins);
+        self.last_redraw = Some(Instant::now());
     }
 }

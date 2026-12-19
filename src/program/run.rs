@@ -14,7 +14,7 @@ impl Program {
     /// Одна итерация: отрисовка, получение события, обработка.
     /// Возвращает `false`, если событий не было.
     pub fn step(&mut self, handler: &mut dyn AppHandler) -> bool {
-        self.redraw();
+        self.redraw_if_due();
         let ev = self.get_event();
         let had = !ev.is_nothing();
         self.handle(ev, Some(handler));
@@ -31,7 +31,7 @@ impl Program {
                 idle += 1;
             }
         }
-        self.redraw();
+        self.redraw_if_due();
     }
 
     /// Модальное выполнение представления (`execView`).
@@ -124,6 +124,7 @@ impl Program {
         let mut v = desk.remove(id).expect("модальное представление удалено с рабочего стола во время exec_view");
         v.set_state(sf::MODAL, false);
         self.ctx.release_mouse();
+        self.request_redraw();
         (cmd, v)
     }
 

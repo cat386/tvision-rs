@@ -14,6 +14,7 @@ impl Program {
             return;
         }
 
+        self.request_redraw();
         match &ev {
             Event::MouseMove(m) => self.hover = Some((m.pos, Instant::now())),
             Event::MouseAuto(_) => {}
@@ -158,6 +159,7 @@ impl Program {
         self.update_window_commands();
         self.update_view_commands();
         if self.ctx.commands_changed {
+            self.request_redraw();
             self.ctx.commands_changed = false;
             let mut b = Event::Broadcast(Message::new(cm::COMMAND_SET_CHANGED));
             self.ctx.depth = 0;
