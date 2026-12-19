@@ -805,9 +805,11 @@ fn combo_after_input_links_itself() {
 #[test]
 fn icons_in_palette_and_tree() {
     let items = palette_items();
-    assert_eq!(items[3], "Ξ Форма (Form)");
+    assert_eq!(items[3], "🧩 Форма (Form)");
     for (i, k) in WidgetKind::ALL.iter().enumerate() {
-        assert_eq!(items[6 + i], format!("{} {}", k.icon(), k.title()));
+        let prefix = items[6 + i].strip_suffix(k.title()).unwrap();
+        assert!(prefix.starts_with(k.palette_icon()));
+        assert_eq!(tvision::text::str_width(prefix), 3);
     }
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("forms/login.tvui");
     let doc = FormDoc::load(&path).unwrap();
@@ -816,7 +818,7 @@ fn icons_in_palette_and_tree() {
     app.redraw();
     let s = app.screen_text();
     // Значки видны в палитре и в дереве объектов перед именами узлов.
-    for w in ["═ Строка (HBox)", "A Подпись (Label)", "▬ Строка ввода (InputLine)", "Ξ Form", "▬ user — Строка ввода", "· промежуток 1"]
+    for w in ["═  Строка (HBox)", "🏷️ Подпись (Label)", "⌨️ Строка ввода (InputLine)", "Ξ Form", "▬ user — Строка ввода", "· промежуток 1"]
     {
         assert!(s.contains(w), "нет «{}»:\n{}", w, s);
     }

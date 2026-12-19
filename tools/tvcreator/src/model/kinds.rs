@@ -20,7 +20,7 @@ pub enum LayoutKind {
 
 // Одна строка задаёт вид и его неизменяемые метаданные в порядке палитры.
 macro_rules! widget_kinds {
-    ($count:literal; $($kind:ident => ($key:literal, $icon:literal, $title:literal, $prefix:literal)),+ $(,)?) => {
+    ($count:literal; $($kind:ident => ($key:literal, $icon:literal, $palette_icon:literal, $title:literal, $prefix:literal)),+ $(,)?) => {
         /// Вид виджета.
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum WidgetKind { $($kind),+ }
@@ -30,8 +30,10 @@ macro_rules! widget_kinds {
             pub const ALL: [WidgetKind; $count] = [$(WidgetKind::$kind),+];
             /// Имя в файле.
             pub fn key(self) -> &'static str { match self { $(Self::$kind => $key),+ } }
-            /// Одноклеточный значок в палитре и дереве объектов.
+            /// Одноклеточный значок в дереве объектов.
             pub fn icon(self) -> char { match self { $(Self::$kind => $icon),+ } }
+            /// Значок палитры шириной до двух экранных колонок.
+            pub fn palette_icon(self) -> &'static str { match self { $(Self::$kind => $palette_icon),+ } }
             /// Название для человека.
             pub fn title(self) -> &'static str { match self { $(Self::$kind => $title),+ } }
             /// Приставка для имён новых виджетов.
@@ -41,41 +43,41 @@ macro_rules! widget_kinds {
 }
 
 widget_kinds! { 35;
-    Label => ("label", 'A', "Подпись (Label)", "label"),
-    StaticText => ("text", '…', "Текст (StaticText)", "text"),
-    InputLine => ("input", '▬', "Строка ввода (InputLine)", "input"),
-    Button => ("button", '■', "Кнопка (Button)", "button"),
-    CheckBoxes => ("checkboxes", '√', "Флажки (CheckBoxes)", "checks"),
-    RadioButtons => ("radiobuttons", '○', "Переключатели (RadioButtons)", "radios"),
-    ListBox => ("listbox", '≡', "Список (ListBox)", "list"),
-    Table => ("table", '┼', "Таблица (Table)", "table"),
-    ProgressBar => ("progress", '▓', "Полоса выполнения (ProgressBar)", "progress"),
-    Gauge => ("gauge", '⌁', "Индикатор (Gauge)", "gauge"),
-    Rating => ("rating", '★', "Оценка (Rating)", "rating"),
-    Line => ("line", '─', "Линия (Line)", "line"),
-    Slider => ("slider", '♦', "Ползунок (Slider)", "slider"),
-    SpinBox => ("spinbox", '⇅', "Счётчик (SpinBox)", "spin"),
-    InputLong => ("inputlong", '№', "Поле числа (InputLong)", "number"),
-    DatePicker => ("datepicker", '☼', "Поле даты (DatePicker)", "date"),
-    Calendar => ("calendar", '╬', "Календарь (Calendar)", "calendar"),
-    Memo => ("memo", '¶', "Многострочное поле (Memo)", "memo"),
-    Combo => ("combo", '▼', "Выпадающий список (Combo)", "combo"),
-    History => ("history", '↓', "История ввода (History)", "history"),
-    MultiCheckBoxes => ("multicheckboxes", '±', "Флажки с состояниями (MultiCheckBoxes)", "states"),
-    TreeView => ("tree", '├', "Дерево (TreeView)", "tree"),
-    Outline => ("outline", '╞', "Структура (Outline)", "outline"),
-    Markdown => ("markdown", '#', "Markdown (MarkdownViewer)", "markdown"),
-    Sparkline => ("sparkline", '≈', "Мини-график (Sparkline)", "spark"),
-    BarChart => ("barchart", '▄', "Столбчатая диаграмма (BarChart)", "chart"),
-    Spinner => ("spinner", '◙', "Индикатор занятости (Spinner)", "spinner"),
-    Breadcrumbs => ("breadcrumbs", '»', "Путь (Breadcrumbs)", "path"),
-    TreeTable => ("treetable", '╟', "Дерево-таблица (TreeTable)", "treetable"),
-    LogView => ("log", '‼', "Журнал (LogView)", "log"),
-    TimePicker => ("time", 'Θ', "Время (TimePicker)", "time"),
-    DurationEdit => ("duration", 'Δ', "Длительность (DurationEdit)", "duration"),
-    PropertyGrid => ("propgrid", '▤', "Сетка свойств (PropertyGrid)", "props"),
-    HexView => ("hexview", '⌗', "HexView", "hex"),
-    DiffView => ("diffview", '⇋', "Сравнение (DiffView)", "diff"),
+    Label => ("label", 'A', "🏷️", "Подпись (Label)", "label"),
+    StaticText => ("text", '…', "📄", "Текст (StaticText)", "text"),
+    InputLine => ("input", '▬', "⌨️", "Строка ввода (InputLine)", "input"),
+    Button => ("button", '■', "■", "Кнопка (Button)", "button"),
+    CheckBoxes => ("checkboxes", '√', "☑️", "Флажки (CheckBoxes)", "checks"),
+    RadioButtons => ("radiobuttons", '○', "◉", "Переключатели (RadioButtons)", "radios"),
+    ListBox => ("listbox", '≡', "📋", "Список (ListBox)", "list"),
+    Table => ("table", '┼', "┼", "Таблица (Table)", "table"),
+    ProgressBar => ("progress", '▓', "▓", "Полоса выполнения (ProgressBar)", "progress"),
+    Gauge => ("gauge", '⌁', "⌁", "Индикатор (Gauge)", "gauge"),
+    Rating => ("rating", '★', "★", "Оценка (Rating)", "rating"),
+    Line => ("line", '─', "─", "Линия (Line)", "line"),
+    Slider => ("slider", '♦', "🎚️", "Ползунок (Slider)", "slider"),
+    SpinBox => ("spinbox", '⇅', "⇅", "Счётчик (SpinBox)", "spin"),
+    InputLong => ("inputlong", '№', "🔢", "Поле числа (InputLong)", "number"),
+    DatePicker => ("datepicker", '☼', "📅", "Поле даты (DatePicker)", "date"),
+    Calendar => ("calendar", '╬', "🗓️", "Календарь (Calendar)", "calendar"),
+    Memo => ("memo", '¶', "📝", "Многострочное поле (Memo)", "memo"),
+    Combo => ("combo", '▼', "▼", "Выпадающий список (Combo)", "combo"),
+    History => ("history", '↓', "↶", "История ввода (History)", "history"),
+    MultiCheckBoxes => ("multicheckboxes", '±', "±", "Флажки с состояниями (MultiCheckBoxes)", "states"),
+    TreeView => ("tree", '├', "🌳", "Дерево (TreeView)", "tree"),
+    Outline => ("outline", '╞', "☷", "Структура (Outline)", "outline"),
+    Markdown => ("markdown", '#', "#", "Markdown (MarkdownViewer)", "markdown"),
+    Sparkline => ("sparkline", '≈', "📈", "Мини-график (Sparkline)", "spark"),
+    BarChart => ("barchart", '▄', "📊", "Столбчатая диаграмма (BarChart)", "chart"),
+    Spinner => ("spinner", '◙', "🔄", "Индикатор занятости (Spinner)", "spinner"),
+    Breadcrumbs => ("breadcrumbs", '»', "»", "Путь (Breadcrumbs)", "path"),
+    TreeTable => ("treetable", '╟', "╟", "Дерево-таблица (TreeTable)", "treetable"),
+    LogView => ("log", '‼', "📜", "Журнал (LogView)", "log"),
+    TimePicker => ("time", 'Θ', "🕒", "Время (TimePicker)", "time"),
+    DurationEdit => ("duration", 'Δ', "⏱️", "Длительность (DurationEdit)", "duration"),
+    PropertyGrid => ("propgrid", '▤', "⚙️", "Сетка свойств (PropertyGrid)", "props"),
+    HexView => ("hexview", '⌗', "⌗", "HexView", "hex"),
+    DiffView => ("diffview", '⇋', "⇋", "Сравнение (DiffView)", "diff"),
 }
 
 impl LayoutKind {
@@ -99,7 +101,7 @@ impl LayoutKind {
             LayoutKind::Form => "Form",
         }
     }
-    /// Значок в палитре и дереве объектов (см. [`WidgetKind::icon`]).
+    /// Значок в дереве объектов (см. [`WidgetKind::icon`]).
     pub fn icon(self) -> char {
         match self {
             LayoutKind::HBox => '═',

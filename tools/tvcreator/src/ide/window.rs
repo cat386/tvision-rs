@@ -100,16 +100,22 @@ impl View for PropEditor {
 
 /// Пункты палитры: раскладки, распорки, виджеты.
 pub fn palette_items() -> Vec<String> {
-    let mut v: Vec<String> = vec![
-        format!("{} Строка (HBox)", LayoutKind::HBox.icon()),
-        format!("{} Столбец (VBox)", LayoutKind::VBox.icon()),
-        format!("{} Сетка (Grid)", LayoutKind::Grid.icon()),
-        format!("{} Форма (Form)", LayoutKind::Form.icon()),
-        format!("{STRETCH_ICON} Пружина (stretch)"),
-        format!("{SPACE_ICON} Промежуток (space)"),
+    let entries = [
+        ("═", "Строка (HBox)"),
+        ("║", "Столбец (VBox)"),
+        ("▦", "Сетка (Grid)"),
+        ("🧩", "Форма (Form)"),
+        ("↔", "Пружина (stretch)"),
+        ("·", "Промежуток (space)"),
     ];
-    v.extend(WidgetKind::ALL.iter().map(|k| format!("{} {}", k.icon(), k.title())));
-    v
+    entries
+        .into_iter()
+        .chain(WidgetKind::ALL.into_iter().map(|kind| (kind.palette_icon(), kind.title())))
+        .map(|(icon, title)| {
+            let padding = 3usize.saturating_sub(tvision::text::str_width(icon));
+            format!("{icon}{:padding$}{title}", "")
+        })
+        .collect()
 }
 
 /// Новый узел для пункта палитры.
