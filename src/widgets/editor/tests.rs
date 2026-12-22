@@ -163,3 +163,22 @@ fn line_width_cache_follows_every_edit() {
         }
     }
 }
+#[test]
+fn tab_width_updates_coordinates_and_cached_width_without_editing() {
+    let mut editor = Editor::new(Rect::new(0, 0, 80, 20), None, None, None);
+    editor.set_text("界\tX\nregular");
+    let revision = editor.revision();
+    assert_eq!(editor.col_to_x(0, 2), 8);
+    editor.set_tab_width(3);
+    assert_eq!(editor.col_to_x(0, 2), 3);
+    assert_eq!(editor.x_to_col(0, 2), 1);
+    assert_eq!(editor.x_to_col(0, 3), 2);
+    assert_eq!(editor.widths, [4, 7]);
+    editor.set_tab_width(99);
+    assert_eq!(editor.widths, [17, 7]);
+    editor.set_tab_width(0);
+    assert_eq!(editor.tab_width(), 1);
+    assert_eq!(editor.text(), "界\tX\nregular");
+    assert_eq!(editor.revision(), revision);
+    assert!(!editor.modified);
+}

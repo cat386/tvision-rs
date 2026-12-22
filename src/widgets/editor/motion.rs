@@ -6,7 +6,7 @@ use crate::text::{floor_boundary, grapheme_ranges, grapheme_width_chars, next_bo
 use crate::view::sf;
 use crate::widgets::scrolling::keep_visible;
 
-use super::buffer::{Editor, Pos, TAB_SIZE};
+use super::buffer::{Editor, Pos};
 
 impl Editor {
     // ------------------------------------------------------------------
@@ -19,7 +19,7 @@ impl Editor {
         let chars = &self.lines[line];
         let col = floor_boundary(chars, col);
         for r in grapheme_ranges(chars).take_while(|r| r.start < col) {
-            x += if chars[r.start] == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width_chars(&chars[r]).max(1) };
+            x += if chars[r.start] == '\t' { self.tab_width - x % self.tab_width } else { grapheme_width_chars(&chars[r]).max(1) };
         }
         x
     }
@@ -29,7 +29,7 @@ impl Editor {
         let mut cx = 0;
         let chars = &self.lines[line];
         for r in grapheme_ranges(chars) {
-            let w = if chars[r.start] == '\t' { TAB_SIZE - cx % TAB_SIZE } else { grapheme_width_chars(&chars[r.clone()]).max(1) };
+            let w = if chars[r.start] == '\t' { self.tab_width - cx % self.tab_width } else { grapheme_width_chars(&chars[r.clone()]).max(1) };
             if cx + w > x {
                 return r.start;
             }

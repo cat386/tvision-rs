@@ -80,6 +80,7 @@ pub struct Editor {
     /// Экранная ширина каждой строки (`col_to_x` конца строки). Обновляется
     /// там же, где меняются `lines`: в `set_text`, `raw_insert`, `raw_delete`.
     pub(super) widths: Vec<usize>,
+    pub(super) tab_width: usize,
     /// Курсор.
     pub(super) cur: Pos,
     /// Второй конец выделения (если есть).
@@ -134,6 +135,7 @@ impl Editor {
             indicator,
             lines: vec![Vec::new()],
             widths: vec![0],
+            tab_width: TAB_SIZE,
             cur: Pos::default(),
             anchor: None,
             delta: Point::default(),
@@ -164,6 +166,28 @@ impl Editor {
     /// Запретить правки через интерфейс, сохранив навигацию и копирование.
     pub fn set_read_only(&mut self, read_only: bool) {
         self.read_only = read_only;
+    }
+
+    /// Шаг табуляции в экранных ячейках.
+    pub fn tab_width(&self) -> usize {
+        self.tab_width
+    }
+
+    /// Изменить шаг табуляции (1–16), сохранив текст, выделение и историю правок.
+    pub fn set_tab_width(&mut self, width: usize) {
+        let width = width.clamp(1, 16);
+        if self.tab_width == width {
+            return;
+        }
+        self.tab_width = width;
+        for line in 0..self.lines.len() {
+            if self.lines[line].contains(&'\t') {
+                self.widths[line] = self.line_width(line);
+            }
+        }
+        self.last_sync = None;
+        self.goal_x = None;
+        self.track_cursor(false);
     }
 
     // ------------------------------------------------------------------

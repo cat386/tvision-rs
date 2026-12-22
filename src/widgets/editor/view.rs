@@ -6,7 +6,7 @@ use crate::geometry::Rect;
 use crate::text::{grapheme_ranges, grapheme_width_chars};
 use crate::view::{Ctx, DrawCtx, View};
 
-use super::buffer::{Editor, Pos, TAB_SIZE};
+use super::buffer::{Editor, Pos};
 
 impl Editor {
     /// Отрисовка (`TEditor::draw` / `drawLines`).
@@ -30,7 +30,7 @@ impl Editor {
                     let ci = range.start;
                     let c = line[ci];
                     let cluster = &line[range];
-                    let cw = if c == '\t' { TAB_SIZE - x % TAB_SIZE } else { grapheme_width_chars(cluster).max(1) };
+                    let cw = if c == '\t' { self.tab_width - x % self.tab_width } else { grapheme_width_chars(cluster).max(1) };
                     // Видимая часть символа на экране: [x, x + cw) ∩ [dx, dx + w).
                     let vis_a = x.max(dx);
                     let vis_b = (x + cw).min(dx + w);
