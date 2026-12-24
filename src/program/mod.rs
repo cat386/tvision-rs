@@ -228,6 +228,11 @@ impl Program {
         self.group.find_mut::<Desktop>(id).expect("рабочий стол")
     }
 
+    pub fn menu_bar_mut(&mut self) -> Option<&mut MenuBar> {
+        let id = self.menu_bar_id?;
+        self.group.find_mut::<MenuBar>(id)
+    }
+
     pub fn status_line_mut(&mut self) -> Option<&mut StatusLine> {
         let id = self.status_line_id?;
         self.group.find_mut::<StatusLine>(id)

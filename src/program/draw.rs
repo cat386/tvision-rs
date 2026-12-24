@@ -37,12 +37,12 @@ impl Program {
         };
         if let Some(sl) = self.status_line_mut() {
             sl.help_ctx = help;
+            sl.sync_widgets();
         }
         let bar_sel = self.menu.as_ref().and_then(|s| s.bar_sel);
-        if let Some(id) = self.menu_bar_id {
-            if let Some(b) = self.group.find_mut::<MenuBar>(id) {
-                b.active = bar_sel;
-            }
+        if let Some(bar) = self.menu_bar_mut() {
+            bar.active = bar_sel;
+            bar.sync_widgets();
         }
 
         {

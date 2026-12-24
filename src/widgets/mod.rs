@@ -1,6 +1,7 @@
 //! Стандартные представления Turbo Vision.
 
 pub mod background;
+pub mod bar_widgets;
 pub mod breadcrumbs;
 pub mod button;
 pub mod chart;
@@ -57,6 +58,7 @@ pub mod window;
 pub mod wizard;
 
 pub use background::Background;
+pub use bar_widgets::{BarAlignment, BarWidgets};
 pub use breadcrumbs::{Breadcrumbs, BREADCRUMBS_PALETTE};
 pub use button::{bf, Button};
 pub use chart::{Bar, BarChart, Sparkline, CHART_PALETTE};

@@ -51,7 +51,7 @@
 | Виджеты / компоненты | Примеры | Основные сценарии |
 |---|---|---|
 | `Background`, `Desktop`, `Window`, `Dialog` | `learn_01_hello`…`learn_05_dialog`, `demo`, `app_settings` | Рабочий стол, открытие, фокус, закрытие, модальность |
-| `MenuBar`, `StatusLine` | `learn_02_menu`, `demo` | Меню, команды, горячие клавиши и строка состояния |
+| `MenuBar`, `StatusLine`, `BarWidgets` | `learn_02_menu`, `demo`, `bar_widgets` | Меню и горячие клавиши, индикатор, счётчик и кнопка в обеих панелях |
 | `Button`, `Label`, `StaticText`, `InputLine` | `learn_05_dialog`, `learn_06_form`, `guide_contacts`, `gallery` | Начальные данные, проверка, результат; пароль и автодополнение |
 | `Cluster`, `CheckBoxes`, `RadioButtons` | `learn_06_form`, `demo` | Битовые флаги, выбор одного варианта, обмен `Value` |
 | `ListBox`, `ScrollBar` | `learn_06_form`, `demo` | Выбор, данные списка и прокрутка |

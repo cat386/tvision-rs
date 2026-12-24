@@ -9,6 +9,7 @@
 
 use std::rc::Rc;
 
+use super::BarWidgets;
 use crate::color::palettes;
 use crate::drawbuf::DrawBuffer;
 use crate::event::{cm, Event, Info, Key, KeyEvent};
@@ -179,6 +180,7 @@ fn menu_colors(dc: &DrawCtx) -> [crate::color::AttrPair; 4] {
 
 /// Строка меню (`TMenuBar`).
 pub struct MenuBar {
+    widgets: Option<BarWidgets>,
     pub vs: ViewState,
     pub menu: Rc<Menu>,
     /// Подсвеченный пункт (устанавливается программой во время сеанса меню).
@@ -190,7 +192,27 @@ impl MenuBar {
         let mut vs = ViewState::new(bounds);
         vs.grow_mode = gf::GROW_HI_X;
         vs.options |= of::PRE_PROCESS;
-        MenuBar { vs, menu: Rc::new(menu), active: None }
+        MenuBar { widgets: None, vs, menu: Rc::new(menu), active: None }
+    }
+
+    /// Устанавливает контейнер рядом со штатными пунктами.
+    pub fn set_widgets(&mut self, widgets: BarWidgets) {
+        let mut widgets = widgets;
+        for flag in [crate::view::sf::ACTIVE, crate::view::sf::FOCUSED] {
+            widgets.group.set_group_state(flag, self.vs.state & flag != 0);
+        }
+        self.widgets = Some(widgets);
+        self.vs.options |= of::SELECTABLE;
+        self.sync_widgets();
+    }
+
+    pub(crate) fn sync_widgets(&mut self) {
+        if self.widgets.is_some() {
+            let reserved = self.menu.bar_positions().last().map_or(0, |&(x, width)| x + width);
+            if let Some(widgets) = &mut self.widgets {
+                widgets.layout(self.vs.bounds(), reserved);
+            }
+        }
     }
 
     /// Номер пункта строки меню под точкой `x` (локальные координаты).
@@ -201,6 +223,30 @@ impl MenuBar {
 
 impl View for MenuBar {
     crate::impl_view_basics!();
+
+    fn as_group(&self) -> Option<&crate::Group> {
+        self.widgets.as_ref().map(|widgets| &widgets.group)
+    }
+
+    fn as_group_mut(&mut self) -> Option<&mut crate::Group> {
+        self.widgets.as_mut().map(|widgets| &mut widgets.group)
+    }
+
+    fn set_state(&mut self, flag: u16, enabled: bool) {
+        if enabled {
+            self.vs.state |= flag;
+        } else {
+            self.vs.state &= !flag;
+        }
+        if let Some(widgets) = &mut self.widgets {
+            widgets.group.set_group_state(flag, enabled);
+        }
+    }
+
+    fn change_bounds(&mut self, bounds: Rect) {
+        self.vs.set_bounds(bounds);
+        self.sync_widgets();
+    }
 
     /// Порт `TMenuBar::draw`.
     fn draw(&self, dc: &mut DrawCtx) {
@@ -225,6 +271,9 @@ impl View for MenuBar {
             b.move_char(x + l - 1, ' ', crate::color::lo(color), 1);
         }
         dc.write_line(0, 0, self.vs.size.x, 1, &b);
+        if let Some(widgets) = &self.widgets {
+            widgets.draw(dc);
+        }
     }
 
     fn palette(&self) -> &'static [u8] {
@@ -232,6 +281,17 @@ impl View for MenuBar {
     }
 
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
+        let id = self.vs.id;
+        self.sync_widgets();
+        if let Some(widgets) = &mut self.widgets {
+            if matches!(ev, Event::Broadcast(_)) {
+                widgets.group.broadcast_children(ev, ctx);
+                return;
+            }
+            if ev.is_mouse() && widgets.handle(id, ev, ctx) {
+                return;
+            }
+        }
         match ev {
             Event::KeyDown(k) => {
                 // F10 — войти в меню.
@@ -271,6 +331,11 @@ impl View for MenuBar {
                 ev.clear();
             }
             _ => {}
+        }
+        if matches!(ev, Event::KeyDown(_) | Event::Paste(_)) {
+            if let Some(widgets) = &mut self.widgets {
+                widgets.handle(id, ev, ctx);
+            }
         }
     }
 }

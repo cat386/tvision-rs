@@ -215,3 +215,7 @@ test = true
 [[example]]
 name = "time_fields"
 test = true
+
+[[example]]
+name = "bar_widgets"
+test = true
