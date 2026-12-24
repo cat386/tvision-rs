@@ -20,15 +20,17 @@ struct Bar {
     progress: ViewId,
     counter: ViewId,
     button: ViewId,
+    test1: ViewId,
 }
 
 fn controls(alignment: BarAlignment) -> (BarWidgets, Bar) {
-    let mut widgets = BarWidgets::new(alignment);
+    let mut widgets = BarWidgets::new(BarAlignment::Right);
     let bounds = Rect::default();
     let progress = widgets.add(ProgressBar::new(bounds, 100), 16);
     let counter = widgets.add(SpinBox::new(bounds, 0, 100).with_step(10, 20), 8);
     let button = widgets.add(Button::new(bounds, "Apply", APPLY, bf::COMPACT), 9);
-    (widgets, Bar { progress, counter, button })
+    let test1 = widgets.add(StaticText::new(bounds, " Testing string"), 15);
+    (widgets, Bar { progress, counter, button, test1 })
 }
 
 fn install(app: &mut Program) -> [Bar; 2] {
