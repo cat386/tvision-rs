@@ -11,6 +11,20 @@ pub enum Align {
     Right,
 }
 
+/// Вид редактора ячейки.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CellEditor {
+    InputLine { max_len: usize },
+    CheckBox,
+}
+
+/// Когда показывать элемент в ячейке.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CellDisplay {
+    OnEdit,
+    Always,
+}
+
 /// Описание столбца.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TableColumn {
@@ -27,11 +41,22 @@ pub struct TableColumn {
     pub resizable: bool,
     /// Можно сортировать щелчком по заголовку.
     pub sortable: bool,
+    pub cell_editor: Option<(CellEditor, CellDisplay)>,
 }
 
 impl Default for TableColumn {
     fn default() -> Self {
-        TableColumn { title: None, width: 12, min_width: 1, max_width: 200, align: Align::Left, visible: true, resizable: true, sortable: true }
+        TableColumn {
+            title: None,
+            width: 12,
+            min_width: 1,
+            max_width: 200,
+            align: Align::Left,
+            visible: true,
+            resizable: true,
+            sortable: true,
+            cell_editor: None,
+        }
     }
 }
 
@@ -40,6 +65,13 @@ impl TableColumn {
     pub fn new(width: i32) -> Self {
         TableColumn { width: width.max(1), ..Default::default() }
     }
+    /// Использовать виджет для правки. Правку также нужно разрешить в таблице
+    /// и модели. У флажка модель должна поддерживать логическое значение.
+    pub fn with_cell_editor(mut self, editor: CellEditor, display: CellDisplay) -> Self {
+        self.cell_editor = Some((editor, display));
+        self
+    }
+
     pub fn title(mut self, t: &str) -> Self {
         self.title = Some(t.to_string());
         self

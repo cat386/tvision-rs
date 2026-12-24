@@ -129,6 +129,16 @@ impl Table {
             let cursor_attr = if focused { colors.cursor } else { colors.cursor_inactive };
             let line_attr = if is_cur_row && self.selection_mode == SelectionMode::Row { cursor_attr } else { row_attr };
             b.move_char(0, ' ', line_attr, w);
+            let mut continuation: Vec<_> = (1..self.row_height.min(self.vs.size.y - y))
+                .map(|_| {
+                    let mut line = DrawBuffer::new(w);
+                    line.move_char(0, ' ', line_attr, w);
+                    if rn_w > 0 && sep == 1 {
+                        line.move_char((rn_w - 1) as usize, '│', colors.grid, 1);
+                    }
+                    line
+                })
+                .collect();
             if rn_w > 0 {
                 let n = (row + self.row_number_base).to_string();
                 b.move_str(0, &fit_width(&n, (rn_w - sep) as usize, Align::Right), colors.row_number);
@@ -142,31 +152,59 @@ impl Table {
                 let attr = if cell_cur { cursor_attr } else { line_attr };
                 let editing = self.edit.as_ref().filter(|e| e.row == row && e.col == c);
                 let text = match editing {
+                    Some(e) if e.widget.is_some() => String::new(),
                     Some(e) => {
                         // Текст правки: прокручиваем так, чтобы курсор был виден.
                         let start = e.pos.saturating_sub(s.w.max(1) as usize - 1);
                         e.text[start..].iter().collect::<String>()
                     }
-                    None => self.model.cell(row, c),
+                    None => match self.cell_editor(c) {
+                        Some((super::CellEditor::CheckBox, super::CellDisplay::Always)) => self
+                            .model
+                            .checked(row, c)
+                            .map_or_else(|| self.model.cell(row, c), |checked| if checked { "[x]" } else { "[ ]" }.to_owned()),
+                        Some((super::CellEditor::InputLine { .. }, super::CellDisplay::Always)) if s.w >= 2 => {
+                            format!("[{}]", fit_width(&self.model.cell(row, c), (s.w - 2) as usize, Align::Left))
+                        }
+                        _ => self.model.cell(row, c),
+                    },
                 };
                 let align = if editing.is_some() { Align::Left } else { self.columns.get(c).map(|x| x.align).unwrap_or_default() };
+                let mut lines = text.split('\n');
+                let first = lines.next().unwrap_or_default().trim_end_matches('\r');
                 let shown = if editing.is_some() {
                     // Без «…»: при правке видна часть текста у курсора.
-                    let t: String = text.chars().collect();
-                    let t = crate::text::truncate_width(&t, s.w as usize).to_string();
-                    let pad = s.w as usize - str_width(&t);
+                    let t = crate::text::truncate_width(first, s.w as usize);
+                    let pad = s.w as usize - str_width(t);
                     format!("{}{}", t, " ".repeat(pad))
                 } else {
-                    fit_width(&text, s.w as usize, align)
+                    fit_width(first, s.w as usize, align)
                 };
                 b.move_str(s.x as usize, &shown, if editing.is_some() { colors.cursor } else { attr });
+                for line in &mut continuation {
+                    let text = lines.next().unwrap_or_default().trim_end_matches('\r');
+                    line.move_str(s.x as usize, &fit_width(text, s.w as usize, align), attr);
+                }
                 if sep == 1 && s.x + s.full < w as i32 {
-                    b.move_char((s.x + s.full) as usize, '│', if line_attr == base { colors.grid } else { line_attr }, 1);
+                    let border = if line_attr == base { colors.grid } else { line_attr };
+                    b.move_char((s.x + s.full) as usize, '│', border, 1);
+                    for line in &mut continuation {
+                        line.move_char((s.x + s.full) as usize, '│', border, 1);
+                    }
                 }
             }
             dc.write_line(0, y, self.vs.size.x, 1, &b);
             y += 1;
+            for line in continuation {
+                dc.write_line(0, y, self.vs.size.x, 1, &line);
+                y += 1;
+            }
             row += 1;
+        }
+        if let Some(edit) = &self.edit {
+            if let (Some(widget), Some(bounds)) = (&edit.widget, self.cell_bounds(edit.row, edit.col)) {
+                widget.draw(&mut dc.sub(bounds, widget.palette()));
+            }
         }
     }
 }

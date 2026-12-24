@@ -45,6 +45,10 @@ name = "table"
 test = true
 
 [[example]]
+name = "table_cell_widgets"
+test = true
+
+[[example]]
 name = "colors"
 test = true
 

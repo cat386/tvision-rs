@@ -46,12 +46,14 @@
 //! с курсором (`Value::Int`), как у списка.
 
 mod column;
+mod details;
 mod draw;
 mod edit;
 mod events;
 mod grid;
 mod log;
 mod model;
+mod popup;
 mod proxy;
 #[cfg(test)]
 mod tests;
@@ -59,10 +61,12 @@ mod tree;
 mod tree_model;
 mod view;
 
-pub use column::{Align, SelectionMode, TableColors, TableColumn, DEFAULT_TABLE_COLORS};
+pub use column::{Align, CellDisplay, CellEditor, SelectionMode, TableColors, TableColumn, DEFAULT_TABLE_COLORS};
+pub use edit::{CellEditorFactory, CellValueAdapter};
 pub use grid::Table;
 pub use log::{LogEntry, LogLevel, LogView};
 pub use model::{column_letters, natural_cmp, FnTableModel, TableModel, VecTableModel};
+pub use popup::PopupEditor;
 pub use proxy::SortFilterModel;
 pub use tree::TreeTable;
 pub use tree_model::TreeTableNode;

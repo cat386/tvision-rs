@@ -22,6 +22,8 @@ pub mod bf {
     pub const BROADCAST: u8 = 0x04;
     /// Кнопка забирает фокус при нажатии мышью.
     pub const GRAB_FOCUS: u8 = 0x08;
+    /// Однострочная кнопка без тени.
+    pub const COMPACT: u8 = 0x10;
 }
 
 /// Символы тени кнопки (`TButton::shadows`).
@@ -72,6 +74,15 @@ impl Button {
         let c_shadow = dc.color(8);
         let c_lo = crate::color::lo(c_button);
         let w = self.vs.size.x.max(1) as usize;
+        if self.flags & bf::COMPACT != 0 {
+            let mut line = DrawBuffer::new(w);
+            let attr = if down { c_shadow } else { c_lo };
+            line.move_char(0, ' ', attr, w);
+            let start = w.saturating_sub(cstr_width(&self.title)) / 2;
+            line.move_cstr(start, &self.title, crate::color::pair(attr, attr));
+            dc.write_line(0, 0, self.vs.size.x, 1, &line);
+            return;
+        }
         let s = w - 1;
         let t = self.vs.size.y / 2 - 1;
         let mut ch = ' ';
@@ -106,7 +117,8 @@ impl Button {
 
 impl View for Button {
     fn size_hint(&self) -> Option<crate::Point> {
-        Some(crate::Point::new((crate::text::cstr_width(&self.title) as i32 + 4).max(10), 2))
+        let height = if self.flags & bf::COMPACT != 0 { 1 } else { 2 };
+        Some(crate::Point::new((crate::text::cstr_width(&self.title) as i32 + 4).max(10), height))
     }
     fn size_policy(&self) -> crate::layout::SizePolicy {
         crate::layout::SizePolicy::FIXED
@@ -127,7 +139,9 @@ impl View for Button {
         let enabled = !self.vs.is_disabled() && ctx.command_enabled(self.command);
         // Область щелчка — без левого столбца, правой тени и нижней строки тени.
         let e = self.vs.extent();
-        let click = Rect::new(e.a.x + 1, e.a.y, e.b.x - 1, e.b.y - 1);
+        let compact = self.flags & bf::COMPACT != 0;
+        let click = if compact { e } else { Rect::new(e.a.x + 1, e.a.y, e.b.x - 1, e.b.y - 1) };
+        let drag = if compact { click } else { Rect::new(click.a.x, click.a.y, click.b.x + 1, click.b.y) };
         if let Event::MouseDown(m) = ev {
             if !click.contains(self.vs.make_local(m.pos)) {
                 ev.clear();
@@ -148,13 +162,13 @@ impl View for Button {
             }
             Event::MouseMove(m) | Event::MouseAuto(m) if ctx.mouse_grabbed_by(id) => {
                 let p = self.vs.make_local(m.pos);
-                self.down = Rect::new(click.a.x, click.a.y, click.b.x + 1, click.b.y).contains(p);
+                self.down = drag.contains(p);
                 ev.clear();
             }
             Event::MouseUp(m) if ctx.mouse_grabbed_by(id) => {
                 ctx.release_mouse();
                 let p = self.vs.make_local(m.pos);
-                let inside = Rect::new(click.a.x, click.a.y, click.b.x + 1, click.b.y).contains(p);
+                let inside = drag.contains(p);
                 self.down = false;
                 if inside && enabled {
                     self.press(ctx);

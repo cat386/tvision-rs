@@ -1,7 +1,7 @@
 //! Структура `Table`: создание и настройка, методы для программы,
 //! геометрия (видимые столбцы, ширины, раскладка на экране).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::geometry::Rect;
 use crate::text::str_width;
@@ -24,12 +24,15 @@ pub(super) struct Slot {
 }
 
 /// Правка ячейки на месте.
-#[derive(Clone, Debug)]
 pub(super) struct Edit {
     pub(super) row: usize,
     pub(super) col: usize,
     pub(super) text: Vec<char>,
     pub(super) pos: usize,
+    pub(super) revision: u64,
+    pub(super) widget: Option<Box<dyn crate::view::View>>,
+    pub(super) child_grab: Option<ViewId>,
+    pub(super) adapter: Option<std::rc::Rc<dyn super::CellValueAdapter>>,
 }
 
 /// Перетаскивание границы столбца.
@@ -73,6 +76,8 @@ pub struct Table {
     /// Курсор: номер в списке видимых столбцов.
     pub(super) cur_vis: usize,
     pub(super) top_row: usize,
+    pub(super) row_height: i32,
+    pub(super) details_panel: Option<Box<super::details::DetailsFactory>>,
     /// Первый показанный незакреплённый столбец (номер в списке видимых).
     pub(super) left_vis: usize,
     /// Сортировка: (столбец модели, по возрастанию).
@@ -81,6 +86,9 @@ pub struct Table {
     /// Начало выделения Shift+стрелками.
     pub(super) anchor: Option<usize>,
     pub(super) edit: Option<Edit>,
+    pub(super) editor_factories: BTreeMap<usize, super::edit::EditorBinding>,
+    pub(super) popup_editors: BTreeMap<usize, super::PopupEditor>,
+    pub(super) pending_popup: Option<(usize, usize, u64)>,
     pub(super) resize: Option<Resize>,
     pub(super) last_sent: Option<(usize, usize, usize, usize, i32)>,
     pub(super) last_cursor: (usize, usize),
@@ -114,11 +122,16 @@ impl Table {
             cur_row: 0,
             cur_vis: 0,
             top_row: 0,
+            row_height: 1,
+            details_panel: None,
             left_vis: 0,
             sort: None,
             selected: BTreeSet::new(),
             anchor: None,
             edit: None,
+            editor_factories: BTreeMap::new(),
+            popup_editors: BTreeMap::new(),
+            pending_popup: None,
             resize: None,
             last_sent: None,
             last_cursor: (0, 0),
@@ -188,6 +201,8 @@ impl Table {
     /// Заменить модель (столбцы пересоздаются, курсор — в начало).
     pub fn set_model(&mut self, model: Box<dyn TableModel>) {
         self.model = model;
+        self.editor_factories.clear();
+        self.popup_editors.clear();
         self.columns = (0..self.model.col_count()).map(|_| TableColumn::default()).collect();
         self.cur_row = 0;
         self.cur_vis = 0;
@@ -195,7 +210,7 @@ impl Table {
         self.left_vis = 0;
         self.sort = None;
         self.selected.clear();
-        self.edit = None;
+        self.cancel_cell_edit();
         self.last_sent = None;
     }
 
@@ -223,6 +238,10 @@ impl Table {
 
     /// После изменения данных модели: поправить курсор и прокрутку.
     pub fn refresh(&mut self) {
+        self.pending_popup = None;
+        if self.edit.as_ref().is_some_and(|e| e.widget.is_some()) {
+            self.cancel_cell_edit();
+        }
         let n = self.model.col_count();
         if self.columns.len() < n {
             self.columns.resize(n, TableColumn::default());
@@ -246,6 +265,9 @@ impl Table {
 
     /// Поставить курсор на ячейку (столбец — номер в модели).
     pub fn set_cursor(&mut self, row: usize, col: usize) {
+        if self.cursor() != (row, col) && self.edit.as_ref().is_some_and(|e| e.widget.is_some()) {
+            self.cancel_cell_edit();
+        }
         self.cur_row = row.min(self.model.row_count().saturating_sub(1));
         if let Some(v) = self.visible_cols().iter().position(|&c| c == col) {
             self.cur_vis = v;
@@ -275,7 +297,7 @@ impl Table {
 
     /// Отсортировать по столбцу (если модель умеет).
     pub fn sort_by(&mut self, col: usize, ascending: bool) -> bool {
-        self.edit = None;
+        self.cancel_cell_edit();
         if self.model.sort(col, ascending) {
             self.sort = Some((col, ascending));
             self.selected.clear();
@@ -329,8 +351,22 @@ impl Table {
         }
     }
 
+    /// Общая высота записи в экранных строках. Текст с переводами
+    /// строк отображается до этой высоты. Редакторы остаются в первой строке.
+    pub fn with_row_height(mut self, height: i32) -> Self {
+        self.row_height = height.max(1);
+        self.refresh();
+        self
+    }
+
     pub(super) fn page_rows(&self) -> usize {
-        (self.vs.size.y - self.header_rows()).max(1) as usize
+        ((self.vs.size.y - self.header_rows()) / self.row_height).max(1) as usize
+    }
+
+    pub(super) fn row_y(&self, row: usize) -> Option<i32> {
+        let line = i32::try_from(row.checked_sub(self.top_row)?).ok()?;
+        let y = line.checked_mul(self.row_height)?.checked_add(self.header_rows())?;
+        (y < self.vs.size.y).then_some(y)
     }
 
     /// Ширина столбца номеров строк (с разделителем).

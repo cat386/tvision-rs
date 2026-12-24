@@ -8,7 +8,7 @@ use crate::view::Ctx;
 use crate::widgets::listnav::{without_shift, HomeEnd, ListKeys};
 use crate::widgets::scrolling::{changed, is_own_bar, set_scroll_bar};
 
-use super::column::SelectionMode;
+use super::column::{CellDisplay, CellEditor, SelectionMode};
 use super::grid::{Resize, Table};
 
 /// Клавиши движения по строкам: Home/End без Ctrl заняты столбцами,
@@ -69,7 +69,7 @@ impl Table {
         if p.y < hr {
             return (None, slot);
         }
-        let row = self.top_row + (p.y - hr) as usize;
+        let row = self.top_row + ((p.y - hr) / self.row_height) as usize;
         (Some(row), slot)
     }
 
@@ -86,8 +86,8 @@ impl Table {
     pub(super) fn on_mouse_down(&mut self, m: &MouseEvent, ctx: &mut Ctx) -> bool {
         let id = self.vs.id;
         let p = self.vs.make_local(m.pos);
-        if self.edit.is_some() {
-            self.finish_edit(true, ctx);
+        if !self.finish_edit(true, ctx) {
+            return false;
         }
         // Граница столбца в заголовке — изменение ширины.
         if self.allow_resize && self.show_header && p.y == 0 {
@@ -121,9 +121,50 @@ impl Table {
                         self.selected.clear();
                     }
                 }
+                if let Some(v) = v.filter(|_| !m.mods.ctrl && !m.mods.shift) {
+                    let col = self.vis_to_col(v);
+                    if self.popup_editors.contains_key(&col) {
+                        self.cur_vis = v;
+                        if m.double && self.can_edit() {
+                            self.activate_cell_editor(ctx);
+                        }
+                        return false;
+                    }
+                    if let Some((kind, CellDisplay::Always)) = self.cell_editor(col) {
+                        self.cur_vis = v;
+                        if self.can_edit() {
+                            match kind {
+                                CellEditor::CheckBox => {
+                                    if self.cell_bounds(r, col).is_some_and(|b| p.x < b.a.x + 3) && !m.double {
+                                        self.toggle_cell_check(ctx);
+                                    }
+                                    return false;
+                                }
+                                CellEditor::InputLine { .. } => {
+                                    self.start_edit(None);
+                                    self.widget_event(&mut crate::event::Event::MouseDown(*m), ctx);
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(v) = v.filter(|_| !m.mods.ctrl && !m.mods.shift) {
+                    let col = self.vis_to_col(v);
+                    if self.editor_factories.get(&col).is_some_and(|binding| binding.display == CellDisplay::Always) {
+                        self.cur_vis = v;
+                        if self.can_edit() {
+                            self.start_edit(None);
+                            if self.edit.is_some() {
+                                self.widget_event(&mut crate::event::Event::MouseDown(*m), ctx);
+                            }
+                        }
+                        return false;
+                    }
+                }
                 if m.double {
                     if self.can_edit() {
-                        self.start_edit(None);
+                        self.activate_cell_editor(ctx);
                     } else {
                         ctx.message(cm::LIST_ITEM_SELECTED, Info::Id(id));
                     }
@@ -221,7 +262,7 @@ impl Table {
                 true
             }
             (Key::F(2), false, false) if self.can_edit() => {
-                self.start_edit(None);
+                self.activate_cell_editor(ctx);
                 true
             }
             (Key::Enter, false, false) => {
@@ -229,6 +270,12 @@ impl Table {
                 // кнопку по умолчанию.
                 ctx.message(cm::LIST_ITEM_SELECTED, Info::Id(id));
                 false
+            }
+            (Key::Char(' '), false, false)
+                if self.can_edit() && self.cell_editor(self.cursor().1) == Some((CellEditor::CheckBox, CellDisplay::Always)) =>
+            {
+                self.toggle_cell_check(ctx);
+                true
             }
             (Key::Char(' '), false, false) if self.multi_select => {
                 let row = self.cur_row;
@@ -240,7 +287,12 @@ impl Table {
             }
             _ => match k.text_char() {
                 // Буква начинает правку с этой буквы (как в электронных таблицах).
-                Some(c) if self.can_edit() && c != ' ' => {
+                Some(c)
+                    if self.can_edit()
+                        && c != ' '
+                        && (!self.has_cell_editor(self.cursor().1)
+                            || matches!(self.cell_editor(self.cursor().1), Some((CellEditor::InputLine { .. }, _)))) =>
+                {
                     self.start_edit(Some(c));
                     true
                 }
@@ -281,12 +333,37 @@ impl Table {
     /// Курсор терминала — в ячейке правки.
     pub(super) fn place_edit_cursor(&mut self) {
         if let Some(e) = &self.edit {
+            if e.widget.is_some() {
+                let Some(bounds) = self.cell_bounds(e.row, e.col) else { return };
+                let widget = self.edit.as_mut().unwrap().widget.as_mut().unwrap();
+                let owner_bounds = crate::geometry::Rect::from_origin_size(bounds.a + self.vs.origin, bounds.size());
+                if widget.vs().bounds() != owner_bounds {
+                    widget.change_bounds(owner_bounds);
+                }
+                if let Some(group) = widget.as_group() {
+                    if let Some((pos, insert)) = group.cursor_pos(bounds.a, bounds) {
+                        self.vs.set_cursor(pos.x, pos.y);
+                        self.vs.state |= crate::view::sf::CURSOR_VIS;
+                        self.vs.state &= !crate::view::sf::CURSOR_INS;
+                        if insert {
+                            self.vs.state |= crate::view::sf::CURSOR_INS;
+                        }
+                    } else {
+                        self.vs.state &= !crate::view::sf::CURSOR_VIS;
+                    }
+                    return;
+                }
+                let cursor = widget.vs().cursor;
+                self.vs.set_cursor(bounds.a.x + cursor.x.clamp(0, bounds.size().x - 1), bounds.a.y);
+                return;
+            }
             let vis = self.visible_cols();
             if let Some(s) = self.layout().into_iter().find(|s| vis[s.vis] == e.col) {
                 let start = e.pos.saturating_sub(s.w.max(1) as usize - 1);
                 let x: usize = e.text[start..e.pos].iter().map(|c| char_width(*c)).sum();
-                let y = self.header_rows() + (e.row as i32 - self.top_row as i32);
-                self.vs.set_cursor(s.x + x as i32, y);
+                if let Some(y) = self.row_y(e.row) {
+                    self.vs.set_cursor(s.x + x as i32, y);
+                }
             }
         }
     }

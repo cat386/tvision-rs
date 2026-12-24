@@ -323,6 +323,8 @@ pub mod cm {
     pub const TABLE_CURSOR_MOVED: u16 = 57;
     /// Таблица: пользователь изменил значение ячейки (`Info::Id` таблицы).
     pub const TABLE_CELL_EDITED: u16 = 58;
+    /// Подтвердить правку составной ячейки из дочернего элемента.
+    pub const TABLE_APPLY_EDIT: u16 = 59;
     /// Дерево: курсор встал на другой узел (`Info::Id` дерева).
     pub const TREE_CURSOR_MOVED: u16 = 64;
     /// Дерево: узел раскрыт или свёрнут (`Info::Id` дерева).

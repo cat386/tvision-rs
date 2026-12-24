@@ -55,7 +55,7 @@
 | `Button`, `Label`, `StaticText`, `InputLine` | `learn_05_dialog`, `learn_06_form`, `guide_contacts`, `gallery` | Начальные данные, проверка, результат; пароль и автодополнение |
 | `Cluster`, `CheckBoxes`, `RadioButtons` | `learn_06_form`, `demo` | Битовые флаги, выбор одного варианта, обмен `Value` |
 | `ListBox`, `ScrollBar` | `learn_06_form`, `demo` | Выбор, данные списка и прокрутка |
-| `Table` | `table`, `table_proxy`, `json_table` | Модель, правка, выделение, сортировка, фильтрация |
+| `Table` | `table`, `table_proxy`, `json_table`, `table_cell_widgets` | Модель, правка, выделение, сортировка, фильтрация, составные ячейки, всплывающие редакторы, многострочные записи и панель подробностей (F4) |
 | `TreeView` | `treeview`, `three_panes` | Ленивая загрузка, правка, поиск, флажки, получение выбранного узла |
 | `TreeTable` | `tree_table` | Дерево с колонками, сортировка, правка |
 | `PropertyGrid`, `Toolbar`, `SpinBox` | `propgrid` | Инспектор, команды, изменения и применение модели |

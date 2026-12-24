@@ -42,6 +42,11 @@ pub trait TableModel {
     fn col_count(&self) -> usize;
     /// Текст ячейки. Вызывается только для видимых ячеек.
     fn cell(&self, row: usize, col: usize) -> String;
+    /// Версия отображения индексов строк. Меняется при перестроении
+    /// порядка, чтобы редактор не записал данные в другую строку.
+    fn revision(&self) -> u64 {
+        0
+    }
     /// Заголовок столбца (если у [`TableColumn`](super::TableColumn) не задан свой).
     /// По умолчанию — буквы, как в электронных таблицах: A, B, …, Z, AA…
     fn header(&self, col: usize) -> String {
@@ -53,6 +58,14 @@ pub trait TableModel {
     }
     /// Записать новое значение. `false` — значение не принято.
     fn set_cell(&mut self, _row: usize, _col: usize, _value: &str) -> bool {
+        false
+    }
+    /// Значение флажка, если ячейка поддерживает логическое значение.
+    fn checked(&self, _row: usize, _col: usize) -> Option<bool> {
+        None
+    }
+    /// Записать значение флажка.
+    fn set_checked(&mut self, _row: usize, _col: usize, _checked: bool) -> bool {
         false
     }
     /// Отсортировать строки по столбцу. `false` — сортировка не поддерживается.

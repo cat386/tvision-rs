@@ -115,6 +115,10 @@ impl<M: TableModel> SortFilterModel<M> {
 }
 
 impl<M: TableModel> TableModel for SortFilterModel<M> {
+    fn revision(&self) -> u64 {
+        SortFilterModel::revision(self)
+    }
+
     fn row_count(&self) -> usize {
         self.0.borrow().rows.len()
     }
@@ -147,6 +151,28 @@ impl<M: TableModel> TableModel for SortFilterModel<M> {
             return false;
         }
         if !state.source.set_cell(source_row, col, value) {
+            return false;
+        }
+        state.rebuild();
+        true
+    }
+
+    fn checked(&self, row: usize, col: usize) -> Option<bool> {
+        let state = self.0.borrow();
+        let &row = state.rows.get(row)?;
+        if row >= state.source.row_count() || col >= state.source.col_count() {
+            return None;
+        }
+        state.source.checked(row, col)
+    }
+
+    fn set_checked(&mut self, row: usize, col: usize, checked: bool) -> bool {
+        if !self.editable(row, col) {
+            return false;
+        }
+        let mut state = self.0.borrow_mut();
+        let row = state.rows[row];
+        if !state.source.set_checked(row, col, checked) {
             return false;
         }
         state.rebuild();

@@ -108,8 +108,8 @@ pub use splitter::{Splitter, DEFAULT_MIN_PANE};
 pub use statictext::{ColoredText, Label, StaticText};
 pub use statusline::{StatusDef, StatusItem, StatusLine};
 pub use table::{
-    column_letters, natural_cmp, Align, FnTableModel, SelectionMode, SortFilterModel, Table, TableColors, TableColumn, TableModel, VecTableModel,
-    DEFAULT_TABLE_COLORS,
+    column_letters, natural_cmp, Align, CellDisplay, CellEditor, CellEditorFactory, CellValueAdapter, FnTableModel, PopupEditor, SelectionMode,
+    SortFilterModel, Table, TableColors, TableColumn, TableModel, VecTableModel, DEFAULT_TABLE_COLORS,
 };
 pub use table::{LogEntry, LogLevel, LogView};
 pub use table::{TreeTable, TreeTableNode};
