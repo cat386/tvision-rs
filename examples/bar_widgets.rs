@@ -20,6 +20,7 @@ struct Bar {
     progress: ViewId,
     counter: ViewId,
     button: ViewId,
+    label: ViewId,
 }
 
 fn controls(alignment: BarAlignment) -> (BarWidgets, Bar) {
@@ -28,8 +29,8 @@ fn controls(alignment: BarAlignment) -> (BarWidgets, Bar) {
     let progress = widgets.add(ProgressBar::new(bounds, 100), 16);
     let counter = widgets.add(SpinBox::new(bounds, 0, 100).with_step(10, 20), 8);
     let button = widgets.add(Button::new(bounds, "Apply", APPLY, bf::COMPACT), 9);
-    widgets.add(StaticText::new(bounds, " Testing string"), 15);
-    (widgets, Bar { progress, counter, button })
+    let label = widgets.add(StaticText::new(bounds, "Готово"), 15);
+    (widgets, Bar { progress, counter, button, label })
 }
 
 fn install(app: &mut Program) -> [Bar; 2] {
@@ -58,6 +59,8 @@ impl AppHandler for App {
             if let Some(bar) = self.bars.iter().find(|bar| bar.button == *button) {
                 let value = app.find::<SpinBox>(bar.counter).unwrap().value();
                 app.find_mut::<ProgressBar>(bar.progress).unwrap().set_value(value);
+                app.find_mut::<StaticText>(self.bars[1].label).unwrap().text = format!("Принято: {value}");
+                app.request_redraw();
                 event.clear();
             }
         }
@@ -97,10 +100,24 @@ mod tests {
     }
 
     #[test]
+    fn either_apply_button_shows_its_counter_in_the_status_line() {
+        let (mut app, mut handler) = setup(HeadlessBackend::new(80, 10));
+        for (index, value) in [(0, 30), (1, 70)] {
+            let bar = &handler.bars[index];
+            app.find_mut::<SpinBox>(bar.counter).unwrap().set_value(value);
+            app.focus(bar.button);
+            press(&mut app, &mut handler, KeyEvent::new(Key::Char(' '), Mods::NONE));
+            let screen = app.screen_text();
+            assert!(screen.lines().last().unwrap().contains(&format!("Принято: {value}")));
+            assert!(screen.lines().next().unwrap().contains("Готово"));
+        }
+    }
+
+    #[test]
     fn both_bars_route_clicks_keys_and_captured_mouse() {
         let (mut app, mut handler) = setup(HeadlessBackend::new(64, 10));
         for (index, y) in [0, 9].into_iter().enumerate() {
-            let Bar { progress, counter, button } = handler.bars[index];
+            let Bar { progress, counter, button, .. } = handler.bars[index];
             let spin = app.find::<SpinBox>(counter).unwrap();
             let arrow = Point::new(spin.vs.bounds().b.x - 2, y);
             app.handle(down(arrow), Some(&mut handler));
@@ -179,7 +196,7 @@ mod tests {
         let mut backend = HeadlessBackend::new(64, 10);
         backend.input.push_back(RawEvent::Resize(Point::new(37, 10)));
         let (mut app, mut handler) = setup(backend);
-        let Bar { progress, counter, button } = handler.bars[1];
+        let Bar { progress, counter, button, .. } = handler.bars[1];
         app.focus(button);
         app.pump(&mut handler);
         let spin = app.find::<SpinBox>(counter).unwrap();
