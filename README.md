@@ -13,13 +13,13 @@ A Rust port of the **Turbo Vision** text UI library ([magiblot/tvision](https://
 
 ## Documentation
 
-The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: sixteen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, and application settings — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
+The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: seventeen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, application settings, and the property inspector — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
 
 Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, `TreeView`, a [source map](docs/19-sources.md) of every file under `src/`, plus [Unicode graphemes](docs/unicode.md), [EventProxy](docs/event-proxy.md), [editor highlighting and diagnostics](docs/editor-syntax.md), [TimePicker and DurationEdit](docs/time-fields.md), [TrueColor](docs/truecolor.md) and the [interactive terminal](docs/interactive-terminal.md). Per-type API reference: `cargo doc --open`.
 
 ## Running examples
 
-[Widget examples and usage scenarios (Russian)](docs/examples.md).
+[Widget examples and usage scenarios (Russian)](docs/examples.md). The [bar widgets example](examples/bar_widgets.rs) embeds controls in both the menu and status line. The [menu guide](docs/06-menus.md#однострочные-контейнеры) shows how to update a status label from either Apply button.
 
 ```
 cargo run --example hello   # port of hello.cpp
@@ -165,7 +165,7 @@ Lesson: [14. TVCreator](docs/guide/14-tvcreator.md).
 
 ## TV Studio
 
-**[TV Studio](https://github.com/cat386/tvstudio)** — a full visual IDE for tvision-rs (Turbo Pascal / Delphi style): paint forms with the mouse, edit the application tree and menus, generate Rust, edit code in the built-in editor, build and run from the IDE. Projects are stored in `.tvsp` files — this repository includes [`tvision-rs.tvsp`](tvision-rs.tvsp) for experimenting with the library as a project. TV Creator above is a focused `.tvui` designer and codegen tool; TV Studio adds the whole project workflow (workspace, build integration, forms, and sources in one environment).
+**[TV Studio](https://github.com/cat386/tvstudio)** — a full visual IDE for tvision-rs (Turbo Pascal / Delphi style): paint forms with the mouse, edit the application tree and menus, generate Rust, edit code in the built-in editor, build and run from the IDE. Projects are stored in `.tvsp` files — see the [Qwen agent project file](examples/qwen-agent/qwen-agent.tvsp) for an example. TV Creator above is a focused `.tvui` designer and codegen tool; TV Studio adds the whole project workflow (workspace, build integration, forms, and sources in one environment).
 
 ## Themes and tvtheme
 
