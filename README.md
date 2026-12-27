@@ -40,6 +40,7 @@ cargo run --example unicode       # grapheme clusters in Editor and InputLine: e
 cargo run --example event_proxy   # a background thread posts messages to LogView via EventProxy
 cargo run --example editor_syntax # Rust highlighting and diagnostics in the editor
 cargo run --example time_fields   # time-of-day and duration fields: TimePicker, DurationEdit
+cargo run --example new_widgets   # Switch, SegmentedControl, Badge, SearchField and other new widgets
 cargo run --example input_controls # Combo, InputLong, multi-state checks, Memo: input and results
 cargo run --example wizard         # form wizard: validation, back, finish and cancel
 cargo run --example lines_and_text # Line, themed colored text, resizable HBox/VBox

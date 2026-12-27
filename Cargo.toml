@@ -177,6 +177,10 @@ name = "gallery"
 test = true
 
 [[example]]
+name = "new_widgets"
+test = true
+
+[[example]]
 name = "propgrid"
 test = true
 

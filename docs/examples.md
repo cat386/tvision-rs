@@ -13,11 +13,13 @@
 | `cargo run --example wizard` | `WizardDialog`, `Wizard`, валидаторы | Введите название, перейдите к параметрам (Alt+N или «Далее»), задайте число копий и флажок. Alt+B / «Назад» сохраняет поля. Пустое название блокирует переход, число вне диапазона — завершение. «Готово» читает поля с разных страниц; Esc не меняет модель |
 | `cargo run --example lines_and_text` | `Line`, `ColoredText`, `StaticText`, `HBox`, `VBox` | Одинарные, двойные и вертикальные разделители, соединение с рамкой через `to_frame()`. Ctrl+F5, затем Shift+стрелки меняют размер; Enter завершает. Явный цвет берётся из текущей палитры при создании окна |
 | `cargo run --example gallery` | `Rating`, `HexView` и другие виджеты | Ctrl+PgDn переключает вкладки. На «Графиках» поменяйте оценку: строка событий показывает `RATING_CHANGED`. На «Байты и текст» измените байт цифрами 0–9/A–F и нажмите «Прочитать»: выводятся начало буфера, признак правок и их позиции. На диск ничего не записывается |
+| `cargo run --example new_widgets` | `Switch`, `SegmentedControl`, `Badge`, `SearchField`, `FilePickerField`, `ValidationSummary`, `Hyperlink`, `Timeline`, `Accordion` | Переключите автосохранение, выберите период, отправьте запрос Enter, выберите ошибку, активируйте ссылку или раскройте секцию. Последнее сообщение виджета отображается в строке событий; файловое поле открывает штатный `FileDialog` |
 | `cargo run --example demo` | `Outline` и классические элементы | «Окна → Дерево каталогов»: Enter или двойной щелчок показывает имя выбранного узла и собранный путь |
 
 Исходники: [input_controls](../examples/input_controls.rs),
 [time_fields](../examples/time_fields.rs), [wizard](../examples/wizard.rs),
 [lines_and_text](../examples/lines_and_text.rs), [gallery](../examples/gallery.rs),
+[new_widgets](../examples/new_widgets.rs),
 [demo](../examples/demo.rs).
 
 В `input_controls` выбранная среда хранится в связанном `InputLine`.
@@ -35,6 +37,11 @@
 которое получает их и вызывает `Ctx::post_command`, передавая управление
 `AppHandler`. Программные установки времени сами сообщений не рассылают:
 после сброса строка результата обновляется явно.
+
+В `new_widgets` соседнее представление показывает сообщения `SWITCH_CHANGED`,
+`SEGMENT_CHANGED`, `SEARCH_CHANGED`, `FILE_PICKER_CHANGED`,
+`VALIDATION_SELECTED`, `HYPERLINK_ACTIVATED`, `TIMELINE_SELECTED` и
+`ACCORDION_CHANGED`. `Badge` отображает состояние и не рассылает события.
 
 `HexView` читается по команде через `data()`, `is_modified()` и `modified()`;
 отдельного события изменения у него нет. Буфер остаётся массивом байтов,
@@ -74,6 +81,7 @@
 | `DatePicker`, `Calendar`, `CalendarPopup` | `gallery` | Выбор даты, `DATE_CHANGED`, встроенный и выпадающий календарь |
 | `Slider`, `Breadcrumbs` | `gallery` | Настройка, изменение значения, сообщения владельцу |
 | `Sparkline`, `BarChart`, `Gauge`, `Spinner` | `gallery` | Данные графиков, таймер, пороги, завершение операции |
+| `Switch`, `SegmentedControl`, `Badge`, `SearchField`, `FilePickerField`, `ValidationSummary`, `Hyperlink`, `Timeline`, `Accordion` | `new_widgets` | Изменение выбора, отправка поиска, выбор пути и ошибки, переход по событиям; обработчик сообщений |
 | `ProgressBar` | `progress`, `json_load` | Виды полос, фоновые операции, отмена |
 | `Editor`, `EditWindow`, `FileEditor`, `Indicator` | `tvedit`, `editor_syntax`, `unicode` | Загрузка, редактирование, сохранение, подсветка, диагностика и графемы |
 | `MarkdownViewer`, `DiffView` | `markdown`, `gallery` | Просмотр, прокрутка, переход по различиям |
@@ -110,6 +118,7 @@ SQLite-примеры требуют системную SQLite и признак
 ```text
 cargo test --example input_controls --example wizard --example lines_and_text
 cargo test --example time_fields --example gallery --example demo
+cargo test --example new_widgets
 cargo test --workspace --all-targets
 cargo test --all-targets --features sqlite
 cargo fmt --all -- --check

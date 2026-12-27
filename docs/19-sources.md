@@ -283,7 +283,7 @@ rustdoc --edition 2021 --test docs/guide/<глава>.md     --extern tvision=ta
 ## Рядом с `src/`
 
 * `examples/` — примеры: `learn_*` к урокам руководства, `demo`,
-  `gallery`, `lfm` (файловый менеджер), `tvedit` (редактор), `table`,
+  `gallery`, `new_widgets`, `lfm` (файловый менеджер), `tvedit` (редактор), `table`,
   `treeview`, `mvc_*`, `sql_*` и др. Запуск: `cargo run --example имя`.
 * `tools/tvcreator` — дизайнер форм (`.tvui`), отдельный крейт рабочего
   пространства.
