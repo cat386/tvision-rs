@@ -5,10 +5,32 @@ use super::*;
 use crate::props::grid_value_for_doc;
 
 impl Ide {
+    pub(super) fn begin_property_transaction(&mut self) {
+        if self.property_before.is_none() {
+            self.property_before = Some((self.doc.clone(), self.sel.clone()));
+        }
+    }
+
+    pub(super) fn finish_property_transaction(&mut self) {
+        if let Some((before, sel)) = self.property_before.take() {
+            if before != self.doc {
+                self.undo.push((before, sel));
+                if self.undo.len() > 200 {
+                    self.undo.remove(0);
+                }
+                self.redo.clear();
+            }
+        }
+    }
+
     /// Зафиксировать ввод сетки до смены документа, выделения или сохранения.
     /// Ошибка оставляет введённое значение в сетке для исправления.
     pub(super) fn commit_properties(&mut self, app: &mut Program) -> bool {
-        let Some(ed) = app.find_mut::<PropEditor>(self.ids.3) else { return true };
+        self.begin_property_transaction();
+        let Some(ed) = app.find_mut::<PropEditor>(self.ids.3) else {
+            self.finish_property_transaction();
+            return true;
+        };
         ed.commit();
         let values = ed.grid().properties().to_vec();
         let changes: Vec<_> = props(&self.doc, &self.sel)
@@ -22,6 +44,7 @@ impl Ide {
         for (key, value) in changes {
             if let Err(e) = self.apply_prop(app, key, &value) {
                 self.error(app, &e);
+                self.finish_property_transaction();
                 if let Some(w) = app.find_mut::<MainWindow>(self.window) {
                     w.reveal_properties();
                 }
@@ -36,6 +59,7 @@ impl Ide {
                 return false;
             }
         }
+        self.finish_property_transaction();
         true
     }
     // ---------- правка ----------
@@ -137,8 +161,13 @@ impl Ide {
         match set_prop(&mut self.doc, &self.sel, key, value) {
             Ok(()) => {
                 if self.doc != before {
-                    self.undo.push((before, self.sel.clone()));
-                    self.redo.clear();
+                    if self.property_before.is_none() {
+                        self.undo.push((before, self.sel.clone()));
+                        if self.undo.len() > 200 {
+                            self.undo.remove(0);
+                        }
+                        self.redo.clear();
+                    }
                     self.changed(app);
                 }
                 Ok(())

@@ -93,7 +93,49 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
             format!("Label::new(Rect::default(), {}, {})", lit(&w.text), link.map_or("None".to_string(), |l| format!("Some({})", l)))
         }
         WidgetKind::StaticText => format!("StaticText::new(Rect::default(), {})", lit(&w.text)),
+        WidgetKind::Badge => {
+            let tone = match w.tone {
+                1 => "BadgeTone::Success",
+                2 => "BadgeTone::Warning",
+                3 => "BadgeTone::Error",
+                4 => "BadgeTone::Info",
+                _ => "BadgeTone::Neutral",
+            };
+            format!("Badge::new(Rect::default(), {}).with_tone({})", lit(&w.text), tone)
+        }
         WidgetKind::InputLine => format!("InputLine::new(Rect::default(), {})", w.max_len),
+        WidgetKind::SearchField => format!("SearchField::new(Rect::default(), {}).with_placeholder({})", w.max_len, lit(&w.text)),
+        WidgetKind::FilePickerField => format!("FilePickerField::new(Rect::default(), {}, {})", lit(&w.text), w.max_len),
+        WidgetKind::ValidationSummary => {
+            format!(
+                "{{\n            let mut s = ValidationSummary::new(Rect::default());\n            s.set_errors(vec![{}]);\n            s\n        }}",
+                w.items.iter().map(|s| format!("{}.to_string()", lit(s))).collect::<Vec<_>>().join(", ")
+            )
+        }
+        WidgetKind::Hyperlink => {
+            let url = w.items.first().map(String::as_str).unwrap_or("");
+            format!("Hyperlink::new(Rect::default(), {}, {})", lit(&w.text), lit(url))
+        }
+        WidgetKind::Timeline => {
+            let entries = w.items.iter().map(|text| format!("{}.to_string()", lit(text))).collect::<Vec<_>>().join(", ");
+            format!(
+                "{{\n            let mut t = Timeline::new(Rect::default(), {});\n            for text in [{}] {{ t.push_text(&text); }}\n            t\n        }}",
+                w.max,
+                entries
+            )
+        }
+        WidgetKind::Accordion => {
+            let sections = w
+                .items
+                .iter()
+                .map(|item| {
+                    let mut parts = item.splitn(2, '|');
+                    format!("AccordionSection::new({}, {})", lit(parts.next().unwrap_or("")), lit(parts.next().unwrap_or("")))
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("Accordion::new(Rect::default(), &[{}])", sections)
+        }
         WidgetKind::Button => {
             let cmd = if let Some(b) = BUILTIN_COMMANDS.iter().find(|b| b.0 == w.command) {
                 b.1.to_string()
@@ -117,6 +159,13 @@ fn widget_ctor(doc: &FormDoc, w: &Widget, link: Option<&str>) -> String {
         WidgetKind::ProgressBar => format!("ProgressBar::new(Rect::default(), {})", w.max),
         WidgetKind::Gauge => format!("Gauge::new(Rect::default(), 0, {})", w.max.max(1)),
         WidgetKind::Rating => format!("Rating::new(Rect::default(), {})", w.max.clamp(1, 10)),
+        WidgetKind::Switch => {
+            format!("Switch::new(Rect::default()).with_label({}).with_value({})", lit(&w.text), if w.default { "true" } else { "false" })
+        }
+        WidgetKind::SegmentedControl => {
+            let segments = w.items.iter().map(|title| format!("Segment::new({})", lit(title))).collect::<Vec<_>>().join(", ");
+            format!("SegmentedControl::new(Rect::default(), &[{}])", segments)
+        }
         WidgetKind::Line => format!(
             "Line::{}(Rect::default()){}{}",
             if w.vertical { "vertical" } else { "horizontal" },

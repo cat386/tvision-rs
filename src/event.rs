@@ -412,6 +412,30 @@ pub mod cm {
     pub const SPINBOX_CHANGED: u16 = 81;
     /// Оценка звёздами ([`crate::Rating`]): новое значение (`Info::Progress`).
     pub const RATING_CHANGED: u16 = 85;
+    /// Переключатель ([`crate::Switch`]): новое состояние (`Info::Progress`,
+    /// `value = 1` для включённого состояния и `0` для выключенного).
+    pub const SWITCH_CHANGED: u16 = 86;
+    /// Сегментированный переключатель ([`crate::SegmentedControl`]):
+    /// выбран новый сегмент (`Info::Progress`, `value` — индекс с нуля).
+    pub const SEGMENT_CHANGED: u16 = 87;
+    /// Строка поиска ([`crate::SearchField`]): Enter отправил запрос,
+    /// Esc/Ctrl+L очистил поле (`Info::Text { id, text }`).
+    pub const SEARCH_CHANGED: u16 = 88;
+    /// Поле выбора файла ([`crate::FilePickerField`]): путь изменён
+    /// (`Info::Text { id, text }`).
+    pub const FILE_PICKER_CHANGED: u16 = 89;
+    /// Сводка ошибок (`ValidationSummary`): выбран пункт
+    /// (`Info::Progress { id, value }`, индекс с нуля).
+    pub const VALIDATION_SELECTED: u16 = 90;
+    /// Ссылка ([`crate::Hyperlink`]): активация мышью, Enter или горячей
+    /// буквой (`Info::Text { id, text }`, text — адрес ссылки).
+    pub const HYPERLINK_ACTIVATED: u16 = 91;
+    /// Лента событий ([`crate::Timeline`]): выбранная запись
+    /// (`Info::Progress { id, value }`, индекс с нуля).
+    pub const TIMELINE_SELECTED: u16 = 92;
+    /// Аккордеон ([`crate::Accordion`]): изменилось раскрытие секции
+    /// (`Info::Progress { id, value }`, индекс секции).
+    pub const ACCORDION_CHANGED: u16 = 93;
     /// Открыть палитру команд ([`crate::CommandPalette`]). Программа
     /// обрабатывает эту команду сама, если её не перехватил обработчик
     /// приложения: достаточно пункта меню или клавиши в строке состояния.

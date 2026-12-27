@@ -61,6 +61,24 @@ pub struct WidgetsWindow {
     pub cpu: ViewId,
     /// Оценка.
     pub score: ViewId,
+    /// Статус.
+    pub status: ViewId,
+    /// Поиск.
+    pub query: ViewId,
+    /// Выбор файла.
+    pub output_file: ViewId,
+    /// Ошибки валидации.
+    pub validation_errors: ViewId,
+    /// Ссылка.
+    pub website: ViewId,
+    /// Лента времени.
+    pub history: ViewId,
+    /// Аккордеон.
+    pub details: ViewId,
+    /// Переключатель.
+    pub enabled: ViewId,
+    /// Сегменты.
+    pub period: ViewId,
     /// Дерево.
     pub folders: ViewId,
     /// Структура.
@@ -103,6 +121,23 @@ impl WidgetsWindow {
         let sales = w.add(BarChart::new(Rect::default()).with_bars(&[("Пн", 0.0), ("Вт", 0.0), ("Ср", 0.0)]));
         let cpu = w.add(Gauge::new(Rect::default(), 0, 100));
         let score = w.add(Rating::new(Rect::default(), 5));
+        let status = w.add(Badge::new(Rect::default(), "Готово").with_tone(BadgeTone::Success));
+        let query = w.add(SearchField::new(Rect::default(), 100).with_placeholder("Поиск…"));
+        let output_file = w.add(FilePickerField::new(Rect::default(), "*.txt", 260));
+        let validation_errors = w.add({
+            let mut s = ValidationSummary::new(Rect::default());
+            s.set_errors(vec!["Исправьте имя".to_string(), "Исправьте адрес".to_string()]);
+            s
+        });
+        let website = w.add(Hyperlink::new(Rect::default(), "~С~айт", "https://example.com"));
+        let history = w.add({
+            let mut t = Timeline::new(Rect::default(), 100);
+            for text in ["Запуск".to_string(), "Событие".to_string()] { t.push_text(&text); }
+            t
+        });
+        let details = w.add(Accordion::new(Rect::default(), &[AccordionSection::new("Основное", "Начальный текст"), AccordionSection::new("Дополнительно", "Дополнительный текст")]));
+        let enabled = w.add(Switch::new(Rect::default()).with_label("Включено").with_value(true));
+        let period = w.add(SegmentedControl::new(Rect::default(), &[Segment::new("День"), Segment::new("Неделя"), Segment::new("Месяц")]));
         let folders = w.add(TreeView::new(Rect::default(), Vec::new(), None, None));
         let outline = w.add(Outline::new(Rect::default(), None, None, Vec::new()));
         let help = w.add(MarkdownViewer::new(Rect::default(), "# Справка\n\nТекст с **выделением**.", None));
@@ -162,6 +197,15 @@ impl WidgetsWindow {
             .add(sales)
             .add(cpu)
             .add(score)
+            .add(status)
+            .add(query)
+            .add(output_file)
+            .add(validation_errors)
+            .add(website)
+            .add(history)
+            .add(details)
+            .add(enabled)
+            .add(period)
             .add(item(hbox2).stretch(1))
             .add(item(help).stretch(1).min_width(20).min_height(5))
             .add(item(hbox3).stretch(1))
@@ -175,6 +219,6 @@ impl WidgetsWindow {
         w.set_layout(hbox6);
         w.adjust_size();
         w.select(city);
-        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_copies, copies, label_date, date, time, duration, rights, notes, calendar, path, busy, load, sales, cpu, score, folders, outline, help, files, events, props, dump, patch, ok, cancel })
+        (w, WidgetsWindow { label_city, city, cities, city_history, label_count, count, label_volume, volume, label_copies, copies, label_date, date, time, duration, rights, notes, calendar, path, busy, load, sales, cpu, score, status, query, output_file, validation_errors, website, history, details, enabled, period, folders, outline, help, files, events, props, dump, patch, ok, cancel })
     }
 }

@@ -150,12 +150,7 @@ impl Ide {
 
     pub(super) fn preview(&mut self, app: &mut Program) {
         let theme = self.form_palette(app);
-        // В теме формы предпросмотр модальный (палитра — на всю программу
-        // и возвращается после закрытия), поэтому окно показывается как диалог.
-        let mut doc = self.doc.clone();
-        if theme.is_some() {
-            doc.kind = FormKind::Dialog;
-        }
+        let doc = self.doc.clone();
         let built = build(&doc);
         match built.view.into_any().downcast::<Dialog>() {
             Ok(d) => {

@@ -21,6 +21,37 @@ fn temp(name: &str) -> PathBuf {
     p
 }
 
+#[test]
+fn property_edits_can_be_committed_as_one_undo_step() {
+    let (mut app, mut ide) = ide_with(&[]);
+    ide.begin_property_transaction();
+    ide.apply_prop(&mut app, "form.title", "Первое").unwrap();
+    ide.apply_prop(&mut app, "form.title", "Второе").unwrap();
+    ide.finish_property_transaction();
+    assert_eq!(ide.doc.title, "Второе");
+    ide.undo(&mut app);
+    assert_eq!(ide.doc.title, "Форма");
+    ide.redo(&mut app);
+    assert_eq!(ide.doc.title, "Второе");
+}
+
+#[test]
+fn duplicate_name_fix_preserves_links() {
+    let (mut app, mut ide) = ide_with(&[]);
+    let row = ide.doc.insert(&[], Node::layout(LayoutKind::HBox));
+    ide.doc.insert(&row, Node::widget(Widget::new(WidgetKind::InputLine, "field")));
+    let mut label = Widget::new(WidgetKind::Label, "field");
+    label.link = "field".into();
+    ide.doc.insert(&row, Node::widget(label));
+    ide.changed(&mut app);
+    let issue = ide.doc.issues().into_iter().find(|p| p.code == "duplicate-widget-name").unwrap();
+    assert!(ide.fix_problem(&mut app, &issue));
+    assert_eq!(ide.doc.widgets().iter().filter(|w| w.name == "field").count(), 1);
+    let widgets = ide.doc.widgets();
+    let label = widgets.iter().find(|w| w.kind == WidgetKind::Label).unwrap();
+    assert_eq!(label.link, "field");
+}
+
 /// Индекс пункта палитры для виджета.
 fn pal(k: WidgetKind) -> usize {
     6 + WidgetKind::ALL.iter().position(|x| *x == k).unwrap()

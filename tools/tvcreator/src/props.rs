@@ -163,18 +163,50 @@ fn widget_props(out: &mut Vec<Prop>, w: &Widget) {
             out.push(p("w.link", "Подписывает (имя виджета)", &w.link, PropKind::Text));
         }
         WidgetKind::StaticText => out.push(p("w.text", "Текст (\\n — новая строка)", w.text.replace('\n', "\\n"), PropKind::Text)),
+        WidgetKind::Badge => {
+            out.push(p("w.text", "Статус", &w.text, PropKind::Text));
+            out.push(p(
+                "w.tone",
+                "Оттенок (0 нейтральный, 1 успех, 2 предупреждение, 3 ошибка, 4 информация)",
+                w.tone.to_string(),
+                PropKind::Int(0, 4),
+            ));
+        }
         WidgetKind::Button => {
             out.push(p("w.text", "Надпись", &w.text, PropKind::Text));
             out.push(p("w.command", "Команда (OK, CANCEL… или CM_ИМЯ)", &w.command, PropKind::Text));
             out.push(p("w.default", "По умолчанию (Enter)", yes(w.default), PropKind::Bool));
         }
         WidgetKind::InputLine => out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 255))),
+        WidgetKind::SearchField => {
+            out.push(p("w.text", "Подсказка", &w.text, PropKind::Text));
+            out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 255)));
+        }
+        WidgetKind::FilePickerField => {
+            out.push(p("w.text", "Шаблон файла", &w.text, PropKind::Text));
+            out.push(p("w.max_len", "Длина", w.max_len.to_string(), PropKind::Int(1, 255)));
+        }
+        WidgetKind::ValidationSummary => out.push(p("w.items", "Ошибки (через ;)", w.items.join("; "), PropKind::List)),
+        WidgetKind::Hyperlink => {
+            out.push(p("w.text", "Надпись (~буква~ — горячая)", &w.text, PropKind::Text));
+            out.push(p("w.items", "URL (первый пункт)", w.items.first().cloned().unwrap_or_default(), PropKind::Text));
+        }
+        WidgetKind::Timeline => {
+            out.push(p("w.max", "Записей не больше", w.max.to_string(), PropKind::Int(1, LOG_MAX)));
+            out.push(p("w.items", "Записи (через ;)", w.items.join("; "), PropKind::List));
+        }
+        WidgetKind::Accordion => out.push(p("w.items", "Секции title|text (через ;)", w.items.join("; "), PropKind::List)),
         WidgetKind::CheckBoxes | WidgetKind::RadioButtons | WidgetKind::ListBox => {
             out.push(p("w.items", "Пункты (через ;)", w.items.join("; "), PropKind::List))
         }
         WidgetKind::Table => out.push(p("w.items", "Столбцы (через ;)", w.items.join("; "), PropKind::List)),
         WidgetKind::ProgressBar | WidgetKind::Gauge => out.push(p("w.max", "Максимум", w.max.to_string(), PropKind::Int(1, 1_000_000_000))),
         WidgetKind::Rating => out.push(p("w.max", "Звёзд (max)", w.max.to_string(), PropKind::Int(1, 10))),
+        WidgetKind::Switch => {
+            out.push(p("w.text", "Подпись", &w.text, PropKind::Text));
+            out.push(p("w.default", "Включён по умолчанию", yes(w.default), PropKind::Bool));
+        }
+        WidgetKind::SegmentedControl => out.push(p("w.items", "Сегменты (через ;)", w.items.join("; "), PropKind::List)),
         WidgetKind::Line => {
             out.push(p("w.vertical", "Вертикальная", yes(w.vertical), PropKind::Bool));
             out.push(p("w.double", "Двойная", yes(w.double), PropKind::Bool));
@@ -483,6 +515,7 @@ fn set_widget_prop(w: &mut Widget, key: &str, v: &str) -> Result<(), String> {
             check_states(w.items.len(), v)?;
             w.states = v.to_string();
         }
+        "w.tone" => w.tone = int_in(v, 0, 4)? as u8,
         "w.vertical" => w.vertical = v == "да",
         "w.double" => w.double = v == "да",
         "w.to_frame" => w.to_frame = v == "да",

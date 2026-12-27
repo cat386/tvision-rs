@@ -43,7 +43,46 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
     match w.kind {
         WidgetKind::Label => Box::new(Label::new(r, &w.text, link)),
         WidgetKind::StaticText => Box::new(StaticText::new(r, &w.text)),
+        WidgetKind::Badge => {
+            let tone = match w.tone {
+                1 => BadgeTone::Success,
+                2 => BadgeTone::Warning,
+                3 => BadgeTone::Error,
+                4 => BadgeTone::Info,
+                _ => BadgeTone::Neutral,
+            };
+            Box::new(Badge::new(r, &w.text).with_tone(tone))
+        }
         WidgetKind::InputLine => Box::new(InputLine::new(r, w.max_len)),
+        WidgetKind::SearchField => Box::new(SearchField::new(r, w.max_len).with_placeholder(&w.text)),
+        WidgetKind::FilePickerField => Box::new(FilePickerField::new(r, &w.text, w.max_len)),
+        WidgetKind::ValidationSummary => {
+            let mut summary = ValidationSummary::new(r);
+            summary.set_errors(w.items.clone());
+            Box::new(summary)
+        }
+        WidgetKind::Hyperlink => {
+            let url = w.items.first().map(String::as_str).unwrap_or("");
+            Box::new(Hyperlink::new(r, &w.text, url))
+        }
+        WidgetKind::Timeline => {
+            let mut timeline = Timeline::new(r, w.max as usize);
+            for text in &w.items {
+                timeline.push_text(text);
+            }
+            Box::new(timeline)
+        }
+        WidgetKind::Accordion => {
+            let sections = w
+                .items
+                .iter()
+                .map(|item| {
+                    let mut parts = item.splitn(2, '|');
+                    AccordionSection::new(parts.next().unwrap_or(""), parts.next().unwrap_or(""))
+                })
+                .collect::<Vec<_>>();
+            Box::new(Accordion::new(r, &sections))
+        }
         WidgetKind::Button => {
             let cmd = command_value(doc, &w.command).unwrap_or(cm::OK);
             Box::new(Button::new(r, &w.text, cmd, if w.default { bf::DEFAULT } else { bf::NORMAL }))
@@ -59,6 +98,11 @@ pub fn make_widget(doc: &FormDoc, w: &Widget, link: Option<ViewId>) -> Box<dyn V
         WidgetKind::ProgressBar => Box::new(ProgressBar::new(r, w.max)),
         WidgetKind::Gauge => Box::new(Gauge::new(r, 0, w.max.max(1))),
         WidgetKind::Rating => Box::new(Rating::new(r, w.max.clamp(1, 10) as u8)),
+        WidgetKind::Switch => Box::new(Switch::new(r).with_label(&w.text).with_value(w.default)),
+        WidgetKind::SegmentedControl => {
+            let segments: Vec<Segment> = w.items.iter().map(|title| Segment::new(title)).collect();
+            Box::new(SegmentedControl::new(r, &segments))
+        }
         WidgetKind::Line => {
             let mut l = if w.vertical { Line::vertical(r) } else { Line::horizontal(r) };
             if w.double {

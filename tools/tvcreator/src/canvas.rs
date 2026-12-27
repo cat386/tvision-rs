@@ -165,8 +165,31 @@ impl View for Canvas {
     fn handle_event(&mut self, ev: &mut Event, ctx: &mut Ctx) {
         default_handle_event(&self.vs, ev, ctx);
         self.scroll_limit();
-        self.scroller.handle(ev, self.vs.size, self.vs.is_focused());
-        self.scroller.sync(self.vs.size, ctx);
+        if let Some(k) = ev.key() {
+            if k.mods == Mods::NONE {
+                let paths: Vec<Vec<usize>> = self.built.as_ref().map(|b| b.ids.iter().map(|(path, _)| path.clone()).collect()).unwrap_or_default();
+                if !paths.is_empty() {
+                    let index = match &self.selected {
+                        Sel::Node(path) => paths.iter().position(|p| p == path),
+                        Sel::Form => None,
+                    };
+                    let next = match k.key {
+                        Key::Down | Key::Right => Some(index.map_or(0, |i| (i + 1).min(paths.len() - 1))),
+                        Key::Up | Key::Left => Some(index.map_or(paths.len() - 1, |i| i.saturating_sub(1))),
+                        Key::Home => Some(0),
+                        Key::End => Some(paths.len() - 1),
+                        _ => None,
+                    };
+                    if let Some(i) = next {
+                        self.selected = Sel::Node(paths[i].clone());
+                        self.picked = Some(self.selected.clone());
+                        ev.clear();
+                    }
+                }
+            }
+            self.scroller.handle(ev, self.vs.size, self.vs.is_focused());
+            self.scroller.sync(self.vs.size, ctx);
+        }
         if let Event::MouseDown(m) = ev {
             let p = self.vs.make_local(m.pos);
             if let Some(s) = self.pick(p) {
@@ -203,6 +226,21 @@ mod tests {
         assert!(c.vs.extent().contains(p));
         c.scroll_limit();
         assert!(c.scroller.limit.x >= 120);
+    }
+
+    #[test]
+    fn arrow_keys_move_canvas_selection() {
+        let mut d = FormDoc::new("T");
+        d.insert(&[], Node::widget(Widget::new(WidgetKind::Button, "a")));
+        d.insert(&[], Node::widget(Widget::new(WidgetKind::Button, "b")));
+        let mut c = Canvas::new();
+        c.built = Some(build(&d));
+        c.selected = Sel::Node(vec![0]);
+        let mut ctx = Ctx::new();
+        let mut ev = Event::KeyDown(KeyEvent::new(Key::Down, Mods::NONE));
+        c.handle_event(&mut ev, &mut ctx);
+        assert_eq!(c.selected, Sel::Node(vec![1]));
+        assert_eq!(c.picked, Some(Sel::Node(vec![1])));
     }
 
     #[test]

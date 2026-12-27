@@ -61,7 +61,11 @@ fn widget_metadata_remains_compatible() {
 
 #[test]
 fn duration_import_validation_and_build_keep_distinct_policies() {
-    let text = r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"duration","name":"duration","text":"00:00:30","min":-10,"max":20}]}}"#;
+    assert!(FormDoc::parse(
+        r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"duration","name":"duration","text":"00:00:30","min":-10,"max":20}]}}"#
+    )
+    .is_err());
+    let text = r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"duration","name":"duration","text":"00:00:30","min":0,"max":20}]}}"#;
     let doc = FormDoc::parse(text).unwrap();
     let widget = doc.widgets()[0];
     assert_eq!((widget.min, widget.max), (0, 20));
@@ -113,7 +117,7 @@ fn sample() -> FormDoc {
 
 #[test]
 fn log_limits_from_file() {
-    for (limit, expected) in [(-1, 1), (0, 1), (1, 1), (4096, 4096), (i64::MAX, 1_000_000_000)] {
+    for (limit, expected) in [(1, 1), (4096, 4096), (1_000_000_000, 1_000_000_000)] {
         let text = format!(
             r#"{{"tvcreator": 1, "layout": {{"type": "vbox", "items": [
                 {{"type": "log", "name": "events", "max": {limit}, "max_bytes": {limit}}}
@@ -134,6 +138,67 @@ fn roundtrip_file() {
     assert_eq!(FormDoc::parse(&text).unwrap(), d);
     assert!(FormDoc::parse("{\"name\": 1}").is_err());
     assert!(FormDoc::parse("{\"tvcreator\": 1, \"layout\": {\"type\": \"button\", \"name\": \"b\"}}").is_err());
+}
+
+#[test]
+fn strict_format_version_and_size() {
+    assert!(FormDoc::parse(r#"{"tvcreator":2,"layout":{"type":"vbox","items":[]}}"#).unwrap_err().contains("Неподдерживаемая версия"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"size":[10,12],"layout":{"type":"vbox","items":[]}}"#).unwrap_err().contains("Ширина формы"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"size":[40],"layout":{"type":"vbox","items":[]}}"#).unwrap_err().contains("ровно"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"size":"wide","layout":{"type":"vbox","items":[]}}"#).unwrap_err().contains("массивом"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"kind":"pane","layout":{"type":"vbox","items":[]}}"#).unwrap_err().contains("вид формы"));
+}
+
+#[test]
+fn strict_layout_margins() {
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","margins":[1],"items":[]}}"#).unwrap_err().contains("ровно четыре"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","margins":[1,2,3,4],"items":[]}}"#).is_ok());
+}
+
+#[test]
+fn custom_commands_must_fit_command_range() {
+    let mut d = FormDoc::new("T");
+    d.command_base = 250;
+    let col = d.insert(&[], Node::layout(LayoutKind::VBox));
+    for i in 0..7 {
+        let mut b = Widget::new(WidgetKind::Button, &format!("button{i}"));
+        b.command = format!("CM_{i}");
+        d.insert(&col, Node::widget(b));
+    }
+    assert!(d.issues().iter().any(|p| p.code == "custom-command-range"));
+}
+
+#[test]
+fn strict_widget_json_types() {
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"input","name":7}]}}"#).unwrap_err().contains("name"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"button","name":"b","default":"yes"}]}}"#)
+        .unwrap_err()
+        .contains("default"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"listbox","name":"l","items":[1]}]}}"#)
+        .unwrap_err()
+        .contains("items"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"spinbox","name":"n","min":10,"max":2}]}}"#)
+        .unwrap_err()
+        .contains("Минимум"));
+}
+
+#[test]
+fn strict_widget_numeric_ranges() {
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"history","name":"h","history_id":65536}]}}"#)
+        .unwrap_err()
+        .contains("65535"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"log","name":"l","max_bytes":0}]}}"#)
+        .unwrap_err()
+        .contains("байтов"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"input","name":"i","max_len":0}]}}"#)
+        .unwrap_err()
+        .contains("max_len"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"rating","name":"r","max":11}]}}"#)
+        .unwrap_err()
+        .contains("оценки"));
+    assert!(FormDoc::parse(r#"{"tvcreator":1,"layout":{"type":"vbox","items":[{"type":"log","name":"l","max":0}]}}"#)
+        .unwrap_err()
+        .contains("записей"));
 }
 
 /// Каждый вид виджета сохраняется и читается без потерь — и с

@@ -186,11 +186,23 @@ impl FormDoc {
     }
 
     pub fn from_json(j: &Json) -> Result<FormDoc, String> {
-        if j.get("tvcreator").and_then(Json::as_i64).is_none() {
-            return Err("Это не файл формы TVCreator (нет ключа \"tvcreator\").".into());
+        match j.get("tvcreator").and_then(Json::as_i64) {
+            None => return Err("Это не файл формы TVCreator (нет ключа \"tvcreator\").".into()),
+            Some(v) if v != FORMAT_VERSION => {
+                return Err(format!("Неподдерживаемая версия формы TVCreator: {v}. Поддерживается только версия {}.", FORMAT_VERSION));
+            }
+            Some(_) => {}
         }
-        let s = |k: &str, d: &str| j.get(k).and_then(Json::as_str).unwrap_or(d).to_string();
-        let size = j.get("size").and_then(Json::as_array).unwrap_or(&[]);
+        let s = |k: &str, d: &str| -> Result<String, String> {
+            match j.get(k) {
+                None => Ok(d.to_string()),
+                Some(v) => v.as_str().map(str::to_string).ok_or_else(|| format!("Поле \"{k}\" должно быть строкой.")),
+            }
+        };
+        let size = match j.get("size") {
+            None => &[][..],
+            Some(v) => v.as_array().ok_or("Поле \"size\" должно быть массивом из двух целых чисел.")?,
+        };
         let root = match j.get("layout") {
             Some(l) => node_from_json(l)?,
             None => Node::layout(LayoutKind::VBox),
@@ -198,13 +210,45 @@ impl FormDoc {
         if !root.is_layout() {
             return Err("Корень формы должен быть раскладкой (hbox, vbox, grid, form).".into());
         }
+        let (width, height) = if size.is_empty() {
+            (40i64, 12i64)
+        } else {
+            if size.len() != 2 {
+                return Err("Поле \"size\" должно содержать ровно ширину и высоту.".into());
+            }
+            let width = size.first().and_then(Json::as_i64).ok_or("Ширина формы должна быть целым числом.")?;
+            let height = size.get(1).and_then(Json::as_i64).ok_or("Высота формы должна быть целым числом.")?;
+            (width, height)
+        };
+        if !(16..=250).contains(&width) {
+            return Err("Ширина формы должна быть в диапазоне от 16 до 250.".into());
+        }
+        if !(6..=100).contains(&height) {
+            return Err("Высота формы должна быть в диапазоне от 6 до 100.".into());
+        }
         Ok(FormDoc {
-            name: s("name", "Form1"),
-            title: s("title", ""),
-            kind: if s("kind", "dialog") == "window" { FormKind::Window } else { FormKind::Dialog },
-            size: (size.first().and_then(Json::as_i64).unwrap_or(40) as i32, size.get(1).and_then(Json::as_i64).unwrap_or(12) as i32),
-            auto_size: j.get("auto_size").and_then(Json::as_bool).unwrap_or(true),
-            command_base: j.get("command_base").and_then(Json::as_i64).unwrap_or(100).clamp(100, 250) as u16,
+            name: s("name", "Form1")?,
+            title: s("title", "")?,
+            kind: match s("kind", "dialog")?.as_str() {
+                "dialog" => FormKind::Dialog,
+                "window" => FormKind::Window,
+                kind => return Err(format!("Неизвестный вид формы «{kind}» (ожидается \"dialog\" или \"window\").")),
+            },
+            size: (width as i32, height as i32),
+            auto_size: match j.get("auto_size") {
+                None => true,
+                Some(v) => v.as_bool().ok_or("Поле \"auto_size\" должно быть логическим (true или false).")?,
+            },
+            command_base: match j.get("command_base") {
+                None => 100,
+                Some(v) => {
+                    let value = v.as_i64().ok_or("Поле \"command_base\" должно быть целым числом.")?;
+                    if !(100..=250).contains(&value) {
+                        return Err("Поле \"command_base\" должно быть от 100 до 250.".into());
+                    }
+                    value as u16
+                }
+            },
             root,
         })
     }

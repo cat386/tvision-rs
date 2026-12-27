@@ -111,6 +111,7 @@ pub struct Ide {
     dirty: Rc<Cell<bool>>,
     undo: Vec<(FormDoc, Sel)>,
     redo: Vec<(FormDoc, Sel)>,
+    property_before: Option<(FormDoc, Sel)>,
     last_tree: Option<Vec<usize>>,
     /// Последнее сообщение среды (для тестов).
     pub last_message: String,
@@ -210,6 +211,7 @@ impl Ide {
             dirty,
             undo: Vec::new(),
             redo: Vec::new(),
+            property_before: None,
             last_tree: None,
             last_message: String::new(),
             themes,

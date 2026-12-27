@@ -36,6 +36,8 @@ pub struct Widget {
     /// Журнал: предел суммарного размера сообщений в байтах (записей —
     /// не больше `max`).
     pub max_bytes: i64,
+    /// Оттенок статуса Badge: 0–4.
+    pub tone: u8,
 }
 
 impl Widget {
@@ -44,6 +46,13 @@ impl Widget {
         let (text, items): (&str, Vec<&str>) = match kind {
             WidgetKind::Label => ("~П~одпись:", vec![]),
             WidgetKind::StaticText => ("Текст", vec![]),
+            WidgetKind::Badge => ("Готово", vec![]),
+            WidgetKind::SearchField => ("Поиск…", vec![]),
+            WidgetKind::FilePickerField => ("*.txt", vec![]),
+            WidgetKind::ValidationSummary => ("", vec!["Исправьте имя", "Исправьте адрес"]),
+            WidgetKind::Hyperlink => ("~С~айт", vec!["https://example.com"]),
+            WidgetKind::Timeline => ("", vec!["Запуск", "Событие"]),
+            WidgetKind::Accordion => ("", vec!["Основное|Начальный текст", "Дополнительно|Дополнительный текст"]),
             WidgetKind::Button => ("~К~нопка", vec![]),
             WidgetKind::CheckBoxes => ("", vec!["~П~ервый", "~В~торой"]),
             WidgetKind::RadioButtons => ("", vec!["~О~дин", "~Д~ва"]),
@@ -59,6 +68,8 @@ impl Widget {
             WidgetKind::TreeTable => ("", vec!["Имя", "Размер"]),
             WidgetKind::TimePicker => ("12:00:00", vec![]),
             WidgetKind::DurationEdit => ("00:05:00", vec![]),
+            WidgetKind::Switch => ("Включено", vec![]),
+            WidgetKind::SegmentedControl => ("", vec!["День", "Неделя", "Месяц"]),
             WidgetKind::PropertyGrid => ("", vec!["title", "visible"]),
             WidgetKind::HexView => ("Hello", vec![]),
             WidgetKind::DiffView => ("строка 1", vec!["строка 2"]),
@@ -77,6 +88,8 @@ impl Widget {
                 WidgetKind::InputLong => 1000,
                 WidgetKind::LogView => 1000,
                 WidgetKind::DurationEdit => 86400,
+                WidgetKind::Rating => 10,
+                WidgetKind::Timeline => 1000,
                 _ => 100,
             },
             vertical: false,
@@ -86,6 +99,7 @@ impl Widget {
             history_id: 1,
             states: " +-".into(),
             max_bytes: 1_000_000,
+            tone: 0,
         }
     }
 }

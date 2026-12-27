@@ -42,7 +42,7 @@ macro_rules! widget_kinds {
     };
 }
 
-widget_kinds! { 35;
+widget_kinds! { 44;
     Label => ("label", 'A', "🏷️", "Подпись (Label)", "label"),
     StaticText => ("text", '…', "📄", "Текст (StaticText)", "text"),
     InputLine => ("input", '▬', "⌨️", "Строка ввода (InputLine)", "input"),
@@ -54,6 +54,8 @@ widget_kinds! { 35;
     ProgressBar => ("progress", '▓', "▓", "Полоса выполнения (ProgressBar)", "progress"),
     Gauge => ("gauge", '⌁', "⌁", "Индикатор (Gauge)", "gauge"),
     Rating => ("rating", '★', "★", "Оценка (Rating)", "rating"),
+    Switch => ("switch", '◈', "⇄", "Переключатель (Switch)", "switch"),
+    SegmentedControl => ("segmented", '▣', "▤", "Сегменты (SegmentedControl)", "segments"),
     Line => ("line", '─', "─", "Линия (Line)", "line"),
     Slider => ("slider", '♦', "🎚️", "Ползунок (Slider)", "slider"),
     SpinBox => ("spinbox", '⇅', "⇅", "Счётчик (SpinBox)", "spin"),
@@ -78,6 +80,13 @@ widget_kinds! { 35;
     PropertyGrid => ("propgrid", '▤', "⚙️", "Сетка свойств (PropertyGrid)", "props"),
     HexView => ("hexview", '⌗', "⌗", "HexView", "hex"),
     DiffView => ("diffview", '⇋', "⇋", "Сравнение (DiffView)", "diff"),
+    Badge => ("badge", '!', "!", "Статус (Badge)", "badge"),
+    SearchField => ("search", '⌕', "⌕", "Поиск (SearchField)", "search"),
+    FilePickerField => ("filepicker", 'F', "📁", "Выбор файла (FilePickerField)", "file"),
+    ValidationSummary => ("validation", '×', "×", "Ошибки валидации (ValidationSummary)", "errors"),
+    Hyperlink => ("hyperlink", '→', "→", "Ссылка (Hyperlink)", "link"),
+    Timeline => ("timeline", '┋', "┋", "Лента времени (Timeline)", "timeline"),
+    Accordion => ("accordion", '⌄', "⌄", "Аккордеон (Accordion)", "accordion"),
 }
 
 impl LayoutKind {
@@ -126,6 +135,7 @@ impl WidgetKind {
             self,
             WidgetKind::Label
                 | WidgetKind::StaticText
+                | WidgetKind::Badge
                 | WidgetKind::ProgressBar
                 | WidgetKind::Gauge
                 | WidgetKind::Line
@@ -142,13 +152,20 @@ impl WidgetKind {
         matches!(
             self,
             WidgetKind::InputLine
+                | WidgetKind::SearchField
+                | WidgetKind::FilePickerField
                 | WidgetKind::CheckBoxes
                 | WidgetKind::RadioButtons
                 | WidgetKind::ListBox
+                | WidgetKind::ValidationSummary
+                | WidgetKind::Timeline
+                | WidgetKind::Accordion
                 | WidgetKind::Table
                 | WidgetKind::ProgressBar
                 | WidgetKind::Gauge
                 | WidgetKind::Rating
+                | WidgetKind::Switch
+                | WidgetKind::SegmentedControl
                 | WidgetKind::Slider
                 | WidgetKind::SpinBox
                 | WidgetKind::InputLong
