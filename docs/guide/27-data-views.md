@@ -11,6 +11,7 @@
 [`TreeTable`](#treetable--дерево-с-колонками) ·
 [`LogView`](#logview--структурированный-журнал) ·
 [`TableColumn`, `Align`](#tablecolumn-и-align--столбцы) ·
+[`CellEditor`, `PopupEditor`](#table--таблица) ·
 [`SelectionMode`](#selectionmode) ·
 [`TableColors`](#tablecolors) ·
 [`TreeView`](#treeview--дерево) ·
@@ -122,6 +123,16 @@ fn current_cell(app: &Program, id: ViewId) -> Option<String> {
   `cm::TABLE_CELL_EDITED` (ячейку изменили), `cm::LIST_ITEM_SELECTED`
   (Enter или двойной щелчок).
 * Ctrl+C и Ctrl+Ins копируют ячейку или выделенные строки.
+
+**Составные ячейки и подробности.** Правку ячеек включает `editable(true)`.
+Столбец может показывать флажок или строку ввода всегда или только при
+правке: `TableColumn::with_cell_editor(CellEditor::CheckBox, CellDisplay::Always)`
+или `CellEditor::InputLine { max_len }`. Для даты, цвета, списка и пути —
+`with_popup_editor(столбец, PopupEditor::Date)` (и варианты `Color`,
+`List`, `Path`). Свой виджет ставит `with_editor_factory`, несколько
+полей в одной ячейке — `with_cell_group` (Tab между полями, Enter —
+применить, Esc — отмена). F4 открывает панель, которую задаёт
+`with_details_panel`. Пример — `cargo run --example table_cell_widgets`.
 
 Подробнее — [глава 7](../07-dialogs.md#таблица-table), пример —
 `cargo run --example table`.
@@ -238,7 +249,8 @@ API, интеграция через `Group::call_on` и ограничения 
 `TableColumn::new(ширина)` и цепочкой: `.title("…")`,
 `.align(Align::Left / Center / Right)`, `.limits(мин, макс)` (пределы
 ширины при растягивании мышью), `.visible(false)` (скрыть),
-`.resizable(false)`, `.sortable(false)`.
+`.resizable(false)`, `.sortable(false)`,
+`.with_cell_editor(редактор, когда_показывать)`.
 
 ## `SelectionMode`
 

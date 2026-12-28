@@ -450,9 +450,9 @@ mod login_dialog {
 
 | Группа | Виджеты |
 |--------|---------|
-| основные | подпись, текст, строка ввода, кнопка, переключатель, флажки, переключатели, список, таблица, полоса выполнения, линия |
-| поля ввода | ползунок (`Slider`), счётчик (`SpinBox`), поле числа (`InputLong`), поле даты (`DatePicker`), календарь (`Calendar`), время (`TimePicker`), длительность (`DurationEdit`), многострочное поле (`Memo`), выпадающий список (`Combo`), история ввода (`History`), флажки с состояниями (`Cluster::multi_check_boxes`) |
-| показ данных | дерево (`TreeView`), структура (`Outline`), `MarkdownViewer`, мини-график (`Sparkline`), столбчатая диаграмма (`BarChart`), индикатор уровня (`Gauge`), оценка (`Rating`), hex-дамп (`HexView`), сравнение (`DiffView`), сетка свойств (`PropertyGrid`), индикатор занятости (`Spinner`), путь (`Breadcrumbs`), дерево-таблица (`TreeTable`), журнал (`LogView`) |
+| основные | подпись, текст, строка ввода, кнопка, переключатель (`Switch`), флажки, радиокнопки, список, таблица, полоса выполнения, линия |
+| поля ввода | ползунок (`Slider`), счётчик (`SpinBox`), поле числа (`InputLong`), поле даты (`DatePicker`), календарь (`Calendar`), время (`TimePicker`), длительность (`DurationEdit`), многострочное поле (`Memo`), выпадающий список (`Combo`), история ввода (`History`), флажки с состояниями (`Cluster::multi_check_boxes`), поиск (`SearchField`), выбор файла (`FilePickerField`) |
+| показ данных | дерево (`TreeView`), структура (`Outline`), `MarkdownViewer`, мини-график (`Sparkline`), столбчатая диаграмма (`BarChart`), индикатор уровня (`Gauge`), оценка (`Rating`), статус (`Badge`), hex-дамп (`HexView`), сравнение (`DiffView`), сетка свойств (`PropertyGrid`), индикатор занятости (`Spinner`), путь (`Breadcrumbs`), дерево-таблица (`TreeTable`), журнал (`LogView`), сегменты (`SegmentedControl`), сводка ошибок (`ValidationSummary`), ссылка (`Hyperlink`), лента (`Timeline`), аккордеон (`Accordion`) |
 
 Все виды собраны в одном окне — `forms/widgets.tvui` (F5 в примере
 `cargo run -p tvcreator --example generated_forms`).

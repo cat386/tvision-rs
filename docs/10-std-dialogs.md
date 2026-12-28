@@ -114,6 +114,12 @@ fn pick_background(app: &mut Program, a: Attr) -> Option<Attr> {
 между запусками можно как угодно (это просто `Vec<Attr>` — числа `u64`),
 например в файл.
 
+## Монохромный атрибут `MonoColorDialog`
+
+Сетка 4×4 байтов BIOS (`MONO_ATTRS`) для палитры `APP_MONOCHROME`.
+`MonoColorSelector` — та же сетка без диалога; при смене выбора
+соседи получают `cm::MONO_COLOR_CHANGED`.
+
 ## Справка
 
 Справка пишется в исходном формате утилиты `tvhc` и читается программой

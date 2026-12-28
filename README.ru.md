@@ -19,8 +19,9 @@
 ## Документация
 
 **[Руководство пользователя](docs/guide/README.md)** ([одним PDF-файлом](docs/tvision-rs-guide.pdf)) — для начинающих:
-шестнадцать уроков от пустой программы до приложений с данными в JSON,
-SQLite и CSV, раскладок в духе Qt, дизайнера форм TVCreator, тем и настроек программы
+семнадцать уроков от пустой программы до приложений с данными в JSON,
+SQLite и CSV, раскладок в духе Qt, дизайнера форм TVCreator, тем, настроек программы
+и инспектора свойств
 (у каждого — готовый пример; у уроков 1–8 — `cargo run --example learn_…`) и справочник по каждому классу
 простым языком.
 
@@ -49,6 +50,7 @@ cargo run --example json_parse  # разбор JSON в редакторе: пр�
 cargo run --example json_table -- examples/data/books.json  # JSON-файл в таблице: сортировка, окно записи
 cargo run --example json_load   # загрузка большого JSON в потоке с диалогом ProgressBar и отменой
 cargo run --example table   # таблица: миллион строк, своя модель, правка, сортировка, диалог
+cargo run --example table_cell_widgets  # составные ячейки, всплывающие редакторы, панель подробностей (F4)
 cargo run --example table_proxy  # фильтрация и сортировка поверх исходной модели
 cargo run --example tree_table   # дерево с колонками: раскрытие, сортировка соседей, правка данных
 cargo run --example log_view     # журнал: уровни, поиск, пауза, автопрокрутка, ограничение памяти
@@ -58,6 +60,8 @@ cargo run --example unicode       # графемы в Editor и InputLine: emoji
 cargo run --example event_proxy   # фоновый поток отправляет сообщения в LogView через EventProxy
 cargo run --example editor_syntax # подсветка Rust и диагностика в редакторе
 cargo run --example time_fields   # поля времени суток и длительности: TimePicker, DurationEdit
+cargo run --example new_widgets   # Switch, SegmentedControl, Badge, SearchField и другие новые виджеты
+cargo run --example bar_widgets   # индикатор, счётчик и кнопка в меню и строке состояния
 cargo run --example input_controls # Combo, InputLong, многосостоянийные флажки, Memo: ввод и результат
 cargo run --example wizard         # мастер с полями, проверкой, возвратом и отменой
 cargo run --example lines_and_text # Line, цветной текст и изменение размеров HBox/VBox
@@ -150,6 +154,10 @@ cargo test                  # тесты на «невидимом» терми�
 | — (расширение) | `SpinBox` — счётчик ▲/▼; `cm::SPINBOX_CHANGED` |
 | — (расширение) | `Toolbar` — панель команд в одну строку |
 | — (расширение) | `Gauge`, `Rating` — индикатор уровня; оценка звёздами (`cm::RATING_CHANGED`) |
+| — (расширение) | `Switch`, `SegmentedControl` — переключатель и сегменты (`cm::SWITCH_CHANGED`, `cm::SEGMENT_CHANGED`) |
+| — (расширение) | `Badge`, `SearchField`, `FilePickerField` — статус, поиск, выбор пути |
+| — (расширение) | `ValidationSummary`, `Hyperlink`, `Timeline`, `Accordion` — ошибки формы, ссылка, лента, секции |
+| — (расширение) | `BarWidgets` — виджеты в строке меню и строке состояния |
 | `THelpFile`, `THelpTopic`, `THelpViewer`, `THelpWindow` | `HelpFile`, `HelpTopic`, `HelpViewer`, `HelpWindow` |
 | утилита `tvhc`                        | пример `tvhc` (проверка + константы `HC_*`) |
 | `TMultiCheckBoxes`                    | `Cluster::multi_check_boxes`                |

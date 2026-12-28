@@ -31,6 +31,7 @@ cargo run --example json_parse  # JSON in editor: validate, jump to error, forma
 cargo run --example json_table -- examples/data/books.json  # JSON file in a table: sort, record dialog
 cargo run --example json_load   # large JSON load in a thread with ProgressBar and cancel
 cargo run --example table   # table: virtual million rows, edit, sort, dialog
+cargo run --example table_cell_widgets  # cell widgets, popup editors, details pane (F4)
 cargo run --example table_proxy  # reusable filter/sort proxy, source-row mapping and editing
 cargo run --example tree_table   # tree with columns: expand/collapse, sibling sorting, cell editing
 cargo run --example log_view     # bounded structured log: severity, search filter, pause/follow
@@ -41,6 +42,7 @@ cargo run --example event_proxy   # a background thread posts messages to LogVie
 cargo run --example editor_syntax # Rust highlighting and diagnostics in the editor
 cargo run --example time_fields   # time-of-day and duration fields: TimePicker, DurationEdit
 cargo run --example new_widgets   # Switch, SegmentedControl, Badge, SearchField and other new widgets
+cargo run --example bar_widgets   # gauge, counter and button in the menu bar and status line
 cargo run --example input_controls # Combo, InputLong, multi-state checks, Memo: input and results
 cargo run --example wizard         # form wizard: validation, back, finish and cancel
 cargo run --example lines_and_text # Line, themed colored text, resizable HBox/VBox
@@ -128,6 +130,10 @@ The [torrent client](examples/torrent-client/README.md) example is a download li
 | — (extension) | `SpinBox` — numeric up/down field; `cm::SPINBOX_CHANGED` |
 | — (extension) | `Toolbar` — one-line row of commands (for editors / TV Studio) |
 | — (extension) | `Gauge`, `Rating` — level bar with thresholds; star rating (`cm::RATING_CHANGED`) |
+| — (extension) | `Switch`, `SegmentedControl` — on/off switch and segmented choice |
+| — (extension) | `Badge`, `SearchField`, `FilePickerField` — status chip, search box, path picker |
+| — (extension) | `ValidationSummary`, `Hyperlink`, `Timeline`, `Accordion` — form errors, link, event list, sections |
+| — (extension) | `BarWidgets` — compact controls in the menu bar and status line |
 | `THelpFile`, … | `HelpFile`, `HelpTopic`, `HelpViewer`, `HelpWindow` |
 | `tvhc` tool | `tvhc` example (check + `HC_*` constants) |
 | `TMultiCheckBoxes` | `Cluster::multi_check_boxes` |

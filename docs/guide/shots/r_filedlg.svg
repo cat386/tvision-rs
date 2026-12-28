@@ -179,23 +179,23 @@
 <text y="175.5" x="328.5 337.5 346.5 355.5 364.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">docs\</text>
 <text y="175.5" x="553.5 562.5 571.5 580.5 589.5 598.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">Отмена</text>
 <text y="175.5" x="661.5 670.5" fill="#585858" text-anchor="middle" xml:space="preserve">ми</text>
-<text y="193.5" x="13.5 22.5 40.5 49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">//(`cCargo.lock</text>
+<text y="193.5" x="13.5 22.5 40.5 49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">//(`cCLAUDE.md</text>
 <text y="193.5" x="328.5 337.5 346.5 355.5 364.5 373.5 382.5 391.5 400.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">examples\</text>
-<text y="211.5" x="13.5 22.5 31.5 40.5 49.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">constCargo.toml</text>
+<text y="211.5" x="13.5 22.5 31.5 40.5 49.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">constCargo.lock</text>
 <text y="211.5" x="328.5 337.5 346.5 355.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">src\</text>
-<text y="229.5" x="13.5 22.5 31.5 40.5 49.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">constREADME.md</text>
+<text y="229.5" x="13.5 22.5 31.5 40.5 49.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">constCargo.toml</text>
 <text y="229.5" x="328.5 337.5 346.5 355.5 364.5 373.5 382.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">target\</text>
 <text y="229.5" x="553.5 562.5 571.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">Дис</text>
 <text y="229.5" x="580.5" fill="#ff8700" text-anchor="middle" xml:space="preserve">к</text>
 <text y="229.5" x="589.5 598.5 607.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">...</text>
-<text y="247.5" x="103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">README.ru.md</text>
-<text y="247.5" x="328.5 337.5 346.5 355.5 364.5 373.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">tests\</text>
-<text y="265.5" x="13.5 22.5 31.5 49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5 238.5 247.5 256.5 265.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">///Наrust-toolchain.toml</text>
-<text y="265.5" x="328.5 337.5 346.5 355.5 364.5 373.5 382.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">themes\</text>
-<text y="283.5" x="13.5 22.5 31.5 40.5 49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">structrustfmt.toml</text>
-<text y="283.5" x="328.5 337.5 346.5 355.5 364.5 373.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">tools\</text>
-<text y="301.5" x="49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">grtvision-rs.tvsp</text>
-<text y="301.5" x="328.5 337.5 346.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">..\</text>
+<text y="247.5" x="103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">README.md</text>
+<text y="247.5" x="328.5 337.5 346.5 355.5 364.5 373.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">tasks\</text>
+<text y="265.5" x="13.5 22.5 31.5 49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">///НаREADME.ru.md</text>
+<text y="265.5" x="328.5 337.5 346.5 355.5 364.5 373.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">tests\</text>
+<text y="283.5" x="13.5 22.5 31.5 40.5 49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5 211.5 220.5 229.5 238.5 247.5 256.5 265.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">structrust-toolchain.toml</text>
+<text y="283.5" x="328.5 337.5 346.5 355.5 364.5 373.5 382.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">themes\</text>
+<text y="301.5" x="49.5 58.5 103.5 112.5 121.5 130.5 139.5 148.5 157.5 166.5 175.5 184.5 193.5 202.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">grrustfmt.toml</text>
+<text y="301.5" x="328.5 337.5 346.5 355.5 364.5 373.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">tools\</text>
 <text y="319.5" x="13.5" fill="#ffd7af" text-anchor="middle" xml:space="preserve">}</text>
 <text y="319.5" x="94.5 103.5" fill="#949494" text-anchor="middle" xml:space="preserve">◄■</text>
 <text y="319.5" x="517.5" fill="#949494" text-anchor="middle" xml:space="preserve">►</text>

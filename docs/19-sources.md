@@ -91,6 +91,9 @@
 | `splitter.rs` | перетаскиваемый разделитель двух частей окна | `Splitter` |
 | `tabview.rs` | вкладки | `TabView` |
 | `toast.rs` | всплывающие уведомления и подсказки | `Toast`, `Tooltip` |
+| `bar_widgets.rs` | однострочный контейнер виджетов в меню и строке состояния | `BarWidgets`, `BarAlignment` |
+| `toolbar.rs` | панель команд в одну строку | `Toolbar`, `ToolbarItem` |
+| `wizard.rs` | мастер по шагам | `Wizard`, `WizardDialog` |
 
 ### Элементы управления
 
@@ -107,7 +110,16 @@
 | `datepicker.rs` | даты и календарь | `Date`, `Calendar`, `DatePicker` |
 | `timepicker.rs` | время суток, длительность и проверка диапазона | `TimeOfDay`, `TimePicker`, `DurationEdit` |
 | `slider.rs` | ползунок | `Slider` |
+| `spinbox.rs` | счётчик ▲/▼ | `SpinBox` |
+| `switch.rs` | двухпозиционный переключатель | `Switch` |
+| `segmented.rs` | выбор одного сегмента из ряда | `SegmentedControl`, `Segment` |
+| `search.rs` | строка поиска с подсказкой | `SearchField` |
+| `filepicker.rs` | путь и кнопка `FileDialog` | `FilePickerField` |
+| `hyperlink.rs` | ссылка без открытия браузера | `Hyperlink` |
 | `progress.rs` | полоса выполнения | `ProgressBar` |
+| `gauge.rs` | индикатор уровня с порогами | `Gauge` |
+| `rating.rs` | оценка звёздами | `Rating` |
+| `badge.rs` | компактный статус | `Badge`, `BadgeTone` |
 | `spinner.rs` | индикатор занятости | `Spinner` |
 | `line.rs` | горизонтальная или вертикальная черта | `Line` |
 | `breadcrumbs.rs` | «хлебные крошки» | `Breadcrumbs` |
@@ -126,6 +138,10 @@
 | `interactive_terminal.rs` | живой процесс PTY/ConPTY, клавиатура, мышь и прокрутка истории; отдельный компонент от Terminal-журнала | `InteractiveTerminal` |
 | `hexview.rs` | шестнадцатеричный просмотр и правка | `HexView` |
 | `diffview.rs` | сравнение двух текстов | `DiffView` |
+| `propgrid.rs` | сетка «имя — значение» | `PropertyGrid`, `Property`, `PropKind` |
+| `timeline.rs` | ограниченная лента событий | `Timeline`, `TimelineEntry` |
+| `accordion.rs` | раскрываемые секции | `Accordion`, `AccordionSection` |
+| `validation.rs` | сводка ошибок валидации | `ValidationSummary` |
 | `markdown.rs` | просмотр простого Markdown | `MarkdownViewer` |
 | `help.rs` | справка: файл, темы, ссылки, окно | `HelpFile`, `HelpViewer`, `HelpWindow` |
 | `cmdpalette.rs` | палитра команд с нечётким поиском | `CommandPalette` |
@@ -137,6 +153,7 @@
 | `filedlg/` | диалоги «Открыть», «Сохранить», смены каталога и диска (см. ниже) | `FileDialog`, `ChDirDialog`, `DriveDialog` |
 | `filepanel/` | файловые панели в духе lfm (см. ниже) | `FilePanel`, `DualPanel` |
 | `colorsel.rs` | диалоги цветов (16 и 256) | `ColorDialog`, `Color256Dialog` |
+| `monosel.rs` | выбор монохромного атрибута | `MonoColorSelector`, `MonoColorDialog` |
 | `editor/` | текстовый редактор (см. ниже) | `Editor`, `FileEditor`, `EditWindow` |
 
 ### Внутренние помощники
@@ -169,6 +186,8 @@
 | `file.rs` | `FileEditor`: загрузка, сохранение, переводы строк, резервные копии, `MAX_UNDO`, `absolute` |
 | `window.rs` | `Indicator` и `EditWindow` |
 | `dialogs.rs` | диалоги поиска и замены |
+| `syntax.rs` | подсветка: интервалы, цвета, трейт подсветки |
+| `rust_syntax.rs` | подсветка Rust и диагностика |
 | `tests.rs` | модульные тесты |
 
 ### Таблица: `src/widgets/table/`
@@ -183,7 +202,9 @@
 | `column.rs` | `Align`, `TableColumn`, `SelectionMode`, `TableColors`, `DEFAULT_TABLE_COLORS` |
 | `grid.rs` | структура `Table`: настройка цепочкой, методы для программы, геометрия столбцов |
 | `draw.rs` | цвета по палитре владельца и отрисовка |
-| `edit.rs` | правка ячейки на месте |
+| `edit.rs` | правка ячейки на месте, фабрики редакторов |
+| `popup.rs` | всплывающие редакторы ячеек (`PopupEditor`) |
+| `details.rs` | панель подробностей записи (F4) |
 | `events.rs` | мышь, колесо, клавиши, сообщения полос, движение курсора |
 | `view.rs` | `impl View for Table`: раздача событий по частям из `events.rs` |
 | `tests.rs` | модульные тесты |

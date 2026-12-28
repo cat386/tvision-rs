@@ -79,6 +79,24 @@
 | `SLIDER_CHANGED` | 70 | `Info::Progress { id, value }`: id ползунка `Slider` и новое значение |
 | `BREADCRUMB_SELECTED` | 71 | `Info::Progress { id, value }`: id крошек `Breadcrumbs` и номер сегмента |
 | `DATE_CHANGED` | 72 | `Info::Text { id, text }`: id `Calendar` / `DatePicker` и дата `ГГГГ-ММ-ДД` |
+| `TIME_CHANGED` | 73 | `Info::Text { id, text }`: id `TimePicker` и время `ЧЧ:ММ:СС` |
+| `DURATION_CHANGED` | 74 | `Info::Text { id, text }`: id `DurationEdit` и длительность `ЧЧ:ММ:СС` |
+| `TERMINAL_OUTPUT` | 75 | `Info::Id` терминального виджета: в сессии PTY/ConPTY есть данные |
+| `MONO_COLOR_CHANGED` | 76 | `Info::Progress { id, value }`: id `MonoColorSelector` и байт атрибута 0–255 |
+| `WIZARD_PAGE_CHANGED` | 77 | `Info::Progress { id, value }`: id мастера и номер страницы с 0 |
+| `WIZARD_FINISHED` | 78 | `Info::Id` мастера: нажата кнопка «Готово» |
+| `PROPGRID_VALUE_CHANGED` | 79 | `Info::Text { id, text }`: id сетки и имя изменённого свойства |
+| `PROPGRID_ACTIVATED` | 80 | `Info::Text { id, text }`: id сетки и имя свойства (F2 или двойной щелчок) |
+| `SPINBOX_CHANGED` | 81 | `Info::Progress { id, value }`: id счётчика и новое значение |
+| `RATING_CHANGED` | 85 | `Info::Progress { id, value }`: id `Rating` и оценка |
+| `SWITCH_CHANGED` | 86 | `Info::Progress { id, value }`: 1 — включено, 0 — выключено |
+| `SEGMENT_CHANGED` | 87 | `Info::Progress { id, value }`: номер сегмента с 0 |
+| `SEARCH_CHANGED` | 88 | `Info::Text { id, text }`: запрос `SearchField` (Enter, Esc, Ctrl+L) |
+| `FILE_PICKER_CHANGED` | 89 | `Info::Text { id, text }`: путь после выбора в `FileDialog` |
+| `VALIDATION_SELECTED` | 90 | `Info::Progress { id, value }`: номер ошибки в `ValidationSummary` |
+| `HYPERLINK_ACTIVATED` | 91 | `Info::Text { id, text }`: URL ссылки |
+| `TIMELINE_SELECTED` | 92 | `Info::Progress { id, value }`: номер записи ленты |
+| `ACCORDION_CHANGED` | 93 | `Info::Progress { id, value }`: номер секции аккордеона |
 | `RECORD_HISTORY` | 60 | — или `Info::Id` строки ввода |
 | `GRAB_DEFAULT` | 61 | — |
 | `RELEASE_DEFAULT` | 62 | — |

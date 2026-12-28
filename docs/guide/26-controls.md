@@ -8,6 +8,10 @@
 [TimePicker и DurationEdit](../time-fields.md) редактируют время суток и
 длительность; оба доступны в TVCreator. Пример: `cargo run --example time_fields`.
 
+Новые виджеты форм и их сообщения: `cargo run --example new_widgets`.
+Сетка свойств, счётчик, панель и мастер — `cargo run --example propgrid`
+и [урок 17](17-inspector.md).
+
 Всё, что кладут в диалоги и окна. Координаты элементов считаются от
 левого верхнего угла окна или диалога; строка 0 и столбец 0 — рамка
 ([урок 4](04-coordinates.md)).
@@ -41,6 +45,16 @@
 [`Toolbar`](#toolbar--панель-команд) ·
 [`Gauge`](#gauge--индикатор-уровня) ·
 [`Rating`](#rating--оценка-звёздами) ·
+[`Switch`](#switch--двухпозиционный-переключатель) ·
+[`SegmentedControl`](#segmentedcontrol--сегменты) ·
+[`Badge`](#badge--статус) ·
+[`SearchField`](#searchfield--строка-поиска) ·
+[`FilePickerField`](#filepickerfield--выбор-файла) ·
+[`ValidationSummary`](#validationsummary--сводка-ошибок) ·
+[`Hyperlink`](#hyperlink--ссылка) ·
+[`Timeline`](#timeline--лента-событий) ·
+[`Accordion`](#accordion--раскрываемые-секции) ·
+[`BarWidgets`](#barwidgets--виджеты-в-меню-и-строке-состояния) ·
 [окна сообщений](#окна-сообщений)
 
 ---
@@ -1091,6 +1105,7 @@ let mut g = PropertyGrid::new(Rect::new(1, 1, 50, 10));
 g.set_properties(vec![
     Property::text("caption", "OK"),
     Property::boolean("enabled", true),
+    Property::enum_choice("align", &["Left", "Center", "Right"], 0),
     Property::read_only("class", "Button"),
 ]);
 ```
@@ -1116,10 +1131,14 @@ g.set_properties(vec![
 «Готово», заголовок «Шаг N из M».
 
 ```rust
-let mut w = WizardDialog::new("Мастер", 48, 14);
-let p = w.add_step("~И~мя");
-w.page_mut(p).add(InputLine::new(Rect::new(1, 1, 30, 2), 40));
-let (cmd, _) = app.exec_dialog(w);
+use tvision::*;
+
+fn run_wizard(app: &mut Program) {
+    let mut w = WizardDialog::new("Мастер", 48, 14);
+    let p = w.add_step("~И~мя");
+    w.page_mut(p).add(InputLine::new(Rect::new(1, 1, 30, 2), 40));
+    let (_cmd, _) = app.exec_dialog(w);
+}
 ```
 
 `cm::WIZARD_PAGE_CHANGED` (`Info::Progress` — номер страницы),
@@ -1133,7 +1152,10 @@ let (cmd, _) = app.exec_dialog(w);
 формах Delphi/Qt.
 
 ```rust
+use tvision::*;
+
 let s = SpinBox::new(Rect::new(10, 2, 20, 3), 0, 10).with_value(5);
+assert_eq!(s.value(), 5);
 ```
 
 ↑/↓ — шаг, PgUp/PgDn — страница, Home/End — края; `cm::SPINBOX_CHANGED`;
@@ -1147,7 +1169,11 @@ let s = SpinBox::new(Rect::new(10, 2, 20, 3), 0, 10).with_value(5);
 при фокусе. Команда пункта уходит в очередь как у [`Button`].
 
 ```rust
-Toolbar::new(Rect::new(0, 0, 50, 1)).with_items(vec![
+use tvision::*;
+
+const CM_OPEN: u16 = 100;
+const CM_SAVE: u16 = 101;
+let _bar = Toolbar::new(Rect::new(0, 0, 50, 1)).with_items(vec![
     ToolbarItem::new("~O~pen", CM_OPEN),
     ToolbarItem::separator(),
     ToolbarItem::new("~S~ave", CM_SAVE),
@@ -1165,7 +1191,10 @@ Toolbar::new(Rect::new(0, 0, 50, 1)).with_items(vec![
 хода задачи — см. [`ProgressBar`](#progressbar--полоса-выполнения).
 
 ```rust
-Gauge::new(Rect::new(1, 1, 40, 2), 0, 100).with_value(82).with_thresholds(70, 90);
+use tvision::*;
+
+let g = Gauge::new(Rect::new(1, 1, 40, 2), 0, 100).with_value(82).with_thresholds(70, 90);
+assert_eq!(g.value(), 82);
 ```
 
 В TVCreator — **gauge**, свойство «Максимум». Данные `Value::Int`.
@@ -1177,10 +1206,197 @@ Gauge::new(Rect::new(1, 1, 40, 2), 0, 100).with_value(82).with_thresholds(70, 90
 `★` / `☆`, подпись `3/5`. ←/→, цифры, щелчок. `cm::RATING_CHANGED`.
 
 ```rust
-Rating::new(Rect::new(1, 1, 16, 2), 5).with_value(3);
+use tvision::*;
+
+let r = Rating::new(Rect::new(1, 1, 16, 2), 5).with_value(3);
+assert_eq!(r.value(), 3);
 ```
 
 TVCreator: **rating**, «Звёзд (max)» 1…10.
+
+---
+
+## `Switch` — двухпозиционный переключатель
+
+Компактный флажок с явным состоянием `ВКЛ`/`ВЫКЛ`. Пробел, Enter или
+щелчок переключают; ← выключает, → включает. Данные — `Value::U32`
+(1 / 0); `set_data` принимает и `Value::Int`. Сообщение —
+`cm::SWITCH_CHANGED` (`Info::Progress`: 1 или 0).
+
+```rust
+use tvision::*;
+
+let s = Switch::new(Rect::new(1, 1, 24, 2))
+    .with_label("Автосохранение")
+    .with_value(true);
+assert!(s.is_on());
+```
+
+**Реже:** `with_text("Да", "Нет")`, `set_on`, `toggle`, палитра
+`SWITCH_PALETTE`. В TVCreator — **switch** (`text`, `default`).
+
+---
+
+## `SegmentedControl` — сегменты
+
+Выбор одного режима из короткого ряда: «День / Неделя / Месяц».
+←/→ (по кругу) и щелчок. Недоступный сегмент — `Segment::disabled`.
+Сообщение — `cm::SEGMENT_CHANGED` (номер сегмента). Данные —
+`Value::U32`.
+
+```rust
+use tvision::*;
+
+let c = SegmentedControl::new(
+    Rect::new(1, 1, 30, 2),
+    &[Segment::new("День"), Segment::new("Неделя"), Segment::disabled("Месяц")],
+);
+assert_eq!(c.selected(), 0);
+```
+
+В TVCreator — **segmented**, пункты `items`.
+
+---
+
+## `Badge` — статус
+
+Короткая метка состояния или счётчика (`✓ Готово`, `3 Новое`). Фокуса
+не получает и событий не шлёт. Тон: `BadgeTone::{Neutral, Success,
+Warning, Error, Info}`.
+
+```rust
+use tvision::*;
+
+let b = Badge::new(Rect::new(1, 1, 12, 2), "Готово").with_tone(BadgeTone::Success);
+assert_eq!(b.text(), "Готово");
+```
+
+В TVCreator — **badge**, свойства `text` и `tone` (0…4).
+
+---
+
+## `SearchField` — строка поиска
+
+Строка ввода с подсказкой, пока поле пустое и без фокуса. Enter шлёт
+`cm::SEARCH_CHANGED` (`Info::Text` — текущий запрос). Esc и Ctrl+L
+очищают поле и шлют пустую строку. Данные — `Value::Str`.
+
+```rust
+use tvision::*;
+
+let s = SearchField::new(Rect::new(1, 1, 28, 2), 40).with_placeholder("Найти…");
+assert!(s.text().is_empty());
+```
+
+В TVCreator — **search** (`text` — подсказка, `max_len`).
+
+---
+
+## `FilePickerField` — выбор файла
+
+Строка пути и кнопка «…»: она открывает обычный [`FileDialog`]. Enter в
+фокусе тоже открывает диалог. После выбора файла в диалоге —
+`cm::FILE_PICKER_CHANGED`. Правка пути в строке сама сообщения не шлёт.
+Данные — `Value::Str`.
+
+```rust
+use tvision::*;
+
+let f = FilePickerField::new(Rect::new(1, 1, 36, 2), "*.txt", 80);
+assert!(f.text().is_empty());
+```
+
+В TVCreator — **filepicker** (`text` — шаблон, `max_len`).
+
+---
+
+## `ValidationSummary` — сводка ошибок
+
+Список текстов ошибок формы. Enter или двойной щелчок по пункту шлёт
+`cm::VALIDATION_SELECTED` (`Info::Progress` — номер ошибки). Данные —
+`Value::List` из текстов ошибок (`Value::Str`).
+
+```rust
+use tvision::*;
+
+let mut v = ValidationSummary::new(Rect::new(1, 1, 36, 5));
+v.set_errors(vec!["Имя пусто".into(), "Число вне диапазона".into()]);
+assert_eq!(v.errors().len(), 2);
+```
+
+В TVCreator — **validation**, пункты `items` (для образца формы).
+
+---
+
+## `Hyperlink` — ссылка
+
+Однострочная надпись с горячей буквой. Браузер не открывается: активация
+(Enter, пробел, щелчок, Alt+буква) шлёт `cm::HYPERLINK_ACTIVATED`
+(`Info::Text` — URL). Что сделать с адресом, решает программа.
+
+```rust
+use tvision::*;
+
+let h = Hyperlink::new(Rect::new(1, 1, 20, 2), "~С~правка", "https://example.com");
+assert_eq!(h.url, "https://example.com");
+```
+
+В TVCreator — **hyperlink** (`text` — надпись, первый пункт `items` — URL).
+
+---
+
+## `Timeline` — лента событий
+
+Ограниченный список записей со временем. Новые строки добавляют
+`push` / `push_text`; лишние старые отбрасываются. Выбор строки — стрелки
+или щелчок; Enter, пробел или двойной щелчок шлют
+`cm::TIMELINE_SELECTED` (номер записи). Данные — `Value::List` строк
+`секунды_Unix\nтекст`.
+
+```rust
+use tvision::*;
+
+let mut t = Timeline::new(Rect::new(1, 1, 36, 6), 50);
+t.push_text("форма сохранена");
+assert_eq!(t.len(), 1);
+```
+
+В TVCreator — **timeline** (`max` — предел записей, `items` — начальные
+строки).
+
+---
+
+## `Accordion` — раскрываемые секции
+
+Заголовки с текстом под ними. Пробел, Enter или щелчок раскрывают
+секцию; ↑/↓ ходят по заголовкам. Сообщение — `cm::ACCORDION_CHANGED`
+(номер секции). Данные — `Value::List` из `Value::U32` (1 — секция
+раскрыта, 0 — свёрнута).
+
+```rust
+use tvision::*;
+
+let a = Accordion::new(
+    Rect::new(1, 1, 36, 8),
+    &[AccordionSection::open("Общие", "Имя и путь"), AccordionSection::new("Сеть", "Прокси")],
+);
+assert!(a.is_open(0));
+```
+
+В TVCreator — **accordion**, пункты `items` вида `заголовок|текст`.
+
+---
+
+## `BarWidgets` — виджеты в меню и строке состояния
+
+Однострочный контейнер для `MenuBar` и `StatusLine`: индикатор, счётчик,
+кнопка. Ширину задают в колонках (`add(widget, width)`), выравнивание —
+`BarAlignment::{Left, Right}`. При нехватке места скрывается хвост;
+штатные пункты меню и строки состояния имеют приоритет.
+
+Tab обходит видимые элементы, Esc возвращает фокус рабочему столу.
+Подробнее — [глава о меню](../06-menus.md#однострочные-контейнеры) и
+`cargo run --example bar_widgets`.
 
 ---
 

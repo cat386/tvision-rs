@@ -170,6 +170,7 @@ fn ask(app: &mut Program) {
 | `cargo run --example tvedit` | многооконный редактор файлов: открыть/сохранить, поиск и замена, буфер обмена, смена каталога |
 | `cargo run --example tvdemo` | порт `tvdemo`: калькулятор, календарь, пятнашки, таблица ASCII, просмотр файлов, просмотр событий, часы, настройки мыши и цветов, сохранение рабочего стола |
 | `cargo run --example table` | таблица: миллион строк × тысяча столбцов, своя модель с вычисляемым столбцом, правка и сортировка, выбор строки в диалоге |
+| `cargo run --example table_cell_widgets` | составные ячейки, всплывающие редакторы (дата, цвет, список, путь) и панель подробностей по F4 |
 | `cargo run --example progress` | полоса выполнения: копирование по шагам, поиск простых чисел в потоке с отменой, галерея видов полосы |
 | `cargo run --example json_parse` | разбор JSON в редакторе: проверка с переходом к ошибке, сводка, форматирование и сжатие с отменой |
 | `cargo run --example json_table -- examples/data/books.json` | файл JSON в таблице: вложенные объекты — столбцы `a.b`, сортировка, окно записи по Enter/F4 |
@@ -185,6 +186,8 @@ fn ask(app: &mut Program) {
 | `cargo run --example command_palette` | палитра команд (`CommandPalette`): Ctrl+P — поиск команды меню по названию, своя палитра «перейти к окну» |
 | `cargo run --example gallery` | галерея новых виджетов на вкладках: автодополнение и пароль, `DatePicker`, `Slider`, графики `Sparkline`/`BarChart` на таймере, `Spinner`, `Breadcrumbs`, уведомления и подсказки, `HexView`, `DiffView` |
 | `cargo run --example new_widgets` | `Switch`, `SegmentedControl`, `Badge`, `SearchField`, `FilePickerField`, `ValidationSummary`, `Hyperlink`, `Timeline`, `Accordion` и их события |
+| `cargo run --example bar_widgets` | индикатор, счётчик и кнопка в строке меню и строке состояния (`BarWidgets`) |
+| `cargo run --example propgrid` | сетка свойств, панель команд, счётчик и мастер (урок 17) |
 | `cargo run --example mvc_contacts` | контакты на каркасе MVC: записи в JSON или в SQLite (`--features sqlite -- файл.db`) |
 | `cargo run --example mvc_todo`, `mvc_books`, `mvc_csv` | MVC: свои команды над моделью, своё окно с поиском и сводкой, своё хранилище в CSV |
 | `cargo run --example sqlite_query --features sqlite` | консоль SQL: запрос сверху, результат в таблице |

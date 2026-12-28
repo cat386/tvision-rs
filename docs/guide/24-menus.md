@@ -9,7 +9,8 @@
 [`StatusLine`](#statusline--строка-состояния) ·
 [`StatusDef`](#statusdef--набор-пунктов) ·
 [`StatusItem`](#statusitem--пункт-строки-состояния) ·
-[`HintFn`](#hintfn--подсказка)
+[`HintFn`](#hintfn--подсказка) ·
+[`BarWidgets`](26-controls.md#barwidgets--виджеты-в-меню-и-строке-состояния)
 
 ---
 
@@ -207,3 +208,8 @@ fn add_hint(app: &mut Program) {
 
 Функция `номер темы → текст`, которая рисует подсказку в правой части
 строки состояния (`status_line.hint`, пример выше).
+
+Виджеты в строке меню и строке состояния (`BarWidgets`) описаны в
+[справочнике элементов](26-controls.md#barwidgets--виджеты-в-меню-и-строке-состояния)
+и в [главе о меню](../06-menus.md#однострочные-контейнеры). Пример —
+`cargo run --example bar_widgets`.

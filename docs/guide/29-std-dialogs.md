@@ -11,6 +11,7 @@
 * **Цвета:** [`ColorDialog`](#colordialog--настройка-цветов) ·
   [`ColorGroup`, `ColorItem`](#colorgroup-и-coloritem) ·
   [`Color256Dialog`](#color256dialog--выбор-одного-цвета) ·
+  [`MonoColorDialog`](#monocolordialog--монохромный-атрибут) ·
   [части диалогов](#части-цветовых-диалогов)
 * **Справка:** [`HelpFile`](#helpfile--файл-справки) ·
   [`HelpWindow`](#helpwindow--окно-справки) ·
@@ -204,6 +205,22 @@ fn pick_background(app: &mut Program, a: Attr) -> Option<Attr> {
   `ROWS`.
 * **`ColorDialogText`** — надписи диалогов (переводятся вместе с
   языком).
+
+## `MonoColorDialog` — монохромный атрибут
+
+Порт `TMonoSelector`: сетка 4×4 типичных пар «текст/фон» в оттенках
+серого (байты BIOS из `MONO_ATTRS`). Нужна для палитры `APP_MONOCHROME`.
+При смене выбора — `cm::MONO_COLOR_CHANGED` (`Info::Progress`: байт
+атрибута). `MonoColorSelector` можно вставить в своё окно без диалога.
+
+```rust
+use tvision::*;
+
+let sel = MonoColorSelector::new(Rect::new(1, 1, 12, 5)).with_attr(0x07);
+assert_eq!(sel.attr(), 0x07);
+```
+
+См. также [урок 17](17-inspector.md#monocolorselector).
 
 ---
 

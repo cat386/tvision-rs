@@ -57,6 +57,15 @@
 //! | — (ссылка) | [`Hyperlink`] |
 //! | — (лента событий) | [`Timeline`] |
 //! | — (раскрываемые секции) | [`Accordion`] |
+//! | — (сегментированный выбор) | [`SegmentedControl`], [`Segment`] |
+//! | — (сетка свойств) | [`PropertyGrid`], [`Property`], [`PropKind`] |
+//! | — (счётчик) | [`SpinBox`] |
+//! | — (мастер) | [`Wizard`], [`WizardDialog`] |
+//! | — (панель команд) | [`Toolbar`], [`ToolbarItem`] |
+//! | — (индикатор уровня, оценка) | [`Gauge`], [`Rating`] |
+//! | — (виджеты в меню и строке состояния) | [`BarWidgets`], [`BarAlignment`] |
+//! | — (время и длительность) | [`TimePicker`], [`DurationEdit`] |
+//! | `TMonoSelector` | [`MonoColorSelector`], [`MonoColorDialog`] |
 //! | — (шестнадцатеричный просмотр) | [`HexView`] |
 //! | — (сравнение текстов) | [`DiffView`] |
 //! | — (уведомления и подсказки) | [`Program::notify`], [`Program::set_tooltip`], [`Toast`] |

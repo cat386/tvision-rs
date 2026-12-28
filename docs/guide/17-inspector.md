@@ -57,7 +57,10 @@ grid.set_properties(vec![
 (`Info::Progress`).
 
 ```rust
+use tvision::*;
+
 let spin = SpinBox::new(Rect::new(10, 2, 18, 3), 1, 99).with_value(3).with_step(1, 10);
+assert_eq!(spin.value(), 3);
 ```
 
 В TVCreator виджет называется **Счётчик (SpinBox)**; свойства `min` и
@@ -71,7 +74,11 @@ let spin = SpinBox::new(Rect::new(10, 2, 18, 3), 1, 99).with_value(3).with_step(
 `.tvui`.
 
 ```rust
-let bar = Toolbar::new(Rect::new(0, 0, 60, 1)).with_items(vec![
+use tvision::*;
+
+const CM_SAVE: u16 = 100;
+const CM_CUT: u16 = 101;
+let _bar = Toolbar::new(Rect::new(0, 0, 60, 1)).with_items(vec![
     ToolbarItem::new("~S~ave", CM_SAVE),
     ToolbarItem::separator(),
     ToolbarItem::disabled("Cut", CM_CUT),
@@ -84,10 +91,14 @@ let bar = Toolbar::new(Rect::new(0, 0, 60, 1)).with_items(vec![
 строго вперёд и назад; при «Далее» проверяется `Group::valid` на странице.
 
 ```rust
-let mut w = WizardDialog::new("Установка", 52, 16);
-let p0 = w.add_step("~П~риветствие");
-w.page_mut(p0).add(StaticText::new(Rect::new(1, 1, 40, 3), "Шаг 1"));
-let (cmd, _) = app.exec_dialog(w);
+use tvision::*;
+
+fn run_wizard(app: &mut Program) {
+    let mut w = WizardDialog::new("Установка", 52, 16);
+    let p0 = w.add_step("~П~риветствие");
+    w.page_mut(p0).add(StaticText::new(Rect::new(1, 1, 40, 3), "Шаг 1"));
+    let (_cmd, _) = app.exec_dialog(w);
+}
 ```
 
 Сообщения: `cm::WIZARD_PAGE_CHANGED`, `cm::WIZARD_FINISHED`.
@@ -103,8 +114,8 @@ let (cmd, _) = app.exec_dialog(w);
 ## `MonoColorSelector`
 
 Порт `TMonoSelector`: сетка монохромных атрибутов BIOS и диалог
-`MonoColorDialog` — см. [`gallery`](../../examples/gallery.rs) и справку
-по цветовым диалогам.
+`MonoColorDialog` — см. [`gallery`](../../examples/gallery.rs) и
+[справочник готовых диалогов](29-std-dialogs.md#monocolordialog--монохромный-атрибут).
 
 ## Попробуйте
 
