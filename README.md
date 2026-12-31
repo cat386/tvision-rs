@@ -11,9 +11,14 @@ A Rust port of the **Turbo Vision** text UI library ([magiblot/tvision](https://
 * Default theme: [gruvbox](https://github.com/morhetz/gruvbox) (`color::palettes::GRUVBOX`; classic `APP_COLOR` is used on 16-color terminals);
 * Source comments are mostly in Russian; UI strings can be switched with `locale::set_language`.
 
+## Installation
+
+Add the crates.io package with `cargo add cat386-tvision`. Import the library
+as `tvision`, for example `use tvision::*;`.
+
 ## Documentation
 
-The **[user guide](docs/guide/README.md)** ([single PDF](docs/tvision-rs-guide.pdf)) is written in Russian: seventeen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, application settings, and the property inspector — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
+The **[user guide](docs/guide/README.md)** ([single PDF](https://github.com/cat386/tvision-rs/blob/main/docs/tvision-rs-guide.pdf)) is written in Russian: seventeen lessons from a blank program to JSON/SQLite/CSV apps, Qt-style layouts, the TVCreator form designer, themes, application settings, and the property inspector — each with a runnable example (`cargo run --example learn_…` for lessons 1–8).
 
 Broader topic chapters live under [`docs/`](docs/README.md): quick start, architecture, events, custom views, windows, menus, dialogs and controls, validation, the editor, standard dialogs, colors, platform, locale, testing, porting from C++/Pascal, constants, file panels, `TreeView`, a [source map](docs/19-sources.md) of every file under `src/`, plus [Unicode graphemes](docs/unicode.md), [EventProxy](docs/event-proxy.md), [editor highlighting and diagnostics](docs/editor-syntax.md), [TimePicker and DurationEdit](docs/time-fields.md), [TrueColor](docs/truecolor.md) and the [interactive terminal](docs/interactive-terminal.md). Per-type API reference: `cargo doc --open`.
 
@@ -146,7 +151,7 @@ Extensions beyond original Turbo Vision:
 
 * `tvision::json` — parse/write JSON (line/column errors, parse progress for progress bars);
 * `tvision::sqlite` — SQLite via system `libsqlite3` (feature flag `sqlite`):
-  `tvision-rs = { git = "…", features = ["sqlite"] }`;
+  `cat386-tvision = { version = "0.5", features = ["sqlite"] }`;
 * `tvision::sql` — database layer modelled on Qt SQL (same `sqlite` feature): `Database`, `Query` with `?`/`:name` parameters, typed `Row::get`, `Transaction` with savepoints, `SqlQueryModel` / `SqlTableModel` for `Table`, `QueryJob` for background reads, pluggable `Driver`;
 * `tvision::mvc` — model, table window, controller: define `Schema` / `Field`, get table + edit dialog with validation and per-change persistence to JSON or SQLite (`open_storage` picks backend by file extension). Lessons: [11. MVC](docs/guide/11-mvc.md), [12. Recipes](docs/guide/12-data-recipes.md) (Russian).
 

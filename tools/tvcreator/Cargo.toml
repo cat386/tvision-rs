@@ -6,7 +6,7 @@ description = "TVCreator — дизайнер форм для tvision-rs в ду
 license = "MIT"
 
 [dependencies]
-tvision-rs = { path = "../.." }
+cat386-tvision = { path = "../.." }
 
 [lib]
 name = "tvcreator"

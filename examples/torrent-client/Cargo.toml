@@ -10,7 +10,7 @@ license = "MIT"
 [workspace]
 
 [dependencies]
-tvision-rs = { path = "../.." }
+cat386-tvision = { path = "../.." }
 # Протокол BitTorrent, DHT и обмен с пирами — здесь, не в интерфейсе.
 librqbit = "=9.1.0"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }

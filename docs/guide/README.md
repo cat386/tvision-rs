@@ -16,7 +16,7 @@ Norton Commander или Turbo Pascal. Это перевод на Rust знаме
 ```
 
 > Всё руководство одним файлом для чтения и печати —
-> [tvision-rs-guide.pdf](../tvision-rs-guide.pdf) (A4, с оглавлением,
+> [tvision-rs-guide.pdf](https://github.com/cat386/tvision-rs/blob/main/docs/tvision-rs-guide.pdf) (A4, с оглавлением,
 > закладками и указателем). Пересобрать после правок:
 > `python3 tools/guide-pdf/build.py`.
 

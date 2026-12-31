@@ -48,7 +48,7 @@ cd hello-tv
 
 ```toml
 [dependencies]
-tvision-rs = { git = "https://github.com/cat386/tvision-rs" }
+cat386-tvision = { git = "https://github.com/cat386/tvision-rs" }
 ```
 
 > Пакет называется `tvision-rs`, а в коде библиотека называется короче —

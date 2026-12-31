@@ -69,7 +69,7 @@ fn build_dialog() -> (Dialog, Ids) {
     let mut file = FilePickerField::new(Rect::new(2, 7, 38, 8), "*.rs", 260);
     file.set_text("src/lib.rs");
     dialog.add(file);
-    dialog.add(Hyperlink::new(Rect::new(2, 9, 38, 10), "~Д~окументация", "https://docs.rs/tvision-rs"));
+    dialog.add(Hyperlink::new(Rect::new(2, 9, 38, 10), "~Д~окументация", "https://docs.rs/cat386-tvision"));
     dialog.add(Badge::new(Rect::new(2, 11, 38, 12), "Сборка проходит").with_tone(BadgeTone::Success));
     dialog.add(StaticText::new(Rect::new(2, 12, 38, 14), "Esc очищает поиск.\nСсылка сообщает адрес, но не открывает браузер."));
     let log = dialog.add(EventLog::new(Rect::new(2, 14, 38, 16)));

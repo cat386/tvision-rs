@@ -8,7 +8,7 @@ ANSI-последовательности на Unix, Console API на Windows) �
 
 ```toml
 [dependencies]
-tvision-rs = { path = "../tvision-rs" }
+cat386-tvision = { path = "../tvision-rs" }
 ```
 
 В коде крейт называется `tvision`:

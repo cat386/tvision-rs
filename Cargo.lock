@@ -6,16 +6,16 @@ version = 4
 name = "tvcreator"
 version = "0.5.0"
 dependencies = [
- "tvision-rs",
+ "cat386-tvision",
 ]
 
 [[package]]
-name = "tvision-rs"
+name = "cat386-tvision"
 version = "0.5.0"
 
 [[package]]
 name = "tvtheme"
 version = "0.5.0"
 dependencies = [
- "tvision-rs",
+ "cat386-tvision",
 ]

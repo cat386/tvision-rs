@@ -6,7 +6,7 @@ description = "Редактор тем для tvision-rs: палитра при�
 license = "MIT"
 
 [dependencies]
-tvision-rs = { path = "../.." }
+cat386-tvision = { path = "../.." }
 
 [lib]
 name = "tvtheme"

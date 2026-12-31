@@ -16,9 +16,14 @@
   в 16-цветных терминалах);
 * комментарии в коде — на русском.
 
+## Установка
+
+Добавьте пакет с crates.io командой `cargo add cat386-tvision`.
+Имя библиотеки в коде — `tvision`, например `use tvision::*;`.
+
 ## Документация
 
-**[Руководство пользователя](docs/guide/README.md)** ([одним PDF-файлом](docs/tvision-rs-guide.pdf)) — для начинающих:
+**[Руководство пользователя](docs/guide/README.md)** ([одним PDF-файлом](https://github.com/cat386/tvision-rs/blob/main/docs/tvision-rs-guide.pdf)) — для начинающих:
 семнадцать уроков от пустой программы до приложений с данными в JSON,
 SQLite и CSV, раскладок в духе Qt, дизайнера форм TVCreator, тем, настроек программы
 и инспектора свойств
@@ -172,7 +177,7 @@ cargo test                  # тесты на «невидимом» терми�
   столбца, ход разбора для полосы выполнения);
 * `tvision::sqlite` — база SQLite через системную `libsqlite3`, запросы с
   параметрами, транзакции; включается признаком `sqlite`:
-  `tvision-rs = { git = "…", features = ["sqlite"] }`;
+  `cat386-tvision = { version = "0.5", features = ["sqlite"] }`;
 * `tvision::sql` — слой баз данных по образцу Qt SQL (тот же признак
   `sqlite`): `Database`, `Query` с параметрами `?` и `:имя`, чтение
   `Row::get` в нужный тип, `Transaction` с точками сохранения, модели

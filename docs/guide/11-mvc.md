@@ -213,7 +213,7 @@ cargo run --example mvc_contacts --features sqlite -- контакты.db
 
 ```toml
 [dependencies]
-tvision-rs = { git = "https://github.com/cat386/tvision-rs", features = ["sqlite"] }
+cat386-tvision = { git = "https://github.com/cat386/tvision-rs", features = ["sqlite"] }
 ```
 
 > Где взять `libsqlite3`: в macOS она есть всегда; в Ubuntu и Debian —

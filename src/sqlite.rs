@@ -3,7 +3,7 @@
 //! Модуль включается признаком `sqlite`:
 //!
 //! ```toml
-//! tvision-rs = { git = "https://github.com/cat386/tvision-rs", features = ["sqlite"] }
+//! cat386-tvision = { git = "https://github.com/cat386/tvision-rs", features = ["sqlite"] }
 //! ```
 //!
 //! Внешних крейтов нет: функции SQLite вызываются напрямую (FFI). Нужна

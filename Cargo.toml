@@ -1,11 +1,14 @@
 [package]
-name = "tvision-rs"
+name = "cat386-tvision"
 version = "0.5.0"
 edition = "2021"
 # Минимальная версия Rust (проверяется в CI, задача msrv).
 rust-version = "1.90"
 description = "Порт библиотеки Turbo Vision (magiblot/tvision) с C++ на Rust"
 license = "MIT"
+repository = "https://github.com/cat386/tvision-rs"
+readme = "README.md"
+exclude = ["docs/tvision-rs-guide.pdf", "docs/guide/PDF/tutorial.pdf"]
 
 # Библиотека намеренно не имеет внешних зависимостей:
 # работа с терминалом (Unix: termios + ANSI, Windows: Console API)
