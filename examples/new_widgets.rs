@@ -50,34 +50,26 @@ impl View for EventLog {
     }
 }
 
-struct Ids {
-    switch: ViewId,
-    period: ViewId,
-    search: ViewId,
-    validation: ViewId,
-    log: ViewId,
-}
-
-fn build_dialog() -> (Dialog, Ids) {
+fn build_dialog() -> Dialog {
     let mut dialog = Dialog::centered(78, 22, "Новые виджеты");
 
     dialog.add(StaticText::new(Rect::new(2, 0, 38, 1), "Переключатели и поля"));
-    let switch = dialog.add(Switch::new(Rect::new(2, 1, 38, 2)).with_label("Автосохранение").with_value(true));
+    dialog.add(Switch::new(Rect::new(2, 1, 38, 2)).with_label("Автосохранение").with_value(true));
     dialog.add(StaticText::new(Rect::new(2, 2, 38, 3), "Период отчёта:"));
-    let period = dialog.add(SegmentedControl::new(Rect::new(2, 3, 38, 4), &[Segment::new("День"), Segment::new("Неделя"), Segment::new("Месяц")]));
-    let search = dialog.add(SearchField::new(Rect::new(2, 5, 38, 6), 80).with_placeholder("Введите запрос и нажмите Enter"));
+    dialog.add(SegmentedControl::new(Rect::new(2, 3, 38, 4), &[Segment::new("День"), Segment::new("Неделя"), Segment::new("Месяц")]));
+    dialog.add(SearchField::new(Rect::new(2, 5, 38, 6), 80).with_placeholder("Введите запрос и нажмите Enter"));
     let mut file = FilePickerField::new(Rect::new(2, 7, 38, 8), "*.rs", 260);
     file.set_text("src/lib.rs");
     dialog.add(file);
     dialog.add(Hyperlink::new(Rect::new(2, 9, 38, 10), "~Д~окументация", "https://docs.rs/cat386-tvision"));
     dialog.add(Badge::new(Rect::new(2, 11, 38, 12), "Сборка проходит").with_tone(BadgeTone::Success));
     dialog.add(StaticText::new(Rect::new(2, 12, 38, 14), "Esc очищает поиск.\nСсылка сообщает адрес, но не открывает браузер."));
-    let log = dialog.add(EventLog::new(Rect::new(2, 14, 38, 16)));
+    dialog.add(EventLog::new(Rect::new(2, 14, 38, 16)));
 
     dialog.add(StaticText::new(Rect::new(40, 0, 76, 1), "Ошибки и история"));
     let mut validation = ValidationSummary::new(Rect::new(40, 1, 76, 6));
     validation.set_errors(vec!["Название проекта не задано".into(), "Не найден файл конфигурации".into(), "Путь вывода недоступен".into()]);
-    let validation = dialog.add(validation);
+    dialog.add(validation);
 
     let mut timeline = Timeline::new(Rect::new(40, 7, 76, 12), 20);
     timeline.push_text("Проект открыт");
@@ -91,23 +83,17 @@ fn build_dialog() -> (Dialog, Ids) {
     ));
 
     dialog.add(Button::new(Rect::new(63, 18, 75, 20), "~З~акрыть", cm::CLOSE, bf::NORMAL));
-    (dialog, Ids { switch, period, search, validation, log })
+    dialog
 }
 
 struct App;
 impl AppHandler for App {}
 
-fn open(app: &mut Program) -> Ids {
-    let (dialog, ids) = build_dialog();
-    app.insert_window(dialog);
-    ids
-}
-
 fn main() -> std::io::Result<()> {
     locale::set_language(locale::Language::Ru);
     let status = vec![StatusDef::all(vec![StatusItem::new("~Alt+X~ Выход", kb::ALT_X, cm::QUIT)])];
     let mut app = Program::with_terminal(None, Some(status))?;
-    open(&mut app);
+    app.insert_window(build_dialog());
     app.run(&mut App);
     Ok(())
 }
@@ -117,11 +103,15 @@ mod tests {
     use super::*;
     use tvision::platform::HeadlessBackend;
 
-    fn open_headless() -> (Program, Ids, App) {
+    fn open_headless(dialog: Dialog) -> (Program, App) {
         locale::set_language(locale::Language::Ru);
         let mut app = Program::new(Box::new(HeadlessBackend::new(80, 25)), None, None);
-        let ids = open(&mut app);
-        (app, ids, App)
+        app.insert_window(dialog);
+        (app, App)
+    }
+
+    fn widget_id<T: View>(dialog: &Dialog) -> ViewId {
+        dialog.win.group.children.iter().find(|child| child.as_any().is::<T>()).expect("виджет примера").vs().id
     }
 
     fn press(app: &mut Program, handler: &mut App, key: Key) {
@@ -130,7 +120,7 @@ mod tests {
 
     #[test]
     fn all_new_widgets_render_in_the_showcase() {
-        let (mut app, _, _) = open_headless();
+        let (mut app, _) = open_headless(build_dialog());
         app.redraw();
         let screen = app.screen_text();
         for text in ["Автосохранение", "Неделя", "src/lib.rs", "Документация", "Сборка", "Название проекта", "Проект открыт", "Подсказка"]
@@ -141,27 +131,33 @@ mod tests {
 
     #[test]
     fn controls_send_events_to_the_log() {
-        let (mut app, ids, mut handler) = open_headless();
+        let dialog = build_dialog();
+        let switch = widget_id::<Switch>(&dialog);
+        let period = widget_id::<SegmentedControl>(&dialog);
+        let search = widget_id::<SearchField>(&dialog);
+        let validation = widget_id::<ValidationSummary>(&dialog);
+        let log = widget_id::<EventLog>(&dialog);
+        let (mut app, mut handler) = open_headless(dialog);
 
-        app.focus(ids.switch);
+        app.focus(switch);
         press(&mut app, &mut handler, Key::Char(' '));
-        assert!(!app.find::<Switch>(ids.switch).unwrap().is_on());
+        assert!(!app.find::<Switch>(switch).unwrap().is_on());
 
-        app.focus(ids.period);
+        app.focus(period);
         press(&mut app, &mut handler, Key::Right);
-        assert_eq!(app.find::<SegmentedControl>(ids.period).unwrap().selected(), 1);
+        assert_eq!(app.find::<SegmentedControl>(period).unwrap().selected(), 1);
 
-        app.find_mut::<SearchField>(ids.search).unwrap().set_text("форма");
-        app.focus(ids.search);
+        app.find_mut::<SearchField>(search).unwrap().set_text("форма");
+        app.focus(search);
         press(&mut app, &mut handler, Key::Enter);
 
-        app.find_mut::<ValidationSummary>(ids.validation).unwrap().focus_error(1);
-        app.focus(ids.validation);
+        app.find_mut::<ValidationSummary>(validation).unwrap().focus_error(1);
+        app.focus(validation);
         press(&mut app, &mut handler, Key::Enter);
 
         app.redraw();
         let screen = app.screen_text();
         assert!(screen.contains("Событие: выбрана ошибка №2"), "{screen}");
-        assert!(app.find::<EventLog>(ids.log).is_some());
+        assert!(app.find::<EventLog>(log).is_some());
     }
 }
