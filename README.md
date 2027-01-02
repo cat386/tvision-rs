@@ -133,7 +133,7 @@ The [torrent client](examples/torrent-client/README.md) example is a download li
 | — (extension) | `Wizard`, `WizardDialog` — stepped dialog with Back / Next / Finish |
 | — (extension) | `PropertyGrid` — name/value inspector (text, bool, enum); `cm::PROPGRID_*` |
 | — (extension) | `SpinBox` — numeric up/down field; `cm::SPINBOX_CHANGED` |
-| — (extension) | `Toolbar` — one-line row of commands (for editors / TV Studio) |
+| — (extension) | `Toolbar` — one-line row of commands (for editor commands) |
 | — (extension) | `Gauge`, `Rating` — level bar with thresholds; star rating (`cm::RATING_CHANGED`) |
 | — (extension) | `Switch`, `SegmentedControl` — on/off switch and segmented choice |
 | — (extension) | `Badge`, `SearchField`, `FilePickerField` — status chip, search box, path picker |
@@ -175,9 +175,9 @@ cargo run -p tvcreator --example generated_forms           # forms in an app
 
 Lesson: [14. TVCreator](docs/guide/14-tvcreator.md).
 
-## TV Studio
+## RIDE
 
-**[TV Studio](https://github.com/cat386/tvstudio)** — a full visual IDE for tvision-rs (Turbo Pascal / Delphi style): paint forms with the mouse, edit the application tree and menus, generate Rust, edit code in the built-in editor, build and run from the IDE. Projects are stored in `.tvsp` files — see the [Qwen agent project file](examples/qwen-agent/qwen-agent.tvsp) for an example. TV Creator above is a focused `.tvui` designer and codegen tool; TV Studio adds the whole project workflow (workspace, build integration, forms, and sources in one environment).
+[RIDE](https://github.com/cat386/ride) is a terminal IDE for Rust built on tvision-rs. It integrates rust-analyzer and lets you build, run, and test Cargo projects from the editor.
 
 ## Themes and tvtheme
 

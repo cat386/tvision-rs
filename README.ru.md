@@ -220,9 +220,9 @@ cargo run -p tvcreator --example generated_forms           # формы в пр�
 
 Урок — [14. TVCreator](docs/guide/14-tvcreator.md).
 
-## TV Studio
+## RIDE
 
-**[TV Studio](https://github.com/cat386/tvstudio)** — среда визуальной разработки программ на tvision-rs в духе Turbo Pascal / Delphi: формы рисуются мышью, дерево проекта и меню, генерация Rust-кода, встроенный редактор, сборка и запуск из среды. Проекты хранятся в файлах `.tvsp` — в этом репозитории есть [`tvision-rs.tvsp`](tvision-rs.tvsp), чтобы открыть библиотеку как проект. TVCreator (выше) — отдельный лёгкий дизайнер форм `.tvui` и генератор кода; TV Studio — цельная IDE с workspace, сборкой и связкой форм с исходниками.
+[RIDE](https://github.com/cat386/ride) — терминальная среда разработки для проектов на Rust, построенная на tvision-rs. Она поддерживает rust-analyzer и позволяет собирать, запускать и тестировать проекты через Cargo.
 
 ## Темы и редактор тем
 

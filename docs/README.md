@@ -9,9 +9,7 @@
 В Rust-коде крейт называется `tvision` (`use tvision::*;`), в `Cargo.toml` —
 `tvision-rs`.
 
-**[TV Studio](https://github.com/cat386/tvstudio)** — среда разработки на tvision-rs
-(окна и формы на экране, `.tvsp`, сборка из IDE). Пример файла проекта —
-[`qwen-agent.tvsp`](../examples/qwen-agent/qwen-agent.tvsp). Дизайнер только форм —
+[RIDE](https://github.com/cat386/ride) — терминальная среда разработки для проектов на Rust, построенная на tvision-rs. Она поддерживает rust-analyzer и позволяет собирать, запускать и тестировать проекты через Cargo. Для проектирования форм используйте
 [`tools/tvcreator`](../tools/tvcreator/README.md) (`.tvui`).
 
 ## С чего начать
